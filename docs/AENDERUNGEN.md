@@ -15,9 +15,9 @@ Kategorie ein (mit ID), leert den Eingang und hält die Kurzübersicht aktuell.
 
 | Kategorie | Offen | In Arbeit | Zurückgestellt |
 |---|---|---|---|
-| 🐞 Bugs | 4 | 0 | 0 |
-| 🔧 Änderungen | 9 | 0 | 0 |
-| 💡 Ideen | 21 | 0 | 0 |
+| 🐞 Bugs | 5 | 0 | 0 |
+| 🔧 Änderungen | 10 | 0 | 0 |
+| 💡 Ideen | 21 | 0 | 1 |
 | 🧪 Tests am realen System | siehe [TESTS.md](TESTS.md) | | |
 
 **Stand 25.11.2026 – Version 0.2.0 (Tag `v0.2.0`):** letzter VM-Durchgang grün (VM-Win11-clean: Direktinstallation
@@ -25,14 +25,18 @@ mit Windows anpassen „Clean“, Startmenü über das Bereitstellungspaket des 
 Protokoll ohne Fehler). Code-Review [REVIEW-2026-11-25.md](REVIEW-2026-11-25.md); B-025 bis B-028 daraus erledigt.
 Frühere Stände: Protokoll unten und `git log`.
 
-**Als Nächstes** (Reihenfolge Dominik 25.11.):
-1. ~~B-027, B-028~~ erledigt 25.11. (am realen System ungeprüft, [TESTS.md](TESTS.md) „B-027“, „B-028“). Klein dazu: Startdialog bei kaputter Schlüsseldatei (`ui.py:135`) und Verlauf „abgebrochen“ von Hand gestarteter Aufträge (`ui.py:4202`) → bei Ä-048.
-2. ~~I-012~~ BitLocker entsperren erledigt 25.11. (am realen System ungeprüft, [TESTS.md](TESTS.md) „I-012“; neuer Agent-Stick und Netzwerkstart nötig). Offen dazu: Ausführungsrecht `packaging/okula-bitlocker` im Repo (install.sh setzt 0755), Schlüssel beim Zusammenführen zweier Geräte übernehmen.
-3. ~~I-042~~ Office und ~~Ä-050~~ Info-Feld erledigt 26.11. (am Gerät ungeprüft, TESTS.md „I-042“, „Ä-050“). ~~Ä-051~~ Ordner senden: Software wie Content erledigt 26.11. ~~Ä-052, B-029, B-030, Ä-053~~ erledigt 26.11. (am Gerät ungeprüft). ~~B-031~~ erledigt 26.11. Als Nächstes **I-044** Raspberry Pi (SD-Karten sichern/bespielen).
-4. ~~I-043~~ Ordner einfärben erledigt 26.11. (am Gerät ungeprüft, [TESTS.md](TESTS.md) „I-043“).
-5. Danach: Kleines aus dem VM-Test (**Ä-047**, **B-023**, **B-024**), Datensicherheit (**I-016**, **I-006**, **Ä-003**),
-   **I-017** Rescue, **I-011** Multicast; **Ä-048**/**Ä-049** und zweite Review-Runde.
-6. Am realen Gerät: **B-013** (OEM-Schlüssel), **B-004** (EliteBook UEFI), offene Prüfungen [TESTS.md](TESTS.md) „Übersicht“.
+**Als Nächstes** (Reihenfolge Dominik 08.12.: **zuerst alle bestehenden Funktionen stabil**, neue Funktionen später):
+1. **B-032** Fenster friert beim Netzwerkstart-Vorbereiten ein + Absturz-/Hänger-Protokoll.
+2. Stabilität: **Ä-048** (Robustheit, inkl. `ui.py:135`/`ui.py:4202`), **B-023**, **B-024**, **Ä-047**; offene Prüfungen
+   am realen System ([TESTS.md](TESTS.md) „Übersicht“) – Dominik meldet sie über *Extras → Projektübersicht* (✔/✖),
+   Okuli überträgt sie zu Beginn jeder Sitzung. Klein: Ausführungsrecht `packaging/okula-bitlocker`, BitLocker-Schlüssel
+   beim Zusammenführen.
+3. **Ä-054** Prüfung auf sauberen Code (toter Code, lange Funktionen, Kommentare …), danach Aufräumen in Abschnitten;
+   **Ä-049** (`ui.py` aufteilen) dort einordnen.
+4. Am realen Gerät: **B-013** (OEM-Schlüssel), **B-004** (EliteBook UEFI).
+5. Danach neue Funktionen: **I-044** Raspberry Pi (zurückgestellt 08.12.), Datensicherheit (**I-016**, **I-006**,
+   **Ä-003**), **I-017** Rescue, **I-011** Multicast.
+Erledigt bis 26.11.: B-027–B-031, I-012, I-042, I-043, Ä-050–Ä-053 (am Gerät ungeprüft, je Abschnitt in TESTS.md).
 
 **Am Server nach jedem Update:** `git pull && sudo ./install.sh`, Tool neu starten; ob ein neuer Agent-Stick nötig ist,
 steht im jeweiligen Protokoll-Eintrag.
@@ -41,6 +45,7 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung | Gemeldet |
 |---|---|---|---|---|---|
+| B-032 | 🔴 | offen | Dominik | **Fenster friert beim Netzwerkstart-Vorbereiten ein; kein Absturzprotokoll.** Dominik 08.12.: Mit zwei Laptops (beide per VNC am selben Bildschirm `:0`, also dasselbe Tool) „Netzwerkstart“ → ISO vorbereiten auf dem einen → Fenster friert ein, auch auf dem anderen nichts mehr möglich; mehrere solche „Abstürze“. Journal: keine Fehlermeldung, das Tool schreibt keine Tracebacks; seit 24.11. rund 15 Neustarts. Vermutung (ungemessen): Hauptthread blockiert – z. B. Flut von `GLib.idle_add` aus `run_helper` (`stick_dialog.py`) oder Arbeit im Hauptthread (`pxe_dialog.update`, `netboot_changed`). Zusätzlich: Absturz- und Hänger-Protokoll (Tracebacks aller Threads, Hauptschleife > 10 s blockiert). Prompt [B-032](prompts/B-032-einfrieren-netzwerkstart.md) | 08.12.2026 |
 | B-023 | ⚪ | offen | Okuli | **Protokoll „Windows anpassen“ uneinheitlich, Startmenü meldet Hinweis trotz Paket.** VM-Test 25.11. (VM-Win11-clean, Direktinstallation, Vorlage Clean geändert, Pro Build 26200): Startmenü zeigt nur die Okula-Kacheln, `StartPins.ppkg` vom Tool installiert – trotzdem steht in der Zeile „Startmenü: Werbe-Kacheln entfernen“ und in „Wiederinstallation von Werbe-Apps sperren“ weiter der lange Pro-Hinweis (WhatsApp, LinkedIn, Adobe Express … von Hand lösen). Erwartet laut B-022: knappes „ok“, wenn das Paket greift. Zudem schreibt die erste Zeile (vor dem ersten Start, `winsetup.py`) „Startmenue“ und „ - “ statt Umlaut und „–“ und verweist auf eine „Zeile Startmenue beim ersten Start“, die es nicht gibt | 25.11. |
 | B-024 | ⚪ | offen | Okuli | **OneDrive entfernen meldet ok trotz Fehlercode.** Protokoll 25.11.: „OneDrive entfernen (OneDriveSetup /uninstall: -2147219813, Autostart entfernt: 2 Profile)“ mit Status ok. Rückgabewert prüfen (bekannter harmloser Code oder echter Fehler?) und entsprechend Hinweis statt ok melden | 25.11. |
 | B-013 | 🟡 | offen | Okuli | **Windows-Direktinstallation mit OEM-Schlüssel: Setup-Partition bleibt evtl. stehen.** Laut Microsoft Learn („Add a Custom Script to Windows Setup“) läuft `%WINDIR%\Setup\Scripts\SetupComplete.cmd` nicht, wenn Windows mit einem OEM-Schlüssel installiert wird (ausser Enterprise). Die Direktinstallation setzt den Schlüssel (hinterlegt oder aus dem BIOS, MSDM) in specialize als `ProductKey`; ist es ein OEM-Schlüssel, würde das Aufräumen (Setup-Partition „OKULASETUP“ löschen, C: vergrössern) ausbleiben. Hinweis des Agenten bei I-038 (12.11.), am realen System ungeprüft. Prüfen an einem Gerät mit Schlüssel im BIOS; falls bestätigt: Aufräumen zusätzlich anders auslösen (z. B. wie bei I-038 als RunSynchronous bzw. FirstLogonCommand) | 12.11. |
@@ -59,6 +64,7 @@ steht im jeweiligen Protokoll-Eintrag.
 | Ä-006 | 🔴 | offen | Claude | **Assistent „Neues Gerät einrichten“:** Sobald ein unbekanntes Gerät auftaucht, fragt ein Hinweis: „Neues Gerät gefunden: HP EliteBook 840 – jetzt einrichten?“. Danach Schritt für Schritt: Name → Ordner/Kunde → Vorlage oder Master-Image → „Sind noch Daten drauf?“ (Ja = Backup) → Zusammenfassung → Start. Heute muss man selbst wissen: Gerät suchen, Doppelklick, Reiter, 5 Abschnitte, Schalter | 31.10. (Laien-Test) |
 | Ä-010 | 🟡 | offen | Claude | **Vorabprüfung mit Ampel statt Fehler mitten im Lauf:** Image passt auf die Disk, UEFI/BIOS-Modus passt zum Master, BitLocker auf der Zieldisk (dann ist kein Datei-Backup möglich), Agent-Stick aktuell, Windows-Edition des Masters passt zum Key (Pro/Home). Befund 10.11.: BIOS/MBR-Image (CompactPlayer) liess sich ohne Warnung auf eine UEFI-VM spielen und startet dort nicht. Anzeige: „✔ Bereit“ bzw. „⚠ Achtung: …“. Befund 25.11. (HP ZBook Fury G1i): Agent-Stick „Selected boot image did not authenticate“ bei Secure Boot → Hinweis aufnehmen: BIOS F10 → Security → Secure Boot Configuration → „Enable MS UEFI CA key“ = Yes (hat geholfen); auch in Hilfe (F1) | 31.10. (Laien-Test) |
 | Ä-012 | 🟡 | offen | Claude | **Einfache Sprache im Reiter Automatisierung:** „Zieldisk“ → „Festplatte, die gelöscht wird“; Sysprep, Master und Content-Projekte mit einem „?“ pro Abschnitt erklären. Gerätenamen wie „DESKTOP-8F3K2LQ“ markieren und zum Umbenennen auffordern; optional Namensschema pro Vorlage (z. B. `KUNDE-001` fortlaufend) | 31.10. (Laien-Test) |
+| Ä-054 | 🟡 | offen | Dominik | **Prüfung auf sauberen Code** (Dominik 08.12.), nach der Stabilisierung: toter Code (ungenutzte Funktionen, Importe, Konstanten, Zweige), zu lange Funktionen und Module, unnötige oder zu lange Kommentare/Docstrings, Doppelungen, unklare Namen, zu breite `except`, Magische Zahlen, Testlücken. Ergebnis als Bericht `docs/REVIEW-<Datum>.md` mit Fundstellen und Vorschlägen; Aufräumen danach in kleinen Abschnitten (je 2–3 Commits), Verhalten unverändert, Tests grün. Ä-049 (`ui.py` aufteilen) ist ein Teil davon | 08.12.2026 |
 
 ## 💡 Ideen
 
@@ -83,6 +89,7 @@ steht im jeweiligen Protokoll-Eintrag.
 | I-027 | ⚪ | offen | Claude | **Neu aufsetzen direkt am Gerät:** Auf dem Agent-Bildschirm ein Menü „Mit Master neu aufsetzen“, geschützt mit PIN, damit Techniker vor Ort das Tool nicht brauchen (Acronis: user-initiated deployment) |
 | I-029 | ⚪ | offen | Claude | **Intel vPro/AMT:** Gerät ein- und ausschalten, ins BIOS starten und den Bildschirm sehen, auch ohne Agent und bei abgestürztem OS (MeshCentral) |
 | I-035 | ⚪ | offen | Okuli | **Hinweis bei VM-Disk grösser als freier Platz:** Ä-037 bietet „VM-Disk auf 1001 GB vergrössern“ an, obwohl der Server nur 889 GB frei hat (Befund 10.11., Probe-VM). Zum Zurückspielen reicht es (qcow2 wächst nur mit den belegten Daten), füllt sich die VM später, läuft der Server voll. Vorschlag: Hinweis „⚠ Disk grösser als der freie Platz auf dem Server (… GB)“ im Prüftext, ohne zu sperren |
+| I-044 | 🟡 | zurückgestellt | Dominik | **Raspberry Pi** (Extras → „Raspberry Pi …“): SD-Karten sichern und bespielen, Modelle 3B bis 5, Images speichern/wiederverwenden, Pi-OS-Abbilder in der OS-Bibliothek, beim Schreiben alle Anpassungen wie Raspberry Pi Imager (cloud-init ab Trixie, ältere: `userconf.txt`/`ssh`). Netzwerkstart = Schritt 2. Details in `docs/UEBERGABE.md` vom 26.11. (git log). Zurückgestellt 08.12. (Dominik: zuerst Stabilität) |
 | I-036 | ⚪ | offen | Okuli | **Hardware-Fehler (MCE/WHEA) anzeigen:** Der Agent liest Kernel-Meldungen `mce: [Hardware Error]` (bzw. `rasdaemon`) und meldet sie im Tool (Gerätefenster, Verlauf, Hinweis in der Liste). Anlass B-010 (CPU 3 meldet laufend Fehler). Passt zu I-033 Hardware-Test |
 | I-040 | ⚪ | offen | Okuli/Dominik | **Windows-Aktivierung im Blick:** Der Agent liest den OEM-Key aus der Firmware (ACPI-Tabelle MSDM, unter Windows `(Get-CimInstance SoftwareLicensingService).OA3xOriginalProductKey`) und, wenn Windows läuft, den Aktivierungsstatus; das Tool zeigt beides im Gerätefenster bzw. Inventar. Beim Aufsetzen wird der passende allgemeine Setup-Key (RTM-Key) der Edition gesetzt, damit sich ein Gerät mit digitaler Lizenz oder Firmware-Key online von selbst aktiviert. Nur lizenzkonforme Wege (kein KMS-Emulator o. ä.); bei VMs gilt weiter „OEM-Key nie übernehmen“ (I-001). Anlass: Frage Dominik 19.11. zu GVLK/RTM-Keys |
 
@@ -92,6 +99,7 @@ Gerätename = Name im Tool.
 
 ## 📌 Entscheidungen
 
+- **Stabilität vor neuen Funktionen (Dominik 08.12.2026):** zuerst alle bestehenden Funktionen stabil zum Laufen bringen (Bugs, Robustheit, Prüfungen am realen System), danach eine Prüfung auf sauberen Code (Ä-054); neue Funktionen wie I-044 Raspberry Pi erst danach.
 - **Office einzeln installieren (I-042, Dominik 26.11.2026):** Produkte Microsoft 365 Apps for business
   (`O365BusinessRetail`) und for enterprise (`O365ProPlusRetail`), je Auftrag wählbar (Kauf-Office 2024 vorerst
   nicht). Sprache Deutsch (weitere später), Updatekanal Current, klassisches Outlook als eigenes Häkchen, Vorauswahl

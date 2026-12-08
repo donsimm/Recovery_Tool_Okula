@@ -60,6 +60,9 @@ Der Projektleitung ist es auch dann nicht erlaubt, den App-Code anzufassen, wenn
 - Empfehlungen geben statt nur Optionen aufzählen; Fragen gesammelt und kurz stellen.
 - **Tests meldet Dominik im Chat** („Abschnitt 9 Punkt 3 ok …“); die Projektleitung hakt in `docs/TESTS.md` ab
   (`- [x] … – ✔ TT.MM.`) und trägt Fehler als Bug ein. Die Kästchen in GitHub-Dateien sind nicht klickbar.
+- **Projektübersicht (Extras → Projektübersicht, ✔/✖ und Kommentare):** Okuli liest zu Beginn **jeder** Sitzung
+  `~/.local/share/okula-recovery/projekt-rueckmeldungen.json` und überträgt alle nicht übernommenen Rückmeldungen
+  in TESTS.md/AENDERUNGEN.md (Eintrag dort `uebernommen` setzen) – ohne dass Dominik „neue Daten“ sagen muss (Dominik 08.12.).
 - Dominik testet gern gesammelt später und implementiert zuerst weiter – offene Prüfungen in der Übergabe festhalten.
 - **Abnahme:** Diff lesen, alle Tests laufen lassen, und wo möglich selbst am Server prüfen (ohne sudo, nur
   Probe-Objekte, danach aufräumen; z. B. Probe-VMs mit `virsh`, Bildschirm per `virsh screenshot`). Das ist kein
