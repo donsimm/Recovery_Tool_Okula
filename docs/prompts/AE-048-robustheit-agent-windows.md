@@ -1,6 +1,6 @@
 # Ä-048 (Teil 1) – Robustheit Agent und Windows-Skripte, dazu B-023 und B-024
 
-Status: umgesetzt (Commit 219e00f, 49c8484, 8e1ca41) · erstellt 08.12.2026 von der Projektleitung · Freigabe: Dominik 08.12. („starte parallel auch Ä-048“)
+Status: abgenommen 08.12.2026 (Commits 397714b, 843b166, 28955bf) – an VM/Gerät ungeprüft, neuer Agent-Stick nötig
 
 ## Rolle und Einstieg
 
