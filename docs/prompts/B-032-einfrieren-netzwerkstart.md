@@ -1,6 +1,6 @@
 # B-032 – Fenster friert beim Netzwerkstart-Vorbereiten ein; Absturz- und Hänger-Protokoll
 
-Status: umgesetzt (Commit bfa3c6b Teil A; Teil B im direkt folgenden Commit „B-032: Hauptthread beim Netzwerkstart frei halten“) · erstellt 08.12.2026 von der Projektleitung · Freigabe: Dominik 08.12. („zuerst alle jetzigen Funktionen stabil“)
+Status: abgenommen 08.12.2026 (Commits 1ff7678, 522b229) – am Gerät ungeprüft
 
 ## Rolle und Einstieg
 

@@ -26,7 +26,7 @@ Protokoll ohne Fehler). Code-Review [REVIEW-2026-11-25.md](REVIEW-2026-11-25.md)
 Frühere Stände: Protokoll unten und `git log`.
 
 **Als Nächstes** (Reihenfolge Dominik 08.12.: **zuerst alle bestehenden Funktionen stabil**, neue Funktionen später):
-1. **B-032** Fenster friert beim Netzwerkstart-Vorbereiten ein + Absturz-/Hänger-Protokoll.
+1. ~~B-032~~ erledigt 08.12. (am Gerät ungeprüft, [TESTS.md](TESTS.md) „B-032“): Absturz-/Hänger-Protokoll, Netzwerkstart-Zustand im Hintergrund.
 2. Stabilität: **Ä-048** (Robustheit, inkl. `ui.py:135`/`ui.py:4202`), **B-023**, **B-024**, **Ä-047**; offene Prüfungen
    am realen System ([TESTS.md](TESTS.md) „Übersicht“) – Dominik meldet sie über *Extras → Projektübersicht* (✔/✖),
    Okuli überträgt sie zu Beginn jeder Sitzung. Klein: Ausführungsrecht `packaging/okula-bitlocker`, BitLocker-Schlüssel
