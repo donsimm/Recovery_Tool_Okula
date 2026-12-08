@@ -1,6 +1,6 @@
 # Ä-048 (Teil 2) – Robustheit Tool und Oberfläche
 
-Status: umgesetzt (Commits f09657d, 92403c9, 1489880) · erstellt 08.12.2026 von der Projektleitung · Freigabe: Dominik 08.12. („starte parallel auch Ä-048“)
+Status: abgenommen 08.12.2026 (Commits 5fb58afb, 497c3038, a4e8e5c8) – am Gerät ungeprüft
 
 ## Rolle und Einstieg
 
