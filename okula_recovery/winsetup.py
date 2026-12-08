@@ -132,21 +132,20 @@ def tweak_offline_cmd(offline: dict) -> str:
     """Block für install.cmd (nur ASCII): Richtlinien aus wintweaks.offline_request offline setzen – Fehler nur im
     Protokoll (install.log und C:\\Windows\\Temp\\okula-windows-anpassen.log), die Installation läuft weiter; das Skript
     setzt dieselben Werte beim ersten Start nochmals."""
-    from okula_recovery import deploy
+    from okula_recovery import deploy, wintweaks
     if not offline:
         return ""
-    done = [what for key, what in (("widgets", "Widgets aus"), ("lock_screen_off", "kein Sperrbildschirm"),
-                                   ("consumer_off", "Microsoft-Benutzererfahrungen aus")) if offline.get(key)]
-    # B-022: gesetzt heisst nicht wirksam – ob die Gruppenrichtlinie greift, steht beim Baustein Startmenue des Skripts
-    start_text = (", " if done else "") + ("Startmenue-Richtlinie mit festen Kacheln (Wirkung: siehe Zeile Startmenue "
-                                           "beim ersten Start)")
+    done = [key for key in ("widgets", "lock_screen_off", "consumer_off") if offline.get(key)]
+    # B-023: Die Zeile „Vor dem ersten Start gesetzt“ schreibt das PowerShell-Skript (mit Umlauten) aus der Marke
+    # SETUP_MARKER; cmd schreibt nur ins install.log. Ob die Startmenü-Richtlinie wirkt, steht beim Baustein Startmenü.
+    setup_marker = f'"%W%:\\ProgramData\\Okula\\{wintweaks.SETUP_MARKER}"'
     lines = [
         "rem Ae-046: Windows anpassen - Richtlinien vor dem ersten Start offline setzen (wie der Agent, B-020/B-021)",
         'set "TWLOG=%W%:\\Windows\\Temp\\okula-windows-anpassen.log"',
         'mkdir "%W%:\\Windows\\Temp" >nul 2>&1',
         "set TWF=0",
         "set TWB=0",
-        'set "TWSM="' if done else 'set "TWSM=keine Richtlinie"',
+        "set TWST=0",
         'echo Okula: Windows anpassen - Richtlinien vor dem ersten Start >> "%LOG%"',
         f'reg load {TWEAK_HIVE} "%W%:\\Windows\\System32\\config\\SOFTWARE" >> "%LOG%" 2>&1',
         "if errorlevel 1 goto twfehler",
@@ -172,7 +171,7 @@ def tweak_offline_cmd(offline: dict) -> str:
                  f"> {marker} echo stamp=setup\n"
                  f">> {marker} echo profiles=0\n"
                  f">> {marker} echo source=setup\n"
-                 f'set "TWSM={start_text}"\n'
+                 "set TWST=1\n"
                  "goto twnachstart\n"
                  ":twaltstart\n"
                  '>>"%TWLOG%" echo %DATE% %TIME%  Startmenue: Windows-Build %TWB% vor 24H2 - setzt nur das Skript '
@@ -188,9 +187,12 @@ def tweak_offline_cmd(offline: dict) -> str:
         f'reg unload {TWEAK_HIVE} >> "%LOG%" 2>&1',
         "if errorlevel 1 set TWF=1",
         'if not "%TWF%"=="0" goto twfehler',
-        f'>>"%TWLOG%" echo %DATE% %TIME%  ok      Vor dem ersten Start gesetzt - Setup-Umgebung, Windows-Build %TWB%: '
-        f"{', '.join(done)}%TWSM%",
-        'echo Okula: Windows anpassen - Richtlinien gesetzt >> "%LOG%"',
+        'mkdir "%W%:\\ProgramData\\Okula" >nul 2>&1',
+        f"> {setup_marker} echo build=%TWB%",
+        *[f">> {setup_marker} echo {key}=1" for key in done],
+        f'if "%TWST%"=="1" >> {setup_marker} echo start_pins=1',
+        f'echo Okula: Windows anpassen - Richtlinien gesetzt, Build %TWB%: {" ".join(done) or "-"}, '
+        'Startmenue-Richtlinie %TWST% >> "%LOG%"',
         "goto twende",
         ":twfehler",
         f"reg unload {TWEAK_HIVE} >nul 2>&1",

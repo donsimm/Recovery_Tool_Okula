@@ -15,7 +15,7 @@ Kategorie ein (mit ID), leert den Eingang und hält die Kurzübersicht aktuell.
 
 | Kategorie | Offen | In Arbeit | Zurückgestellt |
 |---|---|---|---|
-| 🐞 Bugs | 4 | 0 | 0 |
+| 🐞 Bugs | 2 | 0 | 0 |
 | 🔧 Änderungen | 10 | 0 | 0 |
 | 💡 Ideen | 21 | 0 | 1 |
 | 🧪 Tests am realen System | siehe [TESTS.md](TESTS.md) | | |
@@ -45,8 +45,6 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung | Gemeldet |
 |---|---|---|---|---|---|
-| B-023 | ⚪ | offen | Okuli | **Protokoll „Windows anpassen“ uneinheitlich, Startmenü meldet Hinweis trotz Paket.** VM-Test 25.11. (VM-Win11-clean, Direktinstallation, Vorlage Clean geändert, Pro Build 26200): Startmenü zeigt nur die Okula-Kacheln, `StartPins.ppkg` vom Tool installiert – trotzdem steht in der Zeile „Startmenü: Werbe-Kacheln entfernen“ und in „Wiederinstallation von Werbe-Apps sperren“ weiter der lange Pro-Hinweis (WhatsApp, LinkedIn, Adobe Express … von Hand lösen). Erwartet laut B-022: knappes „ok“, wenn das Paket greift. Zudem schreibt die erste Zeile (vor dem ersten Start, `winsetup.py`) „Startmenue“ und „ - “ statt Umlaut und „–“ und verweist auf eine „Zeile Startmenue beim ersten Start“, die es nicht gibt | 25.11. |
-| B-024 | ⚪ | offen | Okuli | **OneDrive entfernen meldet ok trotz Fehlercode.** Protokoll 25.11.: „OneDrive entfernen (OneDriveSetup /uninstall: -2147219813, Autostart entfernt: 2 Profile)“ mit Status ok. Rückgabewert prüfen (bekannter harmloser Code oder echter Fehler?) und entsprechend Hinweis statt ok melden | 25.11. |
 | B-013 | 🟡 | offen | Okuli | **Windows-Direktinstallation mit OEM-Schlüssel: Setup-Partition bleibt evtl. stehen.** Laut Microsoft Learn („Add a Custom Script to Windows Setup“) läuft `%WINDIR%\Setup\Scripts\SetupComplete.cmd` nicht, wenn Windows mit einem OEM-Schlüssel installiert wird (ausser Enterprise). Die Direktinstallation setzt den Schlüssel (hinterlegt oder aus dem BIOS, MSDM) in specialize als `ProductKey`; ist es ein OEM-Schlüssel, würde das Aufräumen (Setup-Partition „OKULASETUP“ löschen, C: vergrössern) ausbleiben. Hinweis des Agenten bei I-038 (12.11.), am realen System ungeprüft. Prüfen an einem Gerät mit Schlüssel im BIOS; falls bestätigt: Aufräumen zusätzlich anders auslösen (z. B. wie bei I-038 als RunSynchronous bzw. FirstLogonCommand) | 12.11. |
 | B-004 | 🔴 | offen | Dominik | **HP EliteBook 850 G1 in „UEFI Native (Without CSM)“: Agent-Stick wird nicht angezeigt, Netzwerkstart (UEFI IPv4) scheitert – im Tool kein Hinweis.** Stick: MBR + FAT32 (Typ 0x0c) mit Debian-shim; PXE: Proxy-DHCP mit `pxe-prompt`/`pxe-service` BC_EFI/X86-64_EFI. Befund 05.11. (BIOS-Fotos): Secure Boot aus, Fast Boot aus, USB device boot an; **„PXE Internal IPV4 NIC boot“ aus** (nur „PXE Internal NIC boot“ = Legacy an) → im UEFI-Modus gibt es keinen Netzwerkstart; F9 zeigt nur „Boot From EFI File“ – auch der Stick fehlt. Nächster Test: IPV4 NIC boot an; Stick über „Boot From EFI File“ → EFI/boot/bootx64.efi starten (liest die Firmware die FAT-Partition?). BIOS-Vergleich 05.11.: einziger lesbarer Unterschied die **BIOS-Version** – EliteBook 2 (geht nicht) L71 **01.49** (2020), EliteBook 1 (geht) L71 **01.11** (2014); Einstellungen über Linux nicht lesbar (B-006) | 05.11. |
 
@@ -54,7 +52,7 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung | Gemeldet |
 |---|---|---|---|---|---|
-| Ä-048 | 🟡 | offen | Okuli (Review) | **Robustheit Agent, Netz und Oberfläche (Sammelpunkt aus dem Review).** Agent: TLS-Handshake ohne Timeout/accept ungeschützt (R-agent 2), Neustart-Timer prüft Disk-Lock nicht erneut (R-agent 3), `wimlib-imagex` läuft nach Verbindungsabbruch weiter (R-agent 1), Kleines R-agent 4–9. Tool: Beacons ungeprüft legen Geräte an, keine Obergrenze (R-client 6); NAS-Zugriffe im GTK-Hauptthread frieren bei hängendem CIFS ein (R-ui 2), `refresh_images` überholt sich (R-ui 4), Kleines R-ui 3, 5–8. Software-Bibliothek: Programme, die ein Auftrag gerade überträgt, lassen sich löschen (Rest aus B-026). Windows: Int32-Rückgabewerte (R-win 5), Kindprozesse bei Timeout (R-win 6). Gleiche Board-UUID → falsches Gerät (R-client 3) zuerst prüfen. [REVIEW-2026-11-25.md](REVIEW-2026-11-25.md) | 25.11. |
+| Ä-048 | 🟡 | offen | Okuli (Review) | **Robustheit Agent, Netz und Oberfläche (Sammelpunkt aus dem Review).** ~~Agent: TLS-Handshake ohne Timeout/accept ungeschützt (R-agent 2), Neustart-Timer prüft Disk-Lock nicht erneut (R-agent 3), `wimlib-imagex` läuft nach Verbindungsabbruch weiter (R-agent 1), Kleines R-agent 4–9~~ (Teil 1, erledigt 08.12.). Tool: Beacons ungeprüft legen Geräte an, keine Obergrenze (R-client 6); NAS-Zugriffe im GTK-Hauptthread frieren bei hängendem CIFS ein (R-ui 2), `refresh_images` überholt sich (R-ui 4), Kleines R-ui 3, 5–8. Software-Bibliothek: Programme, die ein Auftrag gerade überträgt, lassen sich löschen (Rest aus B-026). ~~Windows: Int32-Rückgabewerte (R-win 5), Kindprozesse bei Timeout (R-win 6)~~ (Teil 1, erledigt 08.12.). Gleiche Board-UUID → falsches Gerät (R-client 3) zuerst prüfen. [REVIEW-2026-11-25.md](REVIEW-2026-11-25.md) | 25.11. |
 | Ä-049 | ⚪ | offen | Okuli (Review) | **`ui.py` (4457 Zeilen) aufteilen** – erster Schritt als Mixins (`ui_const`, `ui_storage`, `ui_devices`, `ui_vm`, `ui_actions`), `win.xxx` bleibt stabil; Vorschlag [REVIEW-2026-11-25.md](REVIEW-2026-11-25.md) R-ui. Teil von Ä-005 (dort Version 0.1.0 überholt: steht auf 0.2.0, Tag v0.2.0 gesetzt 25.11.) | 25.11. |
 | Ä-047 | 🟡 | offen | Dominik/Okuli | **„Sperrbildschirm aus“ in die Vorlage Clean aufnehmen.** Clean = Windows ohne Werbung; der Sperrbildschirm zeigt Windows Spotlight (Werbung, Tipps). Heute fehlt `lockscreen_off` in `TEMPLATES["Clean"]` (`wintweaks.py`), beim VM-Test 25.11. darum nicht gewählt. Tests anpassen (Vorlagen-Inhalt, „Clean (geändert)“-Erkennung) | 25.11. |
 | Ä-003 | 🟡 | offen | Claude | **Images und Backups auf dem NAS verschlüsseln:** Sie enthalten Personendaten (revDSG Art. 8, Datensicherheit). Minimum: SMB3-Verschlüsselung (`mount.cifs … seal`). Besser: Verschlüsselung im Datenstrom (z. B. `age` nach `zstd`), Schlüssel root-lesbar und zusätzlich auf Papier | 31.10. (Analyse) |
@@ -322,6 +320,29 @@ Neueste zuoberst.
   liefen schon im Hintergrund. Tests `tests/test_absturz.py`, `tests/test_helperlauf.py`, `tests/test_pxestatus.py`.
   Kein neuer Agent-Stick. Prüfung [TESTS.md](TESTS.md) „B-032“; bleibt das Fenster trotzdem hängen, zeigt
   `absturz.log` die Stelle.
+- **Ä-048 Teil 1, B-023, B-024 – Robustheit Agent und Windows-Skripte, Hinweise im Protokoll Windows** (Von: Okuli
+  (Review), 25.11.; Prompt [Ä-048](prompts/AE-048-robustheit-agent-windows.md); [REVIEW-2026-11-25.md](REVIEW-2026-11-25.md)
+  R-agent 1–9, R-win 5–9). **Agent:** `wininstall._split` beendet `wimlib-imagex` bei Abbruch oder Sendefehler
+  (`kill` + `wait`, Meldung „Verbindung zum Tool unterbrochen – Aufteilen abgebrochen“); `_umount` prüft den
+  Rückgabewert und protokolliert Fehler. Steuerdienst: Handshake-Timeout 15 s, `accept()`-Fehler beenden den Dienst
+  nicht mehr (`accept_loop`), höchstens 32 Verbindungen gleichzeitig. Neustart/Herunterfahren prüft unmittelbar vor
+  `systemctl` erneut die Disk-Locks (`planned_power`; sonst Meldung am Bildschirm und in der Spalte Status).
+  `deploy.deliver` legt den alten Desktop-Ordner zurück, wenn das Ersetzen scheitert; `tweak_offline` meldet Fehler
+  beim Umbenennen bzw. bei der Marke als `offline_error`. `target_marker` über `_safe`, Fehlertexte ohne
+  Listenklammern, Bildschirm-Meldungen (`JobState.notice`) thread-sicher, erste Partition ab `1MiB` (4Kn-Disks),
+  Disk-Präfix `/dev/sda` trifft nicht mehr `/dev/sdaa1` (`agent.on_disk`). **Windows-Skripte:** Erfolgs-Rückgabewerte
+  als Int32 gespeichert und gelesen (3221225477 → -1073741819); Zeitüberschreitung beendet den Prozessbaum
+  (`taskkill /T /F /PID`). R-win 1–4 waren mit B-028 erledigt. **B-024:** OneDrive-Rückgabewert ≠ 0 → Prüfung, ob
+  OneDrive noch installiert ist (Uninstall-Einträge HKLM und je Benutzer, `Microsoft OneDrive\OneDrive.exe`); ja →
+  „Hinweis: OneDrive ist noch installiert …“, nein → ok „Rückgabewert ohne Folgen“. **B-023:** Startmenü-Baustein
+  ohne langen Pro/Home-Hinweis, wenn das Bereitstellungspaket installiert wurde; *Wiederinstallation von Werbe-Apps
+  sperren* ohne Hinweis, wenn derselbe Lauf das Paket installiert oder es schon installiert ist
+  (`Get-ProvisioningPackage`). Die Zeile „Vor dem ersten Start gesetzt“ schreibt nicht mehr `install.cmd` (ASCII,
+  toter Verweis), sondern das PowerShell-Skript mit Umlauten aus der Marke `ProgramData\Okula\setup-offline.ok`.
+  Hilfe (F1) „Geräte verwalten“ (Herunterfahren), „Software installieren“ (Rückgabewerte, Zeitüberschreitung),
+  „Windows anpassen“ (Startmenü-Hinweis, OneDrive), „Windows / Linux installieren“ (erste Protokollzeile). Tests `tests/test_ae048_agent.py`, `tests/test_ae048_win.py`,
+  `tests/test_ae048_hinweise.py`. **Neuer Agent-Stick und Netzwerkstart neu vorbereiten nötig.** Prüfung
+  [TESTS.md](TESTS.md) „Ä-048 Teil 1“.
 
 ### 26.11.2026
 - **I-043 – Ordner einfärben** (Von: Dominik, Cockpit-Idee ID-0003; Prompt

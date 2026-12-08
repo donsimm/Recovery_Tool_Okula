@@ -912,7 +912,9 @@ installiert, Windows lädt sie erst beim Klick oder später im Hintergrund. Daru
     Windows Enterprise und Education (Richtlinie „Microsoft-Benutzererfahrungen deaktivieren“ über
     <i>Wiederinstallation von Werbe-Apps sperren</i>). Bei Pro und Home gibt es dafür keinen belegten Weg – die
     Kacheln von Hand entfernen (Rechtsklick auf die Kachel → „Von Start lösen“); die Richtlinie setzt die Liste
-    nur einmal und überschreibt das danach nicht. Log des Auftrags und Protokoll nennen das mit der Edition.
+    nur einmal und überschreibt das danach nicht. Log des Auftrags und Protokoll nennen das mit der Edition –
+    im Protokoll nur, solange das Bereitstellungspaket nicht gewirkt hat (mit Paket blieben im Test nur die
+    Okula-Kacheln).
 •  <i>Widgets</i> entfernt die App und setzt zusätzlich die Richtlinie „Widgets zulassen“ auf aus – damit
     verschwindet auch das Wetter aus der Taskleiste, selbst wenn Windows das Paket behält. Die Richtlinie setzt
     der Agent schon beim Senden (kein Wetter bei der ersten Anmeldung), das Startskript nochmals.
@@ -925,7 +927,13 @@ installiert, Windows lädt sie erst beim Klick oder später im Hintergrund. Daru
     Education – dort bleiben ab der ersten Anmeldung auch die Werbe-Platzhalter im Startmenü weg. Bei Pro und Home
     wirken nur die Werte für die stille App-Installation (alle Benutzer) und der Nachlauf; die Platzhalter bleiben
     evtl. (siehe oben). Log des Auftrags und Protokoll nennen die Edition; bei Pro und Home steht die Zeile im
-    Protokoll darum als „Hinweis“ statt „ok“ – ebenso <i>Sperrbildschirm aus</i> bei Windows Home.
+    Protokoll darum als „Hinweis“ statt „ok“ – ebenso <i>Sperrbildschirm aus</i> bei Windows Home. Ausnahme: Ist
+    auch <i>Startmenü: Werbe-Kacheln entfernen (Windows 11)</i> gewählt und das Bereitstellungspaket dabei (oder
+    schon installiert), steht „ok“ – ob das Paket wirkt, meldet die Zeile zum Startmenü.
+•  <i>OneDrive entfernen</i>: Meldet die Deinstallation einen Rückgabewert ungleich 0, prüft das Skript, ob
+    OneDrive noch installiert ist. Ist es weg, bleibt die Zeile „ok“ (Rückgabewert ohne Folgen); ist es noch
+    da, steht „Hinweis: OneDrive ist noch installiert …“ – dann in den Einstellungen unter Apps von Hand
+    deinstallieren.
 
 <b>Passwort:</b> Das Passwort der automatischen Anmeldung liegt danach – wie bei Windows üblich – im
 <b>Klartext in der Registrierung</b> (Winlogon). Bis zum nächsten Start steht es im Startskript auf der Disk;
@@ -1349,7 +1357,8 @@ Windows erlaubt nur 15 Zeichen ohne Sonderzeichen. Der Dialog zeigt, wie der Nam
     Enterprise). Dann setzt das Startskript die übrigen Einstellungen beim ersten Start, evtl. erst während der
     ersten Anmeldung; Store-Apps entfernt spätestens der Nachlauf nach 30 min. Das Log des Auftrags nennt das.
 •  Protokoll am Gerät wie bei <i>Windows anpassen …</i>: <tt>C:\\Windows\\Temp\\okula-windows-anpassen.log</tt>
-    (erste Zeile „Vor dem ersten Start gesetzt – Setup-Umgebung …“).
+    (erste Zeile „Vor dem ersten Start gesetzt – Setup-Umgebung …“ mit den gesetzten Richtlinien; ob die
+    Startmenü-Richtlinie wirkt, steht in der Zeile „Startmenü: Werbe-Kacheln entfernen (Windows 11)“).
 
 <b>Fehler am Gerät</b> (Windows)
 •  Vor dem Neustart löscht der Agent alte Daten auf den neuen Partitionen (Anfang und Ende) und prüft die

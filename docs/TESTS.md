@@ -89,6 +89,7 @@ ohne Fehler). Noch nicht geprüft daraus: Zurückspielen mit *Danach anpassen*, 
 | B-026 Image während des Zurückspielens gesperrt | Demo-Gerät | „B-026“ |
 | B-027 Image nur vollständig fertig, Esc im Countdown | Demo-Gerät, VM mit Agent | „B-027“ |
 | B-028 Fehler statt Erfolg (Anpassen, fehlender Installer) | VM | „B-028“ |
+| Ä-048 Teil 1, B-023, B-024 Agent robuster, Hinweise im Protokoll Windows (neuer Agent-Stick) | VM, Gerät mit Agent | „Ä-048 Teil 1“ |
 | Ä-045 Neustart-Knöpfe | VM und echtes Gerät mit Agent-Stick | „Ä-045“ |
 | Automatisierung ganzer Ablauf | echtes Gerät | 5 |
 | B-013 Setup-Partition bei OEM-Schlüssel | Gerät mit Schlüssel im BIOS | 18 |
@@ -1145,3 +1146,26 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stic
       Anzeige folgt innert ~5 s
 - [ ] Haken bei einem Gerät im PXE-Fenster setzen bzw. entfernen → Statuszeile „Netzwerkstart: … MAC-Adressen
       freigeschaltet“ wie bisher
+### Ä-048 Teil 1 Robustheit Agent und Windows-Skripte, B-023, B-024
+Voraussetzung: neuer Agent-Stick bzw. Netzwerkstart neu vorbereiten (Agent geändert).
+- [ ] Direktinstallation (VM, UEFI, grosse `install.wim` → wird aufgeteilt): während „install.wim wird aufgeteilt“ das
+      Tool beenden bzw. den Auftrag abbrechen → am Gerät läuft kein `wimlib-imagex` mehr (`ps`), im Journal ggf.
+      „Aushängen von … fehlgeschlagen“ nur, wenn wirklich etwas hängt; neuer Auftrag auf derselben Disk geht
+- [ ] Direktinstallation normal durch: Partitionen wie bisher (EFI 260 MiB ab 1 MiB, MSR, Windows, Setup am Ende)
+- [ ] Gerät mit Agent: *Herunterfahren* mit Verzögerung bzw. Direktinstallation mit Neustart, in der Wartezeit
+      einen Auftrag auf einer anderen Disk starten → Gerät startet **nicht** neu, Bildschirm und Spalte Status
+      melden „… nicht ausgeführt – auf einer Disk läuft ein Auftrag“
+- [ ] Steuerdienst: von einem anderen Rechner `nc <Agent-IP> 47812` öffnen und nichts senden → nach rund 15 s
+      geschlossen; Agent bleibt im Tool steuerbar
+- [ ] *Ordner senden* auf ein Gerät mit vorhandenem Desktop-Ordner: ersetzt wie bisher
+- [ ] Software-Bibliothek: Rückgabewert „3221225477“ eintragen → wird als „-1073741819“ gespeichert/angezeigt
+- [ ] Software installieren mit einem Installer, der hängt (z. B. Zeitlimit eines Eintrags kurz setzen): im Protokoll
+      FEHLER „nach … min abgebrochen“, keine Kindprozesse mehr im Task-Manager, nächstes Programm startet normal
+- [ ] Windows Pro, Vorlage Clean mit Bereitstellungspaket (Direktinstallation): Protokoll
+      `C:\Windows\Temp\okula-windows-anpassen.log` – erste Zeile „Vor dem ersten Start gesetzt – Setup-Umgebung,
+      Windows-Build …: Widgets aus, …, Startmenü-Richtlinie mit festen Kacheln“ (mit Umlauten, ohne Verweis),
+      „Startmenü: Werbe-Kacheln entfernen“ und „Wiederinstallation von Werbe-Apps sperren“ als „ok“ ohne langen
+      Pro-Hinweis (B-023)
+- [ ] Dasselbe ohne Bereitstellungspaket: beide Zeilen weiter „Hinweis“ mit Pro-Text
+- [ ] OneDrive entfernen (Pro): Zeile mit „OneDriveSetup /uninstall: <Code>“; bei Code ≠ 0 und OneDrive weg „ok …
+      Rückgabewert ohne Folgen“, bei OneDrive noch installiert „Hinweis: OneDrive ist noch installiert“ (B-024)

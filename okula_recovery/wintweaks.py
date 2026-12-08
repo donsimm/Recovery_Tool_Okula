@@ -117,8 +117,14 @@ START_PPKG_XML = "customizations.xml"
 START_PPKG_FILE = "StartPins.ppkg"
 START_PPKG_SOURCE = "StartPins.ppkg.json"
 START_PPKG_ID = "{5c0f6a2e-8b1d-4f3a-9d6e-0b7a4c2e1f53}"     # fest – dasselbe Paket ersetzt sich beim Neu-Installieren
-START_PPKG_LOGS = "okula-startpins-ppkg"                      # Protokolle von Install-ProvisioningPackage (Windows\Temp)
+START_PPKG_GUID = START_PPKG_ID.strip("{}")                   # wie Get-ProvisioningPackage sie ohne Klammern vergleicht
+START_PPKG_LOGS = "okula-startpins-ppkg"                     # Protokolle von Install-ProvisioningPackage (Windows\Temp)
 PPKG_LINE = "$ppkg = ''"                # im Baustein START_CLEAN; build_script setzt das Paket (Base64) ein, falls da
+# B-023: im Baustein NO_REINSTALL – $true, wenn dasselbe Skript (Baustein START_CLEAN, läuft später) das Paket installiert
+PPKG_PLANNED_LINE = "$ppkgPlanned = $false"
+# B-023: Marke der Setup-Umgebung (install.cmd, Direktinstallation) unter %ProgramData%\Okula – welche Richtlinien vor
+# dem ersten Start gesetzt sind; das Skript schreibt daraus die Zeile „Vor dem ersten Start gesetzt“ (mit Umlauten)
+SETUP_MARKER = "setup-offline.ok"
 
 
 def start_pins_customizations_xml() -> str:
@@ -202,6 +208,7 @@ POL = "HKLM:\\SOFTWARE\\Policies\\Microsoft"
 CDM = "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager"
 ADV = "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced"
 SEARCH = "Software\\Microsoft\\Windows\\CurrentVersion\\Search"
+UNINSTALL = "Microsoft\\Windows\\CurrentVersion\\Uninstall"     # unter HKLM:\SOFTWARE bzw. <Benutzer>\Software
 TIPS_IDS = ("310093", "314559", "314563", "338387", "338388", "338389", "338393", "353694", "353696", "353698",
             "88000326")
 HIGH_PERFORMANCE = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
@@ -273,7 +280,18 @@ $users = Invoke-OkulaAllUsers {{
 }}
 $edition = [string](Get-ItemProperty -LiteralPath 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion' `
     -ErrorAction SilentlyContinue).EditionID
+# B-023: Startmenü-Platzhalter regelt das Bereitstellungspaket des Tools (Baustein Startmenü in diesem Lauf oder schon
+# installiert) – dann kein Hinweis hier; ob das Paket wirkt, meldet der Baustein Startmenü
+{PPKG_PLANNED_LINE}
+$ppkgThere = $ppkgPlanned
+if (-not $ppkgThere) {{
+    try {{
+        $ppkgThere = [bool](@(Get-ProvisioningPackage -AllInstalledPackages -ErrorAction Stop) |
+            Where-Object {{ ([string]$_.PackageId).Trim('{{}}') -eq '{START_PPKG_GUID}' }})
+    }} catch {{ }}
+}}
 if ($edition -match 'Enterprise|Education') {{ "Richtlinie und stille Installation aus: $users" }}
+elseif ($ppkgThere) {{ "stille Installation aus: $users; Startmenü über das Bereitstellungspaket (Baustein Startmenü)" }}
 else {{ "Hinweis: stille Installation aus: $users; Richtlinie wirkt bei $edition nicht (nur Enterprise/Education) – " +
        "Werbe-Platzhalter im Startmenü (WhatsApp, LinkedIn, Adobe Express …) bleiben evtl., von Hand lösen" }}""",
            tooltip="Die Richtlinie „Microsoft-Benutzererfahrungen deaktivieren“ (wird schon beim Senden vor dem "
@@ -284,19 +302,40 @@ else {{ "Hinweis: stille Installation aus: $users; Richtlinie wirkt bei $edition
     Option("onedrive", "Apps", "OneDrive entfernen", f"""
 Get-Process -Name 'OneDrive' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 $notes = @()
+$codes = @()
 foreach ($exe in "$env:SystemRoot\\System32\\OneDriveSetup.exe", "$env:SystemRoot\\SysWOW64\\OneDriveSetup.exe") {{
     if (Test-Path -LiteralPath $exe) {{
         $p = Start-Process -FilePath $exe -ArgumentList '/uninstall' -Wait -PassThru -WindowStyle Hidden
         $notes += "OneDriveSetup /uninstall: $($p.ExitCode)"
+        if ($p.ExitCode -ne 0) {{ $codes += $p.ExitCode }}
     }}
 }}
 Set-OkulaReg '{POL}\\Windows\\OneDrive' 'DisableFileSyncNGSC' 1
+$script:OkulaOneDriveLeft = @()
 $users = Invoke-OkulaAllUsers {{
     param($Root)
     Remove-ItemProperty -LiteralPath "$Root\\Software\\Microsoft\\Windows\\CurrentVersion\\Run" `
         -Name 'OneDriveSetup', 'OneDrive' -ErrorAction SilentlyContinue
+    if (Test-Path -LiteralPath "$Root\\Software\\{UNINSTALL}\\OneDriveSetup.exe") {{ $script:OkulaOneDriveLeft += 'Benutzer' }}
 }}
-(@($notes) + "Autostart entfernt: $users") -join ', '"""),
+$text = (@($notes) + "Autostart entfernt: $users") -join ', '
+# B-024: Rückgabewert ≠ 0 heisst nicht sicher „nicht entfernt“ – ist OneDrive danach weg, ist der Code harmlos
+if ($codes) {{
+    $left = @($script:OkulaOneDriveLeft)
+    foreach ($k in "HKLM:\\SOFTWARE\\{UNINSTALL}\\OneDriveSetup.exe",
+                   "HKLM:\\SOFTWARE\\WOW6432Node\\{UNINSTALL}\\OneDriveSetup.exe") {{
+        if (Test-Path -LiteralPath $k) {{ $left += 'alle Benutzer' }}
+    }}
+    foreach ($pf in $env:ProgramFiles, ${{env:ProgramFiles(x86)}}) {{
+        if ($pf -and (Test-Path -LiteralPath (Join-Path $pf 'Microsoft OneDrive\\OneDrive.exe'))) {{ $left += $pf }}
+    }}
+    if ($left) {{
+        return ('Hinweis: OneDrive ist noch installiert ({{0}}) – {{1}}; in den Einstellungen unter Apps von Hand ' +
+                'deinstallieren') -f (($left | Sort-Object -Unique) -join ', '), $text
+    }}
+    $text += ' – OneDrive ist danach nicht mehr installiert, Rückgabewert ohne Folgen'
+}}
+$text"""),
     Option("cortana", "Apps", "Cortana aus", f"Set-OkulaReg '{POL}\\Windows\\Windows Search' 'AllowCortana' 0"),
     # Windows-Programme (Ergänzung Ä-042) – Standard aus, in keiner Vorlage. Store-Apps und Windows-Funktionen
     # (Features on Demand, Microsoft Learn „Available features on demand“); unter Windows 10 sind Editor, Paint und
@@ -465,6 +504,8 @@ if ($ppkg) {{
         $pinNote = '; Bereitstellungspaket {START_PPKG_FILE} nicht installiert: ' + $_.Exception.Message
     }}
 }}
+# B-023: Paket gewirkt (VM-Test 25.11.: nur noch die Okula-Kacheln) – dann kein langer Pro/Home-Hinweis
+if ($ppkgOk) {{ $adsNote = '' }}
 # B-022: ohne wirksames Paket kein „ok“ – die Gruppenrichtlinie greift auf frisch installierten Geräten evtl. nicht
 $pinHint = ''
 if (-not $ppkgOk) {{ $pinHint = 'Hinweis: Wirkung nicht sicher – {START_GPO_HINT}; ' }}
@@ -935,6 +976,21 @@ Remove-Item -LiteralPath (Join-Path $OkulaStartup "$OkulaName.ps1"), (Join-Path 
 __RESTORE__
 
 __FUNCTIONS__
+# B-023: Was die Setup-Umgebung (Direktinstallation) vor dem ersten Start gesetzt hat – Zeile zuoberst, mit Umlauten
+$setupMark = Join-Path $env:ProgramData 'Okula\__SETUPMARK__'
+if (Test-Path -LiteralPath $setupMark) {
+    $set = @{}
+    try { $set = ConvertFrom-StringData ([IO.File]::ReadAllText($setupMark)) } catch { }
+    Remove-Item -LiteralPath $setupMark -Force -ErrorAction SilentlyContinue
+    $what = @()
+    if ($set['widgets']) { $what += 'Widgets aus' }
+    if ($set['lock_screen_off']) { $what += 'kein Sperrbildschirm' }
+    if ($set['consumer_off']) { $what += 'Microsoft-Benutzererfahrungen aus' }
+    if ($set['start_pins']) { $what += 'Startmenü-Richtlinie mit festen Kacheln' }
+    if (-not $what) { $what = @('keine Richtlinie') }
+    Write-OkulaLog ('ok      Vor dem ersten Start gesetzt – Setup-Umgebung, Windows-Build {0}: {1}' -f
+                    $set['build'], ($what -join ', '))
+}
 Write-OkulaLog '----- Windows anpassen (Okula Recovery Tool): Start – Vorlage __TEMPLATE__ -----'
 Invoke-OkulaStep 'Startskript und Gruppenrichtlinie aufräumen' {
     Restore-OkulaStart
@@ -1386,6 +1442,13 @@ def start_clean_body(ppkg: bytes | None = None) -> str:
     return body.replace(PPKG_LINE, f"$ppkg = '{base64.b64encode(data).decode('ascii')}'", 1)
 
 
+def no_reinstall_body(ppkg_planned: bool) -> str:
+    """Baustein NO_REINSTALL – B-023: weiss, ob der Baustein Startmenü im selben Lauf das Bereitstellungspaket
+    installiert (dann kein Hinweis zu den Startmenü-Platzhaltern)."""
+    body = BY_KEY[NO_REINSTALL].body
+    return body.replace(PPKG_PLANNED_LINE, "$ppkgPlanned = $true", 1) if ppkg_planned else body
+
+
 def offline_request(selected) -> dict:
     """B-020: Teil für den Agent, der vor der ersten Anmeldung wirken muss – nur für die gewählten Optionen. Der
     Agent schreibt ihn offline (deploy.tweak_offline; Startmenü erst ab Build 26100, aus dem Hive gelesen)."""
@@ -1413,17 +1476,19 @@ def build_script(selected, user: str = "", password: str = "", device: str = "",
     safe_device = re.sub(r"[^\w .-]", "", device)[:60] or "–"
     label = template_text if template_text is not None else template_label(template, selected)
     head = _fill(HEADER.replace("__RESTORE__", RESTORE_START), CREATED=stamp, DEVICE=safe_device,
-                 TEMPLATE=label, LOG=LOG_PATH, NAME=TWEAK_NAME, AFTER=TWEAK_AFTER)
+                 TEMPLATE=label, LOG=LOG_PATH, NAME=TWEAK_NAME, AFTER=TWEAK_AFTER, SETUPMARK=SETUP_MARKER)
     chosen = [o for o in OPTIONS if o.key in selected]
     removal = set(APP_KEYS) | set(WIN_KEYS)
     order = [o for o in chosen if o.key not in removal and o.key != LATER] + \
             [o for o in chosen if o.key in APP_KEYS] + [o for o in chosen if o.key in WIN_KEYS] + \
             [o for o in chosen if o.key == LATER]
     steps = []
+    ppkg = start_pins_ppkg() if START_CLEAN in selected else None
     for o in order:
         body = autologon_body(user, password) if o.key == AUTOLOGON else \
             later_body(selected, device, created) if o.key == LATER else \
-            start_clean_body() if o.key == START_CLEAN else o.body
+            start_clean_body(ppkg or b"") if o.key == START_CLEAN else \
+            no_reinstall_body(bool(ppkg)) if o.key == NO_REINSTALL else o.body
         steps.append(_step(o, body))
     return head + "\n" + "\n".join(steps) + "\n" + FOOTER
 

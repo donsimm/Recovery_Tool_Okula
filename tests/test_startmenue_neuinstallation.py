@@ -136,10 +136,11 @@ class HonestHintTest(unittest.TestCase):
         no_start = winsetup.Plan("abcd", [], "sources/install.wim", False,
                                  tweak=wintweaks.choice("Keine", ["show_ext"]))
         self.assertFalse(any(line.startswith("Hinweis Startmenü") for line in winsetup.describe(no_start)))
-        # install.cmd: „gesetzt“ heisst nicht „wirkt“
+        # install.cmd: „gesetzt“ heisst nicht „wirkt“ – B-023: kein toter Verweis mehr, die Zeile schreibt das Skript
         cmd = winsetup.install_cmd("abcd", 1, "sources/install.wim", False, "de-DE",
                                    tweak={"start_pins": wintweaks.start_pins_json()})
-        self.assertIn("Wirkung: siehe Zeile Startmenue beim ersten Start", cmd)
+        self.assertNotIn("Wirkung: siehe Zeile", cmd)
+        self.assertNotIn("Vor dem ersten Start gesetzt", cmd)
         self.assertTrue(cmd.isascii())
 
 
