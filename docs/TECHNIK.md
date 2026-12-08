@@ -522,6 +522,23 @@ Bootet ein Gerät vom Agent-Stick, sammelt der Agent einmal das **Inventar** und
 - **Inventar:** Hersteller, Modell, Seriennummer, System-UUID, Gehäuse, Mainboard, BIOS, Prozessor, RAM, Grafikkarten (siehe [Grafikkarte](#grafikkarte-i-037)), Akku (Zustand in %), Netzwerkkarten (MAC), Disks mit Seriennummer und SMART (Zustand, Betriebsstunden, Temperatur), BitLocker-Partitionen und das **installierte Betriebssystem** (Windows-Version und Computername aus der Registry, Linux aus `os-release`). Dafür hängt der Agent die Partitionen **nur lesend** ein (ext4 `noload`, NTFS `ro`, kein Journal-Replay); auf der Disk wird nichts verändert.
 - **Wiedererkennung:** über die System-UUID, sonst Hersteller + Seriennummer, sonst MAC. Nach einem Board-Tausch hilft die Disk-Seriennummer. Eine MAC allein verbindet keine zwei Geräte mit verschiedener UUID (geteilter USB-Netzwerkadapter).
 - **Doppelt erfasst?** Einträge mit gleicher System-UUID (z. B. nach einem Import, wenn das Gerät auf dem neuen Server schon vorher gestartet wurde) führt das Tool beim Start und beim Import automatisch zusammen. Von Hand: Rechtsklick auf den doppelten Eintrag → **„Zusammenführen mit …“** → Gerät wählen. Name und Ordner des gewählten Geräts bleiben, Verlauf, Netzwerkkarten, Disks und Notizen werden übernommen, das Inventar kommt vom zuletzt verbundenen Eintrag. **Baugleiche Geräte (B-001):** Platzhalter ab Werk (z. B. UUID `03000200-0400-0500-0006-000700080009`, nur 0 bzw. F; Seriennummern wie „Default string“, „To be filled by O.E.M.“, Disk-Seriennummern aus Nullen) zählen nie als Identität, lokal vergebene MACs (zufällig, Tethering) nicht beim Wiedererkennen. Ist ein passender Eintrag gerade über einen anderen Agent verbunden, entsteht ein eigenes Gerät („Name (2)“); die gemeinsamen Kennungen stehen danach in `geraete/mehrdeutig.ids` und gelten nie mehr als eindeutig. Ein früher vereinter Eintrag wird dabei getrennt (MACs, Agent-ID, Disk des zweiten Geräts entfernt, Inventar neu geholt). Gleiche Agent-ID mit anderer Beacon-MAC führt das Tool als „ID@MAC“ – kein neuer Agent-Stick nötig.
+- **Geräte-Zuordnung bei gleicher Kennung ab Werk (B-033):** `DeviceStore.match` prüft der Reihe nach Schlüssel
+  (`identity`: UUID → Hersteller+Seriennummer → MAC), Agent-ID (= Board-UUID), echte MAC, eindeutige Disk-Seriennummer.
+  Ein Treffer nur über Schlüssel oder Agent-ID gilt erst, wenn die Hardware nicht dagegen spricht: Kennen Eintrag und
+  Inventar echte MACs bzw. eindeutige Disk-Seriennummern und stimmt **keine** überein, ist es ein anderes Gerät – auch
+  wenn der Eintrag gerade nicht verbunden ist. Dann entsteht ein eigener Eintrag („Name (2)“, Verlauf „Erfasst – gleiche
+  Kennung ab Werk wie „…“, eigener Eintrag“, Statuszeile), UUID bzw. Seriennummer und `agent:<ID>` kommen nach
+  `mehrdeutig.ids`, der Schlüssel des vorhandenen Eintrags wechselt auf die nächste Stufe (meist `mac:…`); dessen MACs,
+  Disks und Inventar bleiben unverändert. Eine passende Disk genügt (anderer USB-Netzwerkadapter → MAC ergänzt), eine
+  passende MAC auch (Disk getauscht). Nicht prüfbar (Eintrag oder Inventar ohne echte MAC und ohne Disk-Seriennummer)
+  → wie bisher dasselbe Gerät. VMs des Tools (`register_vm`, eigene UUID) sind ausgenommen. Mehrdeutige Agent-IDs
+  (`agent_ambiguous`: in `mehrdeutig.ids` oder Platzhalter-UUID) ordnen nie allein zu: Beim Beacon ohne Inventar gibt es
+  dann keine vorläufige Zuordnung (`ui._device_for_agent` nutzt den Cache `device_of_agent` erst nach dem
+  Inventar-Abruf dieser Verbindung), also auch keinen Countdown. War eine vorläufige Zuordnung falsch (erstes
+  Anschliessen, Kennung noch nicht als mehrdeutig bekannt), nimmt `fetch_inventory` sie samt Automatisierung zurück
+  (`automation.cancel`/`offline`); `automation.mac_mismatch` bleibt die zweite Sicherung davor. Bestehende
+  Fehlzusammenführungen werden nicht automatisch geändert (getrennt wird wie bei B-001 erst, wenn beide zugleich
+  verbunden sind).
 - **Name:** Windows-Computername bzw. Linux-Hostname, sonst Hersteller + Modell. Umbenennen per Stift-Knopf, Rechtsklick oder im Gerätefenster.
 - **Ordner:** wie bei den Images, max. 3 Ebenen, per Maus ziehen. Neue Geräte landen oben unter **„Neu / nicht einsortiert“**.
 - **Ablage:** lokal auf dem Server unter `~/.local/share/okula-recovery/geraete/` – eine JSON-Datei pro Gerät, Ordner = Ordnerstruktur. Gehört in die Datensicherung des Servers.

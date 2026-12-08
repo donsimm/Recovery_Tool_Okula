@@ -164,6 +164,7 @@ class DeviceStore:
         self.folders: list[str] = []
         self.ambiguous: set[str] = self._load_ambiguous()
         self.splits: list[str] = []        # Geräte, von denen ein zweites abgetrennt wurde (Inventar neu holen)
+        self.lookalikes: dict[str, str] = {}   # B-033: neues Gerät → Name des Geräts mit gleicher Kennung ab Werk
         self.load()
 
     def _load_ambiguous(self) -> set[str]:
@@ -181,6 +182,13 @@ class DeviceStore:
     def _unique_disks(self, inv: dict | None) -> set[str]:
         return {d["serial"] for d in (inv or {}).get("disks", []) if d.get("serial")
                 and not placeholder_serial(d["serial"]) and "disk:" + d["serial"] not in self.ambiguous}
+
+    def agent_ambiguous(self, agent_id: str) -> bool:
+        """Agent-ID (= Board-UUID), die nicht für ein einzelnes Gerät steht: Platzhalter ab Werk oder schon an zwei
+        Geräten gesehen (B-001, B-033). Dann nur über MAC bzw. Disk-Seriennummern zuordnen, nie über die ID allein."""
+        a = (agent_id or "").lower()
+        return bool(a) and ("agent:" + a in self.ambiguous or "uuid:" + a in self.ambiguous
+                            or bool(UUID_RE.match(a)) and placeholder_uuid(a))
 
     # ---------- Laden/Speichern ----------
 
@@ -226,10 +234,13 @@ class DeviceStore:
     # ---------- Erkennen/Erfassen ----------
 
     def match(self, agent_id: str = "", mac: str = "", inv: dict | None = None,
-              online: dict[str, str] | None = None, conflicts: list | None = None) -> Device | None:
+              online: dict[str, str] | None = None, conflicts: list | None = None,
+              lookalikes: list | None = None) -> Device | None:
         """Bekanntes Gerät zu einem Agent finden. online = {Geräte-ID: Agent-ID} der gerade verbundenen Geräte:
         Ein Gerät, das gerade über einen anderen Agent verbunden ist, ist sicher ein anderes (B-001) – es landet
-        in conflicts, und die gemeinsamen Kennungen gelten fortan als mehrdeutig."""
+        in conflicts, und die gemeinsamen Kennungen gelten fortan als mehrdeutig.
+        B-033: Treffer nur über die Kennung ab Werk (UUID/Seriennummer, Agent-ID), aber echte MACs und
+        Disk-Seriennummern passen nachweislich nicht → anderes Gerät (in lookalikes), Kennungen fortan mehrdeutig."""
         with self.lock:
             key = identity(inv, agent_id, mac, self.ambiguous) if inv else ""
             serials = self._unique_disks(inv)
@@ -247,10 +258,24 @@ class DeviceStore:
                 other = online.get(d.id)
                 return bool(other) and other != agent_id
 
-            for test in (lambda d: key and d.key == key and d.key not in self.ambiguous,
-                         lambda d: agent_id and agent_id in d.agent_ids and same(d),
-                         lambda d: macs & set(d.macs) and same(d),
-                         lambda d: serials & set(d.disk_serials)):  # Board getauscht, Disk geblieben
+            def other_hardware(d: Device) -> bool:
+                # B-033: beide Seiten kennen echte MACs bzw. eindeutige Disk-Seriennummern, und keine stimmt überein.
+                # Eine passende Disk genügt (anderer USB-Netzwerkadapter), eine passende MAC auch (Disk getauscht).
+                # Nicht prüfbar (z. B. Eintrag ohne MAC/Disk) → wie bisher dasselbe Gerät. VMs des Tools: eigene UUID.
+                if not inv or d.is_vm:
+                    return False
+                known_macs = {m.lower() for m in d.macs if real_mac(m)}
+                known_disks = {s for s in d.disk_serials
+                               if not placeholder_serial(s) and "disk:" + s not in self.ambiguous}
+                if macs & known_macs or serials & known_disks:
+                    return False
+                return bool(macs and known_macs or serials and known_disks)
+
+            for by_id, test in ((True, lambda d: key and d.key == key and d.key not in self.ambiguous),
+                                (True, lambda d: agent_id and not self.agent_ambiguous(agent_id)
+                                 and agent_id in d.agent_ids and same(d)),
+                                (False, lambda d: macs & set(d.macs) and same(d)),
+                                (False, lambda d: serials & set(d.disk_serials))):  # Board getauscht, Disk geblieben
                 for dev in self.devices.values():
                     if not test(dev):
                         continue
@@ -262,6 +287,14 @@ class DeviceStore:
                             shared.add(key)
                         self._mark_ambiguous(shared)
                         continue
+                    if by_id and other_hardware(dev):
+                        if lookalikes is not None and dev not in lookalikes:
+                            lookalikes.append(dev)
+                        shared = {key} if key == dev.key and key.startswith(STRONG) else set()
+                        if agent_id and agent_id in dev.agent_ids:
+                            shared.add("agent:" + agent_id.lower())
+                        self._mark_ambiguous(shared)
+                        continue
                     return dev
             return None
 
@@ -271,7 +304,8 @@ class DeviceStore:
         online wie bei match: verhindert, dass zwei gleichzeitig verbundene Geräte ein Eintrag werden."""
         with self.lock:
             conflicts: list[Device] = []
-            dev = self.match(agent_id, mac, inv, online, conflicts)
+            lookalikes: list[Device] = []
+            dev = self.match(agent_id, mac, inv, online, conflicts, lookalikes)
             new = dev is None
             if new:
                 name = default_name(inv, fallback_name)
@@ -285,6 +319,9 @@ class DeviceStore:
                 self.devices[dev.id] = dev
                 for other in conflicts:
                     self._split(other, dev, agent_id, mac, inv)
+                for other in lookalikes:
+                    if other not in conflicts:
+                        self._lookalike(other, dev, agent_id, mac, inv)
             dev.key = identity(inv, agent_id, mac, self.ambiguous) or dev.key
             changed = bool(inv) and _content(inv) != _content(dev.inventory)
             dev.inventory = inv or dev.inventory
@@ -299,8 +336,11 @@ class DeviceStore:
                 if s not in dev.disk_serials:
                     dev.disk_serials.append(s)
             if new or changed:
+                twin = self.lookalikes.get(dev.id) if new else None
+                first = f"Erfasst – gleiche Kennung ab Werk wie „{twin}“, eigener Eintrag" if twin \
+                    else "Erstmals erfasst"
                 self.add_history(dev, "erfasst" if new else "inventar",
-                                 ("Erstmals erfasst" if new else "Inventar aktualisiert")
+                                 (first if new else "Inventar aktualisiert")
                                  + (f" – {dev.os_name}" if dev.os_name else ""), save=False)
             self.save(dev)
             return dev, new
@@ -367,6 +407,21 @@ class DeviceStore:
         self.save(other)
         self.splits.append(other.id)
         self.add_history(new, "getrennt", f"Von „{other.name}“ getrennt (gleiche Kennung ab Werk)", save=False)
+
+    def _lookalike(self, other: Device, new: Device, agent_id: str, mac: str, inv: dict) -> None:
+        """B-033: new hat die gleiche Kennung ab Werk wie other (nicht verbunden), aber andere MACs und Disks.
+        other behält Kennungen und Inventar – nur sein Schlüssel wechselt, falls er jetzt mehrdeutig ist."""
+        while True:   # gleiche UUID und zusätzlich gleiche Seriennummer: beides mehrdeutig
+            mine = identity(inv, agent_id, mac, self.ambiguous)
+            if not mine.startswith(STRONG) or mine != identity(other.inventory, "", "", self.ambiguous):
+                break
+            self._mark_ambiguous({mine})
+        if other.key in self.ambiguous:
+            other.key = identity(other.inventory, "", "", self.ambiguous) or other.key
+        self.add_history(other, "baugleich", f"„{new.name}“ hat die gleiche Kennung ab Werk – eigener Eintrag, "
+                                           "Zuordnung nur noch über Netzwerkkarte und Disk", save=False)
+        self.save(other)
+        self.lookalikes[new.id] = other.name
 
     def add_history(self, dev: Device, kind: str, text: str, ok: bool | None = None, save: bool = True,
                     **extra) -> None:
@@ -448,8 +503,7 @@ class DeviceStore:
         def same(a: Device, b: Device) -> bool:
             if a.key.startswith(STRONG) and b.key.startswith(STRONG):
                 return a.key == b.key and usable(a.key)
-            return any(UUID_RE.match(x) and not placeholder_uuid(x) and "uuid:" + x.lower() not in self.ambiguous
-                       for x in set(a.agent_ids) & set(b.agent_ids))
+            return any(UUID_RE.match(x) and not self.agent_ambiguous(x) for x in set(a.agent_ids) & set(b.agent_ids))
 
         with self.lock:
             devs = sorted(self.devices.values(), key=lambda d: (not d.folder, d.first_seen or "~", d.id))

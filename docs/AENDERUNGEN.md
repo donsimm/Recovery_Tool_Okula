@@ -15,7 +15,7 @@ Kategorie ein (mit ID), leert den Eingang und hält die Kurzübersicht aktuell.
 
 | Kategorie | Offen | In Arbeit | Zurückgestellt |
 |---|---|---|---|
-| 🐞 Bugs | 3 | 0 | 0 |
+| 🐞 Bugs | 2 | 0 | 0 |
 | 🔧 Änderungen | 10 | 0 | 0 |
 | 💡 Ideen | 21 | 0 | 1 |
 | 🧪 Tests am realen System | siehe [TESTS.md](TESTS.md) | | |
@@ -45,7 +45,6 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung | Gemeldet |
 |---|---|---|---|---|---|
-| B-033 | 🔴 | offen | Okuli (Ä-048) | **Baugleiche Geräte mit gleicher Werks-UUID werden zusammengefasst (B-001-Fall).** `DeviceStore.register` fasst Gerät B mit dem offline Gerät A zusammen, wenn die UUID gleich ist; danach steht Bs MAC bei A. Der MAC-Abgleich aus Ä-048 (Automatisierung startet nicht bei unbekannter MAC) greift darum nur beim ersten Anschliessen – beim nächsten Mal könnte die Automatisierung von A auf B laufen (Disk löschen). Zuordnung bei gleicher UUID, aber unbekannter MAC nicht automatisch zusammenführen, sondern nachfragen | 08.12.2026 |
 | B-013 | 🟡 | offen | Okuli | **Windows-Direktinstallation mit OEM-Schlüssel: Setup-Partition bleibt evtl. stehen.** Laut Microsoft Learn („Add a Custom Script to Windows Setup“) läuft `%WINDIR%\Setup\Scripts\SetupComplete.cmd` nicht, wenn Windows mit einem OEM-Schlüssel installiert wird (ausser Enterprise). Die Direktinstallation setzt den Schlüssel (hinterlegt oder aus dem BIOS, MSDM) in specialize als `ProductKey`; ist es ein OEM-Schlüssel, würde das Aufräumen (Setup-Partition „OKULASETUP“ löschen, C: vergrössern) ausbleiben. Hinweis des Agenten bei I-038 (12.11.), am realen System ungeprüft. Prüfen an einem Gerät mit Schlüssel im BIOS; falls bestätigt: Aufräumen zusätzlich anders auslösen (z. B. wie bei I-038 als RunSynchronous bzw. FirstLogonCommand) | 12.11. |
 | B-004 | 🔴 | offen | Dominik | **HP EliteBook 850 G1 in „UEFI Native (Without CSM)“: Agent-Stick wird nicht angezeigt, Netzwerkstart (UEFI IPv4) scheitert – im Tool kein Hinweis.** Stick: MBR + FAT32 (Typ 0x0c) mit Debian-shim; PXE: Proxy-DHCP mit `pxe-prompt`/`pxe-service` BC_EFI/X86-64_EFI. Befund 05.11. (BIOS-Fotos): Secure Boot aus, Fast Boot aus, USB device boot an; **„PXE Internal IPV4 NIC boot“ aus** (nur „PXE Internal NIC boot“ = Legacy an) → im UEFI-Modus gibt es keinen Netzwerkstart; F9 zeigt nur „Boot From EFI File“ – auch der Stick fehlt. Nächster Test: IPV4 NIC boot an; Stick über „Boot From EFI File“ → EFI/boot/bootx64.efi starten (liest die Firmware die FAT-Partition?). BIOS-Vergleich 05.11.: einziger lesbarer Unterschied die **BIOS-Version** – EliteBook 2 (geht nicht) L71 **01.49** (2020), EliteBook 1 (geht) L71 **01.11** (2014); Einstellungen über Linux nicht lesbar (B-006) | 05.11. |
 
@@ -303,6 +302,25 @@ Gerätename = Name im Tool.
 Neueste zuoberst.
 
 ### 08.12.2026
+- **B-033 – Baugleiche Geräte mit gleicher Werks-UUID nicht still zusammenführen** (Von: Okuli aus Ä-048, 08.12.;
+  Prompt [B-033](prompts/B-033-gleiche-uuid.md)). *Ursache:* `DeviceStore.match` nahm einen Eintrag schon bei
+  gleichem Schlüssel (UUID bzw. Hersteller+Seriennummer) oder gleicher Agent-ID (= Board-UUID); mehrdeutig wurden
+  Kennungen nur, wenn der Eintrag gerade über einen anderen Agent verbunden war (B-001). War A offline, landete B bei A,
+  `register` hängte Bs MACs/Disks an A – beim nächsten Anschliessen kannte `mac_mismatch` die MAC, die Automatisierung
+  von A hätte auf B laufen können. Dazu ordnete `ui._device_for_agent` per Cache `device_of_agent` jeden Beacon der
+  Agent-ID dem zuletzt erkannten Gerät zu.
+  *Neu:* Treffer nur über Schlüssel oder Agent-ID gelten nicht, wenn Eintrag und Inventar echte MACs bzw. eindeutige
+  Disk-Seriennummern kennen und keine übereinstimmt → eigener Eintrag („Name (2)“, Verlauf „Erfasst – gleiche Kennung
+  ab Werk wie „…“, eigener Eintrag“, Hinweis in der Statuszeile und im Verlauf von A), UUID/Seriennummer und
+  `agent:<ID>` in `mehrdeutig.ids`, Schlüssel von A wechselt (meist auf die MAC), MACs/Disks/Inventar von A bleiben.
+  Passende Disk (anderer USB-Adapter) oder passende MAC (Disk getauscht) → dasselbe Gerät wie bisher; nicht prüfbar →
+  wie bisher. Mehrdeutige bzw. Platzhalter-Agent-IDs ordnen nie allein zu (`DeviceStore.agent_ambiguous`): beim
+  Beacon keine vorläufige Zuordnung bis zum Inventar, kein Countdown. Falsche vorläufige Zuordnung beim ersten
+  Anschliessen: `fetch_inventory` bricht die Automatisierung des falschen Geräts ab (`cancel`/`offline`);
+  `mac_mismatch` bleibt zweite Sicherung. VMs des Tools unverändert. Bestehende Fehlzusammenführungen bleiben (keine
+  Vermutung über MAC-Hersteller). Hilfe *Geräte verwalten*, [TECHNIK.md](TECHNIK.md) „Geräte“. Tests
+  `test_devices.SameFactoryIdTest`, `test_erkennung.SameFactoryIdSequenceTest` (Folge B, A, B),
+  `UiSameFactoryIdTest`. Kein neuer Agent-Stick. Prüfung [TESTS.md](TESTS.md) „B-033“.
 - **Ä-048 Teil 2 – Robustheit Tool und Oberfläche** (Von: Okuli/Review 25.11.; Prompt
   [AE-048b](prompts/AE-048b-robustheit-tool.md)). Ä-048 bleibt offen (Teil 1 Agent/Windows, Software-Bibliothek).
   *NAS im Hintergrund (R-ui 2):* neues Modul `hintergrund.py` – `NasMount` hält den Zustand der letzten

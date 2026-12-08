@@ -241,9 +241,12 @@ class LookalikeDevicesTest(unittest.TestCase):
         shared = "5a5b5c5d-1111-2222-3333-444455556666"          # gleiche UUID ab Werk, nicht in der Liste
         ia = inv(uuid=shared, serial="", mac="24:1c:04:a0:a1:df", disk_serial="DA")
         ib = inv(uuid=shared, serial="", mac="00:e0:6f:2c:73:2b", disk_serial="DB", hostname="CompactPlayer 2")
-        # alter Zustand: beide schon zu einem Eintrag vereint (beide MACs, Inventar von B)
+        # alter Zustand (vor B-033): beide schon zu einem Eintrag vereint (beide MACs, Inventar von B)
         merged, _ = self.store.register(shared, "10.0.0.5", "24:1c:04:a0:a1:df", ia)
-        self.store.register(shared, "10.0.0.6", "00:e0:6f:2c:73:2b", ib)
+        merged.macs.append("00:e0:6f:2c:73:2b")
+        merged.disk_serials.append("DB")
+        merged.inventory = ib
+        self.store.save(merged)
         self.assertEqual(len(self.store.devices), 1)
         # jetzt beide gleichzeitig verbunden: A über die UUID, B (im Tool „UUID@MAC“) wird abgetrennt
         b, new = self.store.register(shared + "@00:e0:6f:2c:73:2b", "10.0.0.6", "00:e0:6f:2c:73:2b", ib,
@@ -267,6 +270,105 @@ class LookalikeDevicesTest(unittest.TestCase):
         again, new = self.store.register("24:1c:04:a0:a1:df", "10.0.0.9", "24:1c:04:a0:a1:df",
                                          compact("24:1c:04:a0:a1:df"), online={a.id: "24:1c:04:a0:a1:df"})
         self.assertEqual((again.id, new), (a.id, False))
+
+
+class SameFactoryIdTest(unittest.TestCase):
+    """B-033: gleiche Werks-UUID, Gerät A nicht verbunden – Gerät B nicht still mit A zusammenführen."""
+
+    U = "5a5b5c5d-1111-2222-3333-444455556666"
+    MA, MB, USB = "24:1c:04:a0:a1:df", "00:e0:6f:2c:73:2b", "00:e0:4c:68:00:01"
+    DA, DB = "S6DISKA01", "S6DISKB02"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.base = Path(self.tmp.name) / "geraete"
+        self.store = devices.DeviceStore(self.base)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def inv(self, mac, disk, serial="", uuid=None):
+        return inv(uuid=self.U if uuid is None else uuid, serial=serial, mac=mac, disk_serial=disk,
+                   hostname="CompactPlayer 1")
+
+    def test_other_mac_and_disk_become_own_entry(self):
+        a, _ = self.store.register(self.U, "10.0.0.5", self.MA, self.inv(self.MA, self.DA))
+        b, new = self.store.register(self.U, "10.0.0.6", self.MB, self.inv(self.MB, self.DB))
+        self.assertTrue(new)
+        self.assertNotEqual(a.id, b.id)
+        self.assertEqual(b.name, "CompactPlayer 1 (2)")
+        self.assertEqual((a.macs, a.disk_serials), ([self.MA], [self.DA]))          # A bleibt unverändert
+        self.assertEqual(a.inventory["network"][0]["mac"], self.MA)
+        self.assertIn("uuid:" + self.U, self.store.ambiguous)
+        self.assertTrue(self.store.agent_ambiguous(self.U))
+        self.assertEqual((a.key, b.key), ("mac:" + self.MA, "mac:" + self.MB))
+        self.assertIn("Erfasst – gleiche Kennung ab Werk wie „CompactPlayer 1“, eigener Eintrag",
+                      b.history[0]["text"])
+        self.assertEqual(a.history[-1]["kind"], "baugleich")
+        self.assertEqual(self.store.lookalikes, {b.id: "CompactPlayer 1"})
+        self.assertEqual(self.store.splits, [])                                 # nichts zu trennen
+        # danach nur noch über MAC/Disk – auch nach einem Neustart des Tools, in beliebiger Folge
+        store = devices.DeviceStore(self.base)
+        for _ in range(2):
+            again, new = store.register(self.U, "10.0.0.6", self.MB, self.inv(self.MB, self.DB))
+            self.assertEqual((again.id, new), (b.id, False))
+            again, new = store.register(self.U, "10.0.0.5", self.MA, self.inv(self.MA, self.DA))
+            self.assertEqual((again.id, new), (a.id, False))
+        self.assertEqual(len(store.devices), 2)
+        self.assertNotIn(self.MB, store.devices[a.id].macs)
+        self.assertEqual(store.duplicates(), [])
+        # Beacon allein (Agent-ID) reicht nicht mehr; alter Stick mit MAC im Beacon schon
+        self.assertIsNone(store.match(agent_id=self.U))
+        self.assertEqual(store.match(agent_id=self.U, mac=self.MB).id, b.id)
+
+    def test_new_usb_adapter_same_disk_is_same_device(self):
+        a, _ = self.store.register(self.U, "10.0.0.5", self.MA, self.inv(self.MA, self.DA))
+        again, new = self.store.register(self.U, "10.0.0.5", self.USB, self.inv(self.USB, self.DA))
+        self.assertEqual((again.id, new), (a.id, False))
+        self.assertIn(self.USB, again.macs)                                     # MAC ergänzt (wie bisher)
+        self.assertFalse(self.store.agent_ambiguous(self.U))
+        self.assertEqual(again.key, "uuid:" + self.U)
+
+    def test_same_mac_other_disk_is_same_device(self):
+        a, _ = self.store.register(self.U, "10.0.0.5", self.MA, self.inv(self.MA, self.DA))
+        again, new = self.store.register(self.U, "10.0.0.5", self.MA, self.inv(self.MA, "S6DISKNEU"))   # Disk getauscht
+        self.assertEqual((again.id, new), (a.id, False))
+
+    def test_not_checkable_stays_same_device(self):
+        """Eintrag ohne echte MAC und ohne Disk-Seriennummer: kein Abgleich möglich → wie bisher."""
+        a, _ = self.store.register(self.U, "10.0.0.5", "", self.inv("26:4c:e9:6c:c9:8e", ""))
+        again, new = self.store.register(self.U, "10.0.0.6", self.MB, self.inv(self.MB, self.DB))
+        self.assertEqual((again.id, new), (a.id, False))
+
+    def test_same_uuid_and_same_serial(self):
+        a, _ = self.store.register(self.U, "10.0.0.5", self.MA, self.inv(self.MA, self.DA, serial="CNU4279G6N"))
+        b, new = self.store.register(self.U, "10.0.0.6", self.MB, self.inv(self.MB, self.DB, serial="CNU4279G6N"))
+        self.assertTrue(new)
+        self.assertIn("sn:dell inc.:cnu4279g6n", self.store.ambiguous)
+        self.assertEqual((a.key, b.key), ("mac:" + self.MA, "mac:" + self.MB))
+        again, new = self.store.register(self.U, "10.0.0.5", self.MA, self.inv(self.MA, self.DA, serial="CNU4279G6N"))
+        self.assertEqual((again.id, new), (a.id, False))
+
+    def test_placeholder_uuid_as_agent_id(self):
+        dummy = "03000200-0400-0500-0006-000700080009"
+        a, _ = self.store.register(dummy, "10.0.0.5", self.MA, self.inv(self.MA, self.DA, uuid=dummy))
+        self.assertTrue(self.store.agent_ambiguous(dummy))
+        self.assertIsNone(self.store.match(agent_id=dummy))                   # nie über die Platzhalter-ID allein
+        b, new = self.store.register(dummy, "10.0.0.6", self.MB, self.inv(self.MB, self.DB, uuid=dummy))
+        self.assertTrue(new)
+        self.assertEqual(self.store.duplicates(), [])
+
+    def test_vm_unchanged(self):
+        v = "0c1a0001-1111-2222-3333-444455556666"
+        vm_inv = {"dmi": {"product_uuid": v}, "network": [{"name": "eth0", "mac": "52:54:00:12:34:56"}],
+                  "disks": [{"name": "vda", "serial": "OKULA-VM-1"}]}
+        vm = self.store.register_vm("Win11", vm_inv, "Win11")
+        agent_inv = {"dmi": {"product_uuid": v}, "network": [{"name": "ens3", "mac": "52:54:00:12:34:56"}],
+                     "disks": [{"name": "sda", "serial": "QM00001"}]}
+        again, new = self.store.register(v, "10.0.0.7", "52:54:00:12:34:56", agent_inv)
+        self.assertEqual((again.id, new), (vm.id, False))
+        self.assertFalse(self.store.agent_ambiguous(v))
+        self.assertEqual(self.store.match(agent_id=v).id, vm.id)
 
 
 class NetworkCardsTest(unittest.TestCase):

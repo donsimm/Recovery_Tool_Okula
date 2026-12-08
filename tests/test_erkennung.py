@@ -206,6 +206,119 @@ class MacCheckTest(unittest.TestCase):
         self.assertEqual(automation.mac_mismatch(self.dev, SimpleNamespace(ip="1", control_port=1)), "")
 
 
+class SameFactoryIdSequenceTest(unittest.TestCase):
+    """B-033: Gerät B mit gleicher Werks-UUID wie A, Folge B, A, B – nie die Automatisierung von A auf B.
+    Nachgebildet wie in ui.py: Beacon → vorläufige Zuordnung (match ohne Inventar) → consider, danach Inventar →
+    register; war die vorläufige Zuordnung falsch, wird sie samt Automatisierung zurückgenommen."""
+
+    U = "5a5b5c5d-1111-2222-3333-444455556666"
+    A = ("10.0.0.5", "24:1c:04:a0:a1:df", "S6DISKA01")
+    B = ("10.0.0.6", "00:e0:6f:2c:73:2b", "S6DISKB02")
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        nas_dir = Path(self.tmp.name) / "nas"
+        img = nas_dir / "images/Master"
+        img.mkdir(parents=True)
+        nas.set_master(img, True)
+        self.store = devices.DeviceStore(Path(self.tmp.name) / "geraete")
+        self.engine = automation.Engine(self.store, jobs.JobManager(), b"k" * 32, lambda: str(nas_dir),
+                                        lambda: config.Config(automation_max=1))
+        self.counted = []
+
+        def countdown(ip, key, seconds, title, cancel, tick, port):
+            self.counted.append((ip, title))
+            return "tool"                                       # nie löschen – nur, ob gestartet wurde
+
+        self.patch = mock.patch.object(agentclient, "countdown", countdown)
+        self.patch.start()
+        self.a, _ = self.store.register(self.U, self.A[0], self.A[1], self.inv(self.A), "Gerät A")
+        self.a.name = "Gerät A"
+        self.a.automation = automation.Settings(enabled=True, image="images/Master", disk_key="S6DISKA01").to_dict()
+        self.store.save(self.a)
+
+    def tearDown(self):
+        self.patch.stop()
+        self.tmp.cleanup()
+
+    def inv(self, hw):
+        return {"dmi": {"product_uuid": self.U},
+                "network": [{"name": "enp1s0", "mac": hw[1]}], "disks": [{"name": "sda", "serial": hw[2]}]}
+
+    def connect(self, hw, beacon_mac=None):
+        agent = SimpleNamespace(ip=hw[0], control_port=47812, mac=hw[1] if beacon_mac is None else beacon_mac)
+        pre = self.store.match(agent_id=self.U, online={})        # Beacon: Agent mit Steuerdienst, ohne MAC
+        if pre is not None:
+            self.engine.consider(pre, agent)
+        dev, _ = self.store.register(self.U, hw[0], agent.mac, self.inv(hw), online={})
+        if pre is not None and pre is not dev:                     # wie fetch_inventory in ui.py
+            self.engine.cancel(pre.id)
+            self.engine.offline(pre.id)
+        if dev is not pre:
+            self.engine.consider(dev, agent)
+        return dev
+
+    def disconnect(self, dev):
+        run = self.engine.run(dev.id)
+        self.assertTrue(wait_for(lambda: run is None or not run.active))
+        self.engine.offline(dev.id)
+
+    def test_b_a_b(self):
+        b = self.connect(self.B)                                   # 1. B: A ist nicht verbunden
+        self.assertNotEqual(b.id, self.a.id)
+        self.assertEqual(self.counted, [])                          # mac_mismatch bremst die vorläufige Zuordnung
+        self.assertNotIn(self.B[1], self.a.macs)
+        self.assertNotIn(self.a.id, self.engine.runs)               # Fehler-Lauf von A zurückgenommen
+        self.disconnect(b)
+        a = self.connect(self.A)                                    # 2. A
+        self.assertEqual(a.id, self.a.id)
+        self.assertTrue(wait_for(lambda: self.engine.run(a.id).phase == "cancelled"))
+        self.assertEqual(self.counted, [(self.A[0], "Automatisierung für Gerät A")])
+        self.disconnect(a)
+        again = self.connect(self.B)                                # 3. B wieder
+        self.assertEqual(again.id, b.id)
+        self.assertEqual(self.counted, [(self.A[0], "Automatisierung für Gerät A")])
+        self.assertNotIn(self.B[1], self.a.macs)
+        self.assertNotEqual(automation.mac_mismatch(self.a, SimpleNamespace(mac=self.B[1])), "")   # 2. Sicherung
+        self.assertEqual(len(self.store.devices), 2)
+
+    def test_b_without_real_beacon_mac(self):
+        """Beacon ohne prüfbare MAC: vorläufig A, Countdown läuft an – nach dem Inventar zurückgenommen."""
+        cancelled = []
+        self.patch.stop()
+
+        def countdown(ip, key, seconds, title, cancel, tick, port):
+            self.counted.append((ip, title))
+            cancelled.append(cancel.wait(5))                        # wartet wie der echte Countdown
+            return "tool"
+
+        self.patch = mock.patch.object(agentclient, "countdown", countdown)
+        self.patch.start()
+        b = self.connect(self.B, beacon_mac="")
+        self.assertNotEqual(b.id, self.a.id)
+        self.assertTrue(wait_for(lambda: cancelled == [True]))     # Countdown von A abgebrochen, nichts gestartet
+        self.assertTrue(wait_for(lambda: self.engine.run(self.a.id).phase == "cancelled"))
+        self.disconnect(b)
+        again = self.connect(self.B, beacon_mac="")                  # jetzt mehrdeutig: keine vorläufige Zuordnung
+        self.assertEqual(again.id, b.id)
+        self.assertEqual(len(self.counted), 1)
+
+
+class UiSameFactoryIdTest(unittest.TestCase):
+    """Quelltext-Prüfung ui.py (B-033)."""
+
+    def test_no_cached_device_for_ambiguous_agent_before_inventory(self):
+        body = ui_function("_device_for_agent")
+        self.assertIn("self.store.agent_ambiguous(info.agent_id)", body)
+        self.assertIn("not in self.inv_seen", body)
+
+    def test_wrong_preliminary_device_loses_automation(self):
+        body = ui_function("fetch_inventory")
+        branch = body[body.index("vorläufige Zuordnung war falsch"):body.index("self.device_of_agent[aid] = dev.id")]
+        self.assertIn("self.automation.cancel(dev_id)", branch)
+        self.assertIn("self.automation.offline(dev_id)", branch)
+
+
 class AmbiguousDiskTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

@@ -332,6 +332,10 @@ Die Aufträge für das gewählte Gerät stehen zusätzlich im Menü <i>Tools</i>
 •  <i>Zusammenführen mit …</i>: Steht ein Gerät doppelt in der Liste, die zwei Einträge vereinen.
 •  Baugleiche Geräte (gleiche Kennung ab Werk, z. B. leere oder gleiche Board-UUID) bleiben getrennt:
     Sind zwei gleichzeitig verbunden, führt das Tool sie als zwei Geräte, das zweite mit „(2)“ im Namen.
+    Meldet sich ein Gerät mit der Kennung eines erfassten Geräts, aber mit anderer Netzwerkkarte und anderer
+    Disk, entsteht ebenfalls ein eigener Eintrag (Hinweis in der Statuszeile und im Verlauf beider Geräte).
+    Danach ordnet das Tool diese Geräte nur noch über Netzwerkkarte und Disk-Seriennummer zu.
+    Anderer USB-Netzwerkadapter bei gleicher Disk: bleibt dasselbe Gerät, die neue Karte wird ergänzt.
     Wurden sie früher vereint, trennt das Tool sie, sobald beide zugleich verbunden sind.
 •  <i>Aus der Liste löschen …</i>: nur möglich, wenn das Gerät nicht verbunden ist.
     Images und Backups auf dem NAS bleiben.

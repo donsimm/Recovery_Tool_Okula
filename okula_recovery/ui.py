@@ -3701,7 +3701,10 @@ class MainWindow(Gtk.ApplicationWindow):
         GLib.timeout_add_seconds(5, self._expire_agents)
 
     def _device_for_agent(self, info: discovery.AgentInfo) -> devices.Device | None:
-        dev = self.store.devices.get(self.device_of_agent.get(info.agent_id, ""))
+        dev_id = self.device_of_agent.get(info.agent_id, "")
+        if dev_id and info.agent_id not in self.inv_seen and self.store.agent_ambiguous(info.agent_id):
+            dev_id = ""   # B-033: Kennung ab Werk an mehreren Geräten – erst nach dem Inventar (MAC/Disk) zuordnen
+        dev = self.store.devices.get(dev_id)
         if dev is None:
             # Ohne Inventar nur über die Agent-ID (Board-UUID) – eine MAC kann von einem geteilten
             # USB-Netzwerkadapter stammen. Alte Sticks liefern kein Inventar: dort auch über die MAC.
@@ -3773,12 +3776,16 @@ class MainWindow(Gtk.ApplicationWindow):
             for dev_id, a in list(self.online.items()):
                 if a == aid and dev_id != dev.id:  # vorläufige Zuordnung war falsch
                     del self.online[dev_id]
+                    self.automation.cancel(dev_id)    # B-033: nie die Automatisierung des falschen Geräts
+                    self.automation.offline(dev_id)
             self.device_of_agent[aid] = dev.id
             if aid in self.agents and self.online.get(dev.id) != aid:
                 self._set_online(dev, aid)
             if new:
                 self._dev_expand_after = ""
-                self.status(f"Neues Gerät erfasst: {dev.name} ({current.ip}) – unter „Neu / nicht einsortiert“")
+                twin = self.store.lookalikes.pop(dev.id, "")
+                self.status(f"Neues Gerät erfasst: {dev.name} ({current.ip}) – unter „Neu / nicht einsortiert“"
+                            + (f" (gleiche Kennung ab Werk wie „{twin}“, eigener Eintrag)" if twin else ""))
                 if warranty.supported(dev.inventory) and not dev.warranty:
                     self.query_warranty(dev, auto=True)   # einmal nach dem Erfassen, danach nur auf Knopfdruck
             elif refresh:

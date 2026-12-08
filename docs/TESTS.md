@@ -1202,3 +1202,17 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stic
 - [ ] Automatisierung an einem Gerät, Agent-Stick mit anderem USB-Netzwerkadapter (MAC dem Gerät unbekannt): startet
       nicht, Verlauf „Automatisierung nicht gestartet – Netzwerkkarte … nicht bekannt … Nichts gelöscht“; Gerät neu
       anschliessen → läuft
+
+### B-033 Baugleiche Geräte mit gleicher Werks-UUID
+Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick). Zwei baugleiche Geräte A und B
+mit gleicher System-UUID ab Werk (im Gerätefenster *Inventar → System-UUID* vergleichen), je mit eigener Disk.
+A ist erfasst, Automatisierung von A an (Testimage, Zieldisk von A).
+- [ ] A aus, B mit Agent-Stick starten: **kein** Countdown; Statuszeile „Neues Gerät erfasst: … (2) … (gleiche Kennung
+      ab Werk wie „A“, eigener Eintrag)“; Verlauf von B „Erfasst – gleiche Kennung ab Werk wie „A“, eigener Eintrag“,
+      Verlauf von A „„… (2)“ hat die gleiche Kennung ab Werk – eigener Eintrag …“; im Gerätefenster von A (Reiter
+      *Netzwerk*) keine MAC von B
+- [ ] B aus, A starten: wird als A erkannt, Automatisierung von A startet (Countdown) – mit Esc abbrechen
+- [ ] A aus, B wieder starten: wird als B erkannt, **keine** Automatisierung von A, kein Countdown
+- [ ] A mit anderem USB-Netzwerkadapter (gleiche Disk): bleibt A, die neue Karte steht danach im Reiter *Netzwerk*
+- [ ] Tool neu starten, dann B und A nacheinander anschliessen: jedes Gerät bleibt bei sich, kein „Zusammenführen“
+      vorgeschlagen
