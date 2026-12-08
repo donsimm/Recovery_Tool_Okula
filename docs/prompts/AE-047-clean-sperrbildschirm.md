@@ -1,6 +1,6 @@
 # Ä-047 – „Sperrbildschirm aus“ in die Vorlage Clean
 
-Status: freigegeben · erstellt 08.12.2026 von der Projektleitung · Freigabe: Dominik 08.12. („mach“)
+Status: umgesetzt (Commit edbb0b6) · erstellt 08.12.2026 von der Projektleitung · Freigabe: Dominik 08.12. („mach“)
 
 ## Rolle und Einstieg
 
