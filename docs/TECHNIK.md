@@ -1305,9 +1305,15 @@ laden und wieder entladen) und das Standardprofil (`ProfileList\Default`, sonst 
 mit automatischer Anmeldung; *Laptop* = Store-Apps ausser Kamera/Store (auch Kurznotizen, Audiorecorder, Schnellhilfe), Nachlauf,
 Wiederinstallation sperren, Cortana aus, Betrieb nur Schnellstart/Tipps/Einrastfunktion, Datenschutz und Explorer alles
 (mit Startmenü), Dienste Xbox und Remote-Registrierung; *Clean* (Ä-042) = alle Häkchen der Gruppe Apps ausser Kamera
-und Store, Startmenü, Tipps aus, Telemetrie, Werbe-ID, Fehlerberichte, Bing-Suche – Updates, Betrieb, Explorer-Ansicht,
-Dienste und Anmeldung unverändert; *Keine* = nichts. Danach einzeln änderbar, Anzeige „Vorlage: Player (geändert)“.
-Keine eigenen Vorlagen.
+und Store, Startmenü, Tipps aus, Sperrbildschirm aus (Ä-047, `lockscreen_off`), Telemetrie, Werbe-ID, Fehlerberichte,
+Bing-Suche – Updates, übriger Betrieb, Explorer-Ansicht, Dienste und Anmeldung unverändert; *Keine* = nichts. Danach
+einzeln änderbar, Anzeige „Vorlage: Player (geändert)“. Keine eigenen Vorlagen.
+
+**Gespeicherte Auswahl beim Aufsetzen** (Ä-047): `wintweaks.choice` schreibt `{"template", "keys", "stand": 2}`
+(`CHOICE_STAND`). Fehlt `stand` (gespeichert vor Ä-047) und entsprechen die Häkchen genau einer früheren Fassung der
+Vorlage (`TEMPLATES_BEFORE`, z. B. Clean ohne Sperrbildschirm), hebt `clean_choice` die Auswahl auf die heutige
+Vorlage – sie gilt als „Clean“ und enthält `lockscreen_off`. Alte, bewusst geänderte Auswahlen bleiben, wie sie sind;
+neu gespeicherte Auswahlen tragen `stand` und werden nie angehoben (bewusst abgewählter Sperrbildschirm bleibt aus).
 
 **Schutzliste** in zwei Stufen (Vergleich mit `-like`; dazu wie bisher `NonRemovable`):
 - **Immer** (`wintweaks.PROTECTED_ALWAYS`, im Skript `$OkulaKeepAlways`): Edge `Microsoft.MicrosoftEdge*`, Einstellungen

@@ -655,10 +655,16 @@ TEMPLATES: dict[str, frozenset[str]] = {
                            "show_ext", "show_hidden", "explorer_thispc", "desktop_icons", "taskbar_clean",
                            START_CLEAN, LATER, "svc_xbox", "svc_remotereg"}),
     # Ä-042: Windows 11 ohne Werbung – Store und Kamera bleiben (lassen sich dazu wählen), Updates, Betrieb (ausser
-    # Tipps), Explorer-Ansicht, Dienste und Anmeldung bleiben unverändert
+    # Tipps und Sperrbildschirm), Explorer-Ansicht, Dienste und Anmeldung bleiben unverändert
+    # Ä-047: Sperrbildschirm aus (Windows Spotlight zeigt dort Werbung und Tipps)
     "Clean": frozenset(set(APP_KEYS) - {"apps_camera", "apps_store"}
-                       | {LATER, "no_reinstall", "onedrive", "cortana", START_CLEAN, "tips_off",
+                       | {LATER, "no_reinstall", "onedrive", "cortana", START_CLEAN, "tips_off", LOCKSCREEN,
                           "telemetry", "adid_off", "wer_off", "bing_search_off"}),
+}
+# Frühere Fassungen der Vorlagen – eine gespeicherte, damals unveränderte Auswahl gilt als die heutige Vorlage
+# (siehe clean_choice). Ä-047: Clean bis 08.12.2026 ohne Sperrbildschirm.
+TEMPLATES_BEFORE: dict[str, tuple[frozenset[str], ...]] = {
+    "Clean": (TEMPLATES["Clean"] - {LOCKSCREEN},),
 }
 assert not any(set(WIN_KEYS) & keys for keys in TEMPLATES.values()), "Windows-Programme nie in Vorlagen"
 NO_TEMPLATE = "Keine"
@@ -1501,6 +1507,10 @@ def build_script(selected, user: str = "", password: str = "", device: str = "",
 
 EMBED_EXCLUDED = frozenset({AUTOLOGON})
 EMBED_DEFAULT = "Clean"
+# Ä-047: Stand der Vorlagen in jeder Auswahl ({"template", "keys", "stand"}). Ohne „stand“ = 1 = gespeichert vor
+# Ä-047 – nur bei kleinerem Stand wird eine unveränderte frühere Vorlage (TEMPLATES_BEFORE) auf die heutige gehoben.
+# So bleibt eine danach bewusst geänderte Auswahl (z. B. Clean ohne Sperrbildschirm) erhalten.
+CHOICE_STAND = 2
 EMBED_AUTOLOGON_HINT = ("Beim Aufsetzen nicht wählbar – das Passwort würde mitgegeben bzw. gespeichert. Automatische "
                         "Anmeldung danach über „Windows anpassen …“ am Gerät.")
 
@@ -1516,14 +1526,24 @@ def choice(template: str, keys) -> dict | None:
     ordered = [k for k in KEYS if k in wanted and k not in EMBED_EXCLUDED]
     if not ordered:
         return None
-    return {"template": template if template in TEMPLATES else NO_TEMPLATE, "keys": ordered}
+    return {"template": template if template in TEMPLATES else NO_TEMPLATE, "keys": ordered, "stand": CHOICE_STAND}
 
 
 def clean_choice(data) -> dict | None:
-    """Gespeicherte bzw. übergebene Auswahl prüfen (Einstellungen der Automatisierung, Vorlagen) – sonst None."""
+    """Gespeicherte bzw. übergebene Auswahl prüfen (Einstellungen der Automatisierung, Vorlagen) – sonst None.
+    Ä-047: Auswahl ohne „stand“ (vor Ä-047 gespeichert), die einer früheren Fassung der Vorlage genau entspricht,
+    gilt als unveränderte Vorlage und erhält deren heutige Häkchen."""
     if not isinstance(data, dict) or not isinstance(data.get("keys"), (list, tuple, set, frozenset)):
         return None
-    return choice(str(data.get("template") or ""), data["keys"])
+    template, keys = str(data.get("template") or ""), data["keys"]
+    stand = data.get("stand")
+    if not isinstance(stand, int) or isinstance(stand, bool):
+        stand = 1                                   # vor Ä-047 gespeichert
+    if stand < CHOICE_STAND and template in TEMPLATES_BEFORE:
+        wanted = frozenset(str(k) for k in keys) - EMBED_EXCLUDED
+        if any(wanted == old - EMBED_EXCLUDED for old in TEMPLATES_BEFORE[template]):
+            keys = embed_template_keys(template)
+    return choice(template, keys)
 
 
 def choice_label(data) -> str:

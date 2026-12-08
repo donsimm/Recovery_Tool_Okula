@@ -35,6 +35,40 @@ class ChoiceTest(unittest.TestCase):
         self.assertEqual(wintweaks.choice_summary(None), "")
         self.assertIn("– wird beim ersten Windows-Start umgesetzt", wintweaks.choice_history(CLEAN))
 
+    def test_old_clean_choice_upgraded(self):
+        """Ä-047: vor dem Update gespeicherte, unveränderte Clean-Auswahl (ohne Sperrbildschirm, ohne „stand“)
+        gilt als „Clean“ und enthält danach lockscreen_off; geänderte Auswahlen bleiben, wie sie sind."""
+        old_keys = [k for k in CLEAN["keys"] if k != wintweaks.LOCKSCREEN]
+        old = {"template": "Clean", "keys": old_keys}                       # Format vor Ä-047
+        c = wintweaks.clean_choice(old)
+        self.assertIn(wintweaks.LOCKSCREEN, c["keys"])
+        self.assertEqual(c, CLEAN)
+        self.assertEqual(wintweaks.choice_label(old), "Clean")
+        self.assertEqual(wintweaks.choice_offline(old), wintweaks.choice_offline(CLEAN))
+        # alt und bewusst geändert → bleibt geändert, kein Sperrbildschirm dazu
+        changed_old = {"template": "Clean", "keys": old_keys + ["show_ext"]}
+        self.assertEqual(wintweaks.choice_label(changed_old), "Clean (geändert)")
+        self.assertNotIn(wintweaks.LOCKSCREEN, wintweaks.clean_choice(changed_old)["keys"])
+        fewer_old = {"template": "Clean", "keys": old_keys[1:]}
+        self.assertEqual(wintweaks.choice_label(fewer_old), "Clean (geändert)")
+        # neu gespeichert und Sperrbildschirm bewusst abgewählt → bleibt so (auch nach erneutem Laden)
+        deliberate = wintweaks.choice("Clean", old_keys)
+        self.assertEqual(deliberate["stand"], wintweaks.CHOICE_STAND)
+        self.assertEqual(wintweaks.choice_label(deliberate), "Clean (geändert)")
+        again = wintweaks.clean_choice(wintweaks.clean_choice(deliberate))
+        self.assertNotIn(wintweaks.LOCKSCREEN, again["keys"])
+        # andere Vorlagen unverändert übernommen
+        player = {"template": "Player", "keys": old_keys}
+        self.assertEqual(wintweaks.clean_choice(player)["keys"], old_keys)
+
+    def test_old_clean_in_automation_settings(self):
+        """Ä-047: gespeicherte Einstellungen der Automatisierung mit alter Clean-Auswahl."""
+        from okula_recovery import automation
+        old_keys = [k for k in CLEAN["keys"] if k != wintweaks.LOCKSCREEN]
+        s = automation.Settings.from_dict({"tweak": {"template": "Clean", "keys": old_keys}})
+        self.assertIn(wintweaks.LOCKSCREEN, s.tweak["keys"])
+        self.assertEqual(wintweaks.choice_label(s.tweak), "Clean")
+
     def test_choice_script_and_offline(self):
         script = wintweaks.choice_script(CLEAN, "PC-1", created=0)
         self.assertIn("Vorlage Clean -----", script)

@@ -92,6 +92,7 @@ ohne Fehler). Noch nicht geprüft daraus: Zurückspielen mit *Danach anpassen*, 
 | Ä-048 Teil 1, B-023, B-024 Agent robuster, Hinweise im Protokoll Windows (neuer Agent-Stick) | VM, Gerät mit Agent | „Ä-048 Teil 1“ |
 | Ä-048 Teil 3 Software-Bibliothek während Übertragung gesperrt, NAS im Hintergrund | Demo-Gerät, NAS-Kabel | „Ä-048 Teil 3“ |
 | Ä-045 Neustart-Knöpfe | VM und echtes Gerät mit Agent-Stick | „Ä-045“ |
+| Ä-047 Clean mit Sperrbildschirm aus, alte Clean-Auswahl | VM | „Ä-047“ |
 | Automatisierung ganzer Ablauf | echtes Gerät | 5 |
 | B-013 Setup-Partition bei OEM-Schlüssel | Gerät mit Schlüssel im BIOS | 18 |
 | B-004 EliteBook UEFI ohne CSM | HP EliteBook 850 G1 | – ([AENDERUNGEN.md](AENDERUNGEN.md)) |
@@ -1237,3 +1238,18 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stic
       bisher; *Senden* erst danach möglich
 - [ ] *Ordner senden …* bei schreibgeschütztem NAS: Meldung „Ordner „Verteilen“ auf dem NAS nicht nutzbar …“, Dialog
       schliesst; *Ordner senden → Test Files* ebenso
+
+### Ä-047 Sperrbildschirm aus in der Vorlage Clean
+Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick).
+- [ ] VM (Windows 11 Pro): *OS installieren* (Direktinstallation) mit *Windows anpassen*, Vorlage „Clean“: unter
+      *Einstellungen …* ist *Sperrbildschirm aus* angehakt, Anzeige „Vorlage: Clean“; nach der Installation beim
+      Start bzw. Sperren (Win+L) **kein** Sperrbildschirm mit Windows Spotlight (Bild, Werbung, Tipps); Protokoll
+      `C:\Windows\Temp\okula-windows-anpassen.log` ohne Fehler
+- [ ] Automatisierung bzw. Vorlage der Automatisierung, die **vor** dem Update mit „Clean“ gespeichert war: zeigt
+      „Vorlage Clean: …“ (nicht „Clean (geändert)“), unter *Einstellungen …* ist *Sperrbildschirm aus* angehakt
+- [ ] Vor dem Update geänderte Clean-Auswahl (z. B. zusätzlich *Dateiendungen anzeigen*): bleibt „Clean (geändert)“,
+      ohne Sperrbildschirm
+- [ ] Clean wählen, *Sperrbildschirm aus* abwählen, speichern, Tool neu starten: bleibt „Clean (geändert)“ ohne
+      Sperrbildschirm
+- [ ] Windows Home (falls zur Hand): Sperrbildschirm evtl. weiter sichtbar – Protokoll mit der bestehenden
+      „Hinweis:“-Zeile (B-022/B-023), kein Fehler

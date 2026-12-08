@@ -149,8 +149,10 @@ class OptionsTemplatesTest(unittest.TestCase):
         self.assertEqual(apps - clean, {"apps_camera", "apps_store"})               # Store und Kamera bleiben
         self.assertTrue({"start_clean", "later_cleanup", "no_reinstall", "tips_off", "telemetry",
                          "bing_search_off", "adid_off"} <= clean)
+        self.assertIn(wintweaks.LOCKSCREEN, clean)                                    # Ä-047: kein Spotlight
+        self.assertEqual(wintweaks.LOCKSCREEN, "lockscreen_off")
         self.assertFalse(clean & {"wu_off", "wu_drivers", "store_updates", "power_high", "power_never",
-                                  "lockscreen_off", "autologon", "show_ext", "show_hidden"})
+                                  "autologon", "show_ext", "show_hidden"})
         self.assertFalse({o.key for o in wintweaks.by_group(clean)["Dienste"]})
         self.assertIsNone(wintweaks.check(clean))                                     # ohne Anmeldedaten sendbar
 

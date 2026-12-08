@@ -847,8 +847,11 @@ beim <b>nächsten Start selbst</b> um. Geht nach einer Installation oder jederze
     Remote-Registrierung; keine automatische Anmeldung.
 •  <b>Clean</b>: Windows 11 ohne Werbung – alle Häkchen unter <i>Apps</i> ausser <i>Kamera</i> und
     <i>Microsoft Store</i> (beide bleiben installiert, lassen sich aber dazu wählen), <i>Startmenü: Werbe-Kacheln
-    entfernen</i>, Tipps aus, Telemetrie minimal, Werbe-ID, Fehlerberichte und Bing-Suche aus. Updates, Energie,
+    entfernen</i>, Tipps aus, <i>Sperrbildschirm aus</i> (dort zeigt Windows Spotlight Werbung und Tipps),
+    Telemetrie minimal, Werbe-ID, Fehlerberichte und Bing-Suche aus. Updates, Energie,
     Explorer-Ansicht, Dienste, Anmeldung und die <i>Windows-Programme</i> bleiben, wie sie sind.
+    Eine vor diesem Update gespeicherte, unveränderte Clean-Auswahl gilt weiter als „Clean“ und schaltet
+    den Sperrbildschirm ebenfalls aus.
 •  <b>Keine</b>: alle Häkchen weg.
 
 <b>Die Einstellungen:</b>

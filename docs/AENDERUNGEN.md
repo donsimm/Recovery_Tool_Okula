@@ -16,7 +16,7 @@ Kategorie ein (mit ID), leert den Eingang und hält die Kurzübersicht aktuell.
 | Kategorie | Offen | In Arbeit | Zurückgestellt |
 |---|---|---|---|
 | 🐞 Bugs | 2 | 0 | 0 |
-| 🔧 Änderungen | 9 | 0 | 0 |
+| 🔧 Änderungen | 8 | 0 | 0 |
 | 💡 Ideen | 21 | 0 | 1 |
 | 🧪 Tests am realen System | siehe [TESTS.md](TESTS.md) | | |
 
@@ -53,7 +53,6 @@ steht im jeweiligen Protokoll-Eintrag.
 | ID | Prio | Status | Von | Beschreibung | Gemeldet |
 |---|---|---|---|---|---|
 | Ä-049 | ⚪ | offen | Okuli (Review) | **`ui.py` (4457 Zeilen) aufteilen** – erster Schritt als Mixins (`ui_const`, `ui_storage`, `ui_devices`, `ui_vm`, `ui_actions`), `win.xxx` bleibt stabil; Vorschlag [REVIEW-2026-11-25.md](REVIEW-2026-11-25.md) R-ui. Teil von Ä-005 (dort Version 0.1.0 überholt: steht auf 0.2.0, Tag v0.2.0 gesetzt 25.11.) | 25.11. |
-| Ä-047 | 🟡 | offen | Dominik/Okuli | **„Sperrbildschirm aus“ in die Vorlage Clean aufnehmen.** Clean = Windows ohne Werbung; der Sperrbildschirm zeigt Windows Spotlight (Werbung, Tipps). Heute fehlt `lockscreen_off` in `TEMPLATES["Clean"]` (`wintweaks.py`), beim VM-Test 25.11. darum nicht gewählt. Tests anpassen (Vorlagen-Inhalt, „Clean (geändert)“-Erkennung) | 25.11. |
 | Ä-003 | 🟡 | offen | Claude | **Images und Backups auf dem NAS verschlüsseln:** Sie enthalten Personendaten (revDSG Art. 8, Datensicherheit). Minimum: SMB3-Verschlüsselung (`mount.cifs … seal`). Besser: Verschlüsselung im Datenstrom (z. B. `age` nach `zstd`), Schlüssel root-lesbar und zusätzlich auf Papier | 31.10. (Analyse) |
 | Ä-004 | 🟡 | offen | Claude | **Zentrales Protokoll:** `/var/log/okula-recovery/` mit logrotate. Festhalten, wer wann was auf welches Gerät gespielt hat. Dazu Menü → „Diagnosepaket exportieren“ (Logs, Version, Konfiguration ohne Geheimnisse), um Fehler an Claude Code zu melden | 31.10. (Analyse) |
 | Ä-005 | 🟡 | offen | Claude | **Entwicklung absichern:** GitHub Actions, die alle Tests (über 320) bei jedem Push ausführen. Versionsnummer pflegen und Releases taggen, damit der Server einen geprüften Stand zieht statt den Branch-Kopf (25.11.: Version 0.2.0, erstes Tag `v0.2.0` – Rest offen: CI, Server zieht Tags). `ui.py` aufteilen → Ä-049 | 31.10. (Analyse) |
@@ -94,6 +93,13 @@ Umgesetzte Ideen: Windows-Master-Image mit Sysprep ([MASTER-IMAGE.md](MASTER-IMA
 Gerätename = Name im Tool.
 
 ## 📌 Entscheidungen
+
+- **Vorlage geändert – alte gespeicherte Auswahlen (Ä-047, Umsetzungs-Agent 08.12.2026):** Auswahlen tragen ein
+  Stand-Merkmal (`"stand"`); nur Auswahlen ohne Merkmal, die genau einer früheren Fassung der Vorlage entsprechen
+  (`wintweaks.TEMPLATES_BEFORE`), werden auf die heutige Vorlage gehoben. Bewusst **nicht**: jede Auswahl gleich
+  früherer Fassung bei jedem Laden anheben (eine bewusst abgewählte Option käme immer wieder) oder alte Clean-Auswahl
+  als „Clean (geändert)“ stehen lassen. Bei künftigen Vorlagen-Änderungen: alte Fassung in `TEMPLATES_BEFORE`
+  ergänzen und `CHOICE_STAND` erhöhen (dann nur Auswahlen mit kleinerem Stand anheben).
 
 - **Stabilität vor neuen Funktionen (Dominik 08.12.2026):** zuerst alle bestehenden Funktionen stabil zum Laufen bringen (Bugs, Robustheit, Prüfungen am realen System), danach eine Prüfung auf sauberen Code (Ä-054); neue Funktionen wie I-044 Raspberry Pi erst danach.
 - **Office einzeln installieren (I-042, Dominik 26.11.2026):** Produkte Microsoft 365 Apps for business
@@ -301,6 +307,18 @@ Gerätename = Name im Tool.
 Neueste zuoberst.
 
 ### 08.12.2026
+- **Ä-047 – „Sperrbildschirm aus“ in der Vorlage Clean** (Von: Dominik/Okuli, 25.11.; Prompt
+  [Ä-047](prompts/AE-047-clean-sperrbildschirm.md)). *Neu:* `TEMPLATES["Clean"]` enthält `lockscreen_off`
+  (Windows Spotlight zeigt auf dem Sperrbildschirm Werbung und Tipps). *Gespeicherte Auswahlen:* `wintweaks.choice`
+  schreibt zusätzlich `"stand": 2` (`CHOICE_STAND`). Eine Auswahl ohne `stand` (vor dem Update gespeichert, z. B. in
+  den Einstellungen oder Vorlagen der Automatisierung), deren Häkchen genau der früheren Clean-Fassung entsprechen
+  (`TEMPLATES_BEFORE`), hebt `clean_choice` auf die heutige Vorlage – sie gilt als „Clean“ und enthält den
+  Sperrbildschirm. *Begründung:* Ohne Stand-Merkmal wäre eine künftig bewusst abgewählte Sperrbildschirm-Option nicht
+  von einer alten, unveränderten Auswahl zu unterscheiden und würde bei jedem Laden wieder dazukommen; mit `stand`
+  bleiben neu gespeicherte und alte geänderte Auswahlen, wie sie sind. Bei Windows Home wirkt der Baustein evtl. nicht
+  (bestehende „Hinweis:“-Zeile, B-022/B-023). Hilfe (F1) *Windows anpassen* und TECHNIK.md ergänzt. Tests:
+  `test_wintweaks` (Clean-Inhalt), `test_anpassen_aufsetzen` (alte Auswahl → „Clean“, geänderte bleibt „geändert“,
+  Einstellungen der Automatisierung). Kein neuer Agent-Stick nötig. Prüfung: [TESTS.md](TESTS.md) „Ä-047“.
 - **B-033 – Baugleiche Geräte mit gleicher Werks-UUID nicht still zusammenführen** (Von: Okuli aus Ä-048, 08.12.;
   Prompt [B-033](prompts/B-033-gleiche-uuid.md)). *Ursache:* `DeviceStore.match` nahm einen Eintrag schon bei
   gleichem Schlüssel (UUID bzw. Hersteller+Seriennummer) oder gleicher Agent-ID (= Board-UUID); mehrdeutig wurden
