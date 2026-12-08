@@ -146,16 +146,23 @@ class ArchiveFolderColorTest(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def color(self, rel: str) -> str | None:
+        """Farbe, wie sie die Oberfläche bekommt (Archiv-Scan)."""
+        folder = archive.scan(self.root)
+        for name in rel.split("/"):
+            folder = next(f for f in folder.folders if f.name == name)
+        return folder.color
+
     def test_color_follows_rename_and_move(self):
         archive.make_folder(self.root, "", "A")
         archive.make_folder(self.root, "", "C")
         archive.set_folder_color(self.root, "A", "tuerkis")
         archive.rename_folder(self.root, "A", "B")
-        self.assertEqual(archive.folder_color(self.root, "B"), "tuerkis")
+        self.assertEqual(self.color("B"), "tuerkis")
         self.assertEqual(archive.move_folder(self.root, "B", "C"), "C/B")
-        self.assertEqual(archive.folder_color(self.root, "C/B"), "tuerkis")
+        self.assertEqual(self.color("C/B"), "tuerkis")
         archive.set_folder_color(self.root, "C/B", None)
-        self.assertIsNone(archive.folder_color(self.root, "C/B"))
+        self.assertIsNone(self.color("C/B"))
         with self.assertRaises(archive.ArchiveError):
             archive.set_folder_color(self.root, "fehlt", "rot")
 
@@ -184,9 +191,7 @@ class ArchiveFolderColorTest(unittest.TestCase):
         oslib.ensure_layout(self.root)
         rel = oslib.make_folder(self.root, "Windows", "Kunden")
         oslib.set_folder_color(self.root, rel, "gruen")
-        self.assertEqual(oslib.folder_color(self.root, rel), "gruen")
         new = oslib.rename_folder(self.root, rel, "Kunden-ISOs")
-        self.assertEqual(oslib.folder_color(self.root, new), "gruen")
         windows = next(f for f in oslib.scan(self.root, inspect_missing=False) if f.rel == "Windows")
         self.assertEqual([(f.name, f.isos, f.color) for f in windows.folders], [("Kunden-ISOs", [], "gruen")])
         self.assertIsNone(windows.color)

@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 
 from okula_recovery import distribute, installerinfo, software
+from tests.test_installerinfo import detect_bytes
 
 
 def pe(sections=(".text", ".rdata", ".rsrc"), body: bytes = b"") -> bytes:
@@ -55,21 +56,21 @@ class DetectTest(unittest.TestCase):
                  "tool.exe": (UNKNOWN, "", "")}
         for name, (data, kind, args) in cases.items():
             with self.subTest(name):
-                found = software.detect_bytes(data, name)
+                found = detect_bytes(data, name)
                 self.assertEqual((found["kind"], found["args"], found["mode"]), (kind, args, software.INSTALL))
 
     def test_squirrel_manual(self):
-        found = software.detect_bytes(SQUIRREL, "Teams.exe")
+        found = detect_bytes(SQUIRREL, "Teams.exe")
         self.assertEqual((found["kind"], found["mode"]), ("squirrel", software.MANUAL))
         self.assertIn("angemeldeten Benutzer", found["note"])
 
     def test_msi_by_extension_and_magic(self):
-        self.assertEqual(software.detect_bytes(b"", "x.MSI")["kind"], "msi")
-        self.assertEqual(software.detect_bytes(MSI, "ohne-endung.exe")["kind"], "msi")
-        self.assertEqual(software.detect_bytes(b"kein Programm", "x.exe")["kind"], "")
+        self.assertEqual(detect_bytes(b"", "x.MSI")["kind"], "msi")
+        self.assertEqual(detect_bytes(MSI, "ohne-endung.exe")["kind"], "msi")
+        self.assertEqual(detect_bytes(b"kein Programm", "x.exe")["kind"], "")
 
     def test_version_info(self):
-        found = software.detect_bytes(NSIS, "vlc.exe")
+        found = detect_bytes(NSIS, "vlc.exe")
         self.assertEqual((found["program"], found["version"]), ("VLC media player", "3.0.24"))
         self.assertEqual(software.version_info(b"\0\0" + version_string("FileVersion", "1.2")),
                          {"FileVersion": "1.2"})

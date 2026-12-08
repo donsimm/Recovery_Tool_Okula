@@ -16,6 +16,12 @@ from unittest import mock
 from okula_recovery import installerinfo, software
 
 
+def detect_bytes(data: bytes, filename: str) -> dict:
+    """Erkennung wie software.detect, aber aus Bytes statt aus einer Datei."""
+    with installerinfo.Blob(data) as blob:
+        return software._detect_blob(blob, filename)
+
+
 # ---------- Probe-Dateien bauen ----------
 
 def _align(n: int, a: int) -> int:
@@ -298,7 +304,7 @@ class ReaderTest(unittest.TestCase):
             self.assertEqual(blob.read(pe.image_end, 10), b"ANGEHAENGT")       # Overlay = nach den Abschnitten
             self.assertEqual(installerinfo.resources(blob, pe, 16), [res])
             self.assertIn("<description>Probe</description>", installerinfo.manifest_text(blob, pe))
-        found = software.detect_bytes(data, "probe-setup.exe")
+        found = detect_bytes(data, "probe-setup.exe")
         self.assertEqual((found["program"], found["version"], found["publisher"]),
                          ("Probe Studio", "2.5.1", "Okula AG"))
 
@@ -307,7 +313,7 @@ class ReaderTest(unittest.TestCase):
                      b"PK\x03\x04kaputt", b"qres" + bytes(30), pe_file(overlay=b"qres" + b"\xff" * 40)):
             with self.subTest(data=data[:12]):
                 for name in ("x.exe", "x.msi", "x.msix", "x.msu", "x.msp"):
-                    self.assertIn("kind", software.detect_bytes(data, name))
+                    self.assertIn("kind", detect_bytes(data, name))
         self.assertEqual(installerinfo.parse_version_resource(b"\xff" * 40), {})
         self.assertEqual(installerinfo.rcc_files(b"qres" + b"\0" * 16, {"config.xml"}), {})
         with installerinfo.Blob(b"MZ" + bytes(100)) as blob:
@@ -328,7 +334,7 @@ class MsiTest(unittest.TestCase):
         with installerinfo.Blob(data) as blob:
             self.assertEqual(installerinfo.msi_properties(blob),
                              {k: v for k, v in self.PROPS.items() if k != "ALLUSERS"})
-        found = software.detect_bytes(data, "probe.msi")
+        found = detect_bytes(data, "probe.msi")
         self.assertEqual((found["kind"], found["args"], found["exit_codes"]),
                          ("msi", "/qn /norestart", [0, 1641, 3010]))
         self.assertEqual((found["program"], found["version"], found["publisher"]),
@@ -354,7 +360,7 @@ class MsiTest(unittest.TestCase):
 
 class QtIfwTest(unittest.TestCase):
     def test_araneo_like(self):
-        found = software.detect_bytes(qt_ifw(), "AraneoInstaller.exe")
+        found = detect_bytes(qt_ifw(), "AraneoInstaller.exe")
         self.assertEqual(found["kind"], "qtifw")
         self.assertEqual(found["args"], 'install --root "C:\\Program Files\\Araneo" --accept-licenses '
                                         "--accept-messages --default-answer --confirm-command")
@@ -364,14 +370,14 @@ class QtIfwTest(unittest.TestCase):
 
     def test_framework_version_in_rdata(self):
         with mock.patch.object(software, "HEAD_BYTES", 256):     # Kennung nicht im Kopf, sondern in .rdata
-            found = software.detect_bytes(qt_ifw(in_rdata=True), "AraneoInstaller.exe")
+            found = detect_bytes(qt_ifw(in_rdata=True), "AraneoInstaller.exe")
         self.assertEqual((found["kind"], bool(found["args"])), ("qtifw", True))
 
     def test_old_framework_and_unclear_target(self):
-        old = software.detect_bytes(qt_ifw("3.2.2"), "x.exe")
+        old = detect_bytes(qt_ifw("3.2.2"), "x.exe")
         self.assertEqual((old["kind"], old["args"]), ("qtifw", ""))
         self.assertIn("vor 4.0", old["hint"])
-        home = software.detect_bytes(qt_ifw(config=IFW_CONFIG.replace(b"@ApplicationsDirX64@", b"@HomeDir@")),
+        home = detect_bytes(qt_ifw(config=IFW_CONFIG.replace(b"@ApplicationsDirX64@", b"@HomeDir@")),
                                      "x.exe")
         self.assertEqual(home["args"], "")
         self.assertIn("@HomeDir@", home["hint"])
@@ -424,19 +430,19 @@ class NsisTest(unittest.TestCase):
                               "allusers", "currentuser")
         for solid in (False, True):
             with self.subTest(solid=solid):
-                found = software.detect_bytes(nsis(header, solid_lzma=solid), "Kards-1.3.1-windows-x64.exe")
+                found = detect_bytes(nsis(header, solid_lzma=solid), "Kards-1.3.1-windows-x64.exe")
                 self.assertEqual((found["kind"], found["args"]), ("electron", "/S /allusers"))
                 self.assertEqual((found["version"], found["publisher"]), ("1.3.1", "Alteka Solutions"))
 
     def test_plain_nsis_values_checked(self):
         # Werte aus dem Skript nur, wenn plausibel: „NoModify“ ist kein Hersteller, „URLInfoAbout“ keine Version
         header = b"DisplayName\0WinDirStat 1.1.2\0DisplayVersion\0URLInfoAbout\0Publisher\0NoModify\0"
-        found = software.detect_bytes(nsis(header), "windirstat1_1_2_setup.exe")
+        found = detect_bytes(nsis(header), "windirstat1_1_2_setup.exe")
         self.assertEqual((found["kind"], found["args"]), ("nsis", "/S"))
         self.assertEqual((found["program"], found["version"], found["publisher"]), ("WinDirStat", "", ""))
-        vi = software.detect_bytes(nsis(b"Publisher\0Andere GmbH\0", vi={"CompanyName": "Twoloox GmbH"}), "pb.exe")
+        vi = detect_bytes(nsis(b"Publisher\0Andere GmbH\0", vi={"CompanyName": "Twoloox GmbH"}), "pb.exe")
         self.assertEqual(vi["publisher"], "Twoloox GmbH")          # Versionsinfo geht vor
-        latin = software.detect_bytes(nsis(b"DisplayVersion\x0010.0.0-beta.128\x00Publisher\x00\xfd\x80\x00"),
+        latin = detect_bytes(nsis(b"DisplayVersion\x0010.0.0-beta.128\x00Publisher\x00\xfd\x80\x00"),
                                       "pb.exe")
         self.assertEqual((latin["version"], latin["publisher"]), ("10.0.0-beta.128", ""))   # Variable → leer
 
@@ -445,7 +451,7 @@ class KindsTest(unittest.TestCase):
     """Probe-Dateien mit den Kennungen jedes Typs (Text im Programm, Manifest, Abschnitt, angehängte Daten)."""
 
     def detect(self, data: bytes, name: str = "setup.exe") -> dict:
-        return software.detect_bytes(data, name)
+        return detect_bytes(data, name)
 
     def test_marker_kinds(self):
         cases = {

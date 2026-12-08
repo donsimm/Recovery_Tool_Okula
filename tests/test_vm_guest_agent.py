@@ -13,7 +13,7 @@ from pathlib import Path
 
 from okula_recovery import software, vm
 from tests.test_help import CHAPTERS
-from tests.test_installerinfo import msi, pe_file, version_resource
+from tests.test_installerinfo import detect_bytes, msi, pe_file, version_resource
 from tests.test_vm import FakeVirsh
 from tests.test_vm_snapshots import POOL, ChainFake
 
@@ -230,16 +230,16 @@ class GuestToolsLibraryTest(unittest.TestCase):
         {"CompanyName": "Red Hat, Inc.", "ProductName": "Virtio-win-guest-tools", "ProductVersion": "0.1.271.1"})})
 
     def test_burn_bundle(self):
-        found = software.detect_bytes(self.BURN, "virtio-win-guest-tools.exe")
+        found = detect_bytes(self.BURN, "virtio-win-guest-tools.exe")
         self.assertEqual((found["kind"], found["args"], found["exit_codes"], found["hint"]),
                          ("virtio", "/install /quiet /norestart", [0, 1638, 1641, 3010], ""))
         self.assertEqual((found["program"], found["version"], found["publisher"]),
                          ("Virtio-win-guest-tools", "0.1.271.1", "Red Hat, Inc."))
         # ohne Versionsinfo: am Dateinamen
-        bare = software.detect_bytes(pe_file(sections=(".text", ".wixburn")), "virtio-win-guest-tools.exe")
+        bare = detect_bytes(pe_file(sections=(".text", ".wixburn")), "virtio-win-guest-tools.exe")
         self.assertEqual((bare["kind"], bare["args"]), ("virtio", "/install /quiet /norestart"))
         # andere Burn-Pakete bleiben wie bisher
-        self.assertEqual(software.detect_bytes(pe_file(sections=(".text", ".wixburn")), "setup.exe")["kind"], "wix")
+        self.assertEqual(detect_bytes(pe_file(sections=(".text", ".wixburn")), "setup.exe")["kind"], "wix")
 
     def test_msi_packages(self):
         for name, props in (("virtio-win-gt-x64.msi", {"ProductName": "Virtio-win-driver-installer",
@@ -247,7 +247,7 @@ class GuestToolsLibraryTest(unittest.TestCase):
                             ("qemu-ga-x86_64.msi", {"ProductName": "QEMU guest agent", "ProductVersion": "109.0.0",
                                                     "Manufacturer": "RedHat"})):
             with self.subTest(name=name):
-                found = software.detect_bytes(msi(props), name)
+                found = detect_bytes(msi(props), name)
                 self.assertEqual((found["kind"], found["args"], found["exit_codes"]),
                                  ("msi", "/qn /norestart", [0, 1641, 3010]))
                 self.assertEqual(found["program"], props["ProductName"])

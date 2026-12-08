@@ -485,14 +485,6 @@ def delete_folder(root: str | Path, rel: str) -> None:
     path.rmdir()
 
 
-def folder_color(root: str | Path, rel: str) -> str | None:
-    """Farbe des OS-Ordners (I-043) oder None; Farbdatei wie alle Punktdateien unsichtbar."""
-    try:
-        return folder_colors.get_color(_dir(root, rel)) if rel else None
-    except (OsLibError, nasfiles.FileError):
-        return None
-
-
 def set_folder_color(root: str | Path, rel: str, key: str | None) -> None:
     path = _dir(root, rel)
     if not rel or not path.is_dir():

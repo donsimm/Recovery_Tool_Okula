@@ -78,8 +78,7 @@ class VmDeviceTest(unittest.TestCase):
     def test_second_vm_and_duplicate_uuid(self):
         p2 = vm.fill_identity(vm.PROFILES["VM-Klein"], rng=random.Random(8))
         other = self.store.register_vm("VM-Klein-2", vm.pre_inventory(p2), "VM-Klein")
-        self.assertEqual([d.name for d in self.store.vm_devices()], ["VM-Klein", "VM-Klein-2"])
-        self.assertIs(self.store.vm_device("VM-Klein-2"), other)
+        self.assertEqual(self.store.vm_devices(), [self.dev, other])
         with self.assertRaises(devices.DeviceError):
             self.store.register_vm("Kopie", vm.pre_inventory(self.p))
 

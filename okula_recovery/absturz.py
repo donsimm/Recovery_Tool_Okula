@@ -236,6 +236,7 @@ class HangWatch:
             self._thread.start()
 
     def stop(self) -> None:
+        """Testhilfe: im Tool läuft der Wächter bis zum Programmende."""
         self._stop.set()
 
 

@@ -344,7 +344,3 @@ def cancel(jm, job) -> None:
     if job is not None and job.running and not job.cancel.is_set():
         job.cancel.set()
         jm.log(job, "Abbruch angefordert …")
-
-
-def running(jm) -> list:
-    return [j for j in jm.running() if j.kind == KIND]

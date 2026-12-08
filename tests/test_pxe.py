@@ -21,11 +21,12 @@ ALLOWED = "52:54:00:12:34:56"
 
 class RulesTest(unittest.TestCase):
     def test_macs_and_hosts_file(self):
-        self.assertEqual(pxe.normalize_macs(["52-54-00-12-34-56", " 52:54:00:12:34:56 ", "", "AA:BB:CC:DD:EE:FF"]),
+        self.assertEqual(list(pxe.parse_allow(["52-54-00-12-34-56", " 52:54:00:12:34:56 ", "",
+                                               "AA:BB:CC:DD:EE:FF"])),
                          ["52:54:00:12:34:56", "aa:bb:cc:dd:ee:ff"])
         for bad in ("52:54:00:12:34", "zz:54:00:12:34:56", "52:54:00:12:34:56,set:x"):
             with self.assertRaises(pxe.PxeError):
-                pxe.normalize_macs([bad])
+                pxe.parse_allow([bad])
         self.assertEqual(pxe.hosts_file([ALLOWED]), f"{ALLOWED},set:okula\n")
 
     def test_dnsmasq_conf_only_proxy_for_allowed(self):

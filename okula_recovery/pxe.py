@@ -157,10 +157,6 @@ def parse_allow(lines: list[str]) -> dict[str, str]:
     return dict(sorted(modes.items()))
 
 
-def normalize_macs(lines: list[str]) -> list[str]:
-    return list(parse_allow(lines))
-
-
 def pxelinux_name(mac: str) -> str:
     return "01-" + mac.replace(":", "-")
 

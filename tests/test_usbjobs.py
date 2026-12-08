@@ -59,7 +59,7 @@ class UsbJobsTest(unittest.TestCase):
         self.assertTrue(FakeRunner.instances[0].started.wait(5))
         self.assertTrue(wait_until(lambda: job.fraction == 0.25))
         self.assertEqual((job.device_id, job.kind, job.label), (usbjobs.USB_DEVICE, usbjobs.KIND, "USB-Vorgang"))
-        self.assertEqual(usbjobs.running(self.jm), [job])
+        self.assertEqual(self.jm.running(), [job])
         self.assertTrue(any("Hinweis: Hinweis vom Helfer" in line for line in job.log))
         self.assertTrue(any(line.endswith("Mitgeliefert: nichts") for line in job.log))
         FakeRunner.instances[0].release.set()

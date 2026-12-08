@@ -147,14 +147,6 @@ def delete_folder(root: str | Path, rel: str) -> None:
     folder_colors.remove_empty(path)
 
 
-def folder_color(root: str | Path, rel: str) -> str | None:
-    """Farbe des Archiv-Ordners (I-043) oder None."""
-    try:
-        return folder_colors.get_color(_folder_path(root, rel)) if rel else None
-    except (ArchiveError, nasfiles.FileError):
-        return None
-
-
 def set_folder_color(root: str | Path, rel: str, key: str | None) -> None:
     path = _folder_path(root, rel)
     if not rel or not path.is_dir():

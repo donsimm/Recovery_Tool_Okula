@@ -377,9 +377,6 @@ class DeviceStore:
     def vm_devices(self) -> list[Device]:
         return sorted((d for d in self.devices.values() if d.is_vm), key=lambda d: d.name.lower())
 
-    def vm_device(self, name: str) -> Device | None:
-        return next((d for d in self.devices.values() if d.vm.get("name") == name), None)
-
     def ensure_vm_folder(self) -> None:
         path = self.base / VM_FOLDER
         if not path.is_dir():

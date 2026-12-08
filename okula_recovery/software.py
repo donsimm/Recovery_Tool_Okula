@@ -419,12 +419,6 @@ def _detect_blob(blob: installerinfo.Blob, filename: str) -> dict:
     return _detect_pe(blob, head, filename)
 
 
-def detect_bytes(data: bytes, filename: str) -> dict:
-    """Installer-Typ und Angaben aus den Bytes einer Datei (Tests, Proben) – siehe detect."""
-    with installerinfo.Blob(data) as blob:
-        return _detect_blob(blob, filename)
-
-
 def detect(path: str | Path) -> dict:
     """Installer-Typ, Parameter, Rückgabewerte und Name/Version/Hersteller einer Datei – nur lesend, ohne sie
     auszuführen: {kind, args, exit_codes, mode, note, hint, program, version, publisher, authoritative}."""
