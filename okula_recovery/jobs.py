@@ -669,7 +669,7 @@ def grow_restore_work(virsh, name: str, grow_gb: int, target: str,
                                 "unverändert).")
                 else:
                     jm.log(job, "Nichts zurückgespielt.")
-                failed(str(e), job.cancel.is_set())
+                failed(str(e), job.cancel.is_set() and is_cancel_error(e))    # Ä-048: Fehler bleibt Fehler
             raise
 
     return work

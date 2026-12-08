@@ -59,7 +59,7 @@ class ReadinessTest(unittest.TestCase):
     def test_handler_checks_like_windows_anpassen(self):
         body = ui_function("on_install_software")
         tweak = ui_function("on_tweak_windows")
-        for check in ("self._ready_agent(dev, parent)", "self.windows_disk(dev)",
+        for check in ("self._ready_agent(dev, parent)", "devices.windows_disk(dev)",
                       "kein Windows erkannt (oder es ist mit BitLocker"):
             self.assertIn(check, body)
             self.assertIn(check, tweak)

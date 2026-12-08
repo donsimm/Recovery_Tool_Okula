@@ -428,7 +428,7 @@ class MainWindow(Gtk.ApplicationWindow):
         return "", agent
 
     def wake_device(self, dev: devices.Device, with_agent: bool = False) -> None:
-        """Gerät per Wake-on-LAN einschalten; mit Agent: vorher „Agent beim nächsten Start“ vormerken.
+        """Gerät per Wake-on-LAN einschalten; mit Agent: danach „Agent beim nächsten Start“ vormerken.
         VMs schaltet libvirt ein (kein Wake-on-LAN)."""
         if dev.is_vm:
             self.vm_start(dev, "agent" if with_agent else "normal")
@@ -438,13 +438,13 @@ class MainWindow(Gtk.ApplicationWindow):
         if not macs:
             confirm_error(parent, "Keine Kabel-Netzwerkkarte bekannt – Gerät einmal mit dem Agent-Stick starten.")
             return
-        if with_agent:
-            self.request_agent(dev, True)
         try:
             sent = wol.wake(macs)
         except (OSError, ValueError) as e:
             confirm_error(parent, f"Wake-on-LAN nicht gesendet: {e}")
             return
+        if with_agent:      # Ä-048 (R-ui 5): erst nach dem Senden vormerken – sonst bliebe sie bei Fehler stehen
+            self.request_agent(dev, True)
         what = "Einschalten + Agent" if with_agent else "Einschalten"
         self.store.add_history(dev, "notiz", f"{what} per Wake-on-LAN gesendet ({', '.join(macs)})")
         self.status(f"Wake-on-LAN an {dev.name} gesendet ({sent} Pakete) – das Gerät startet in einigen Sekunden, "
@@ -534,6 +534,9 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def restart(self) -> None:
         """Neu starten (nach dem Import: Einstellungen, Schlüssel und Geräte frisch laden)."""
+        # Ä-048 (R-ui 6): execve überspringt destroy und atexit – das Demo-Gerät liefe sonst verwaist mit dem
+        # alten Schlüssel weiter
+        self.set_demo(False)
         env = dict(os.environ)
         package_root = str(Path(__file__).resolve().parent.parent)
         env["PYTHONPATH"] = package_root + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
@@ -1123,7 +1126,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def _drop_files(self, view, x: int, y: int, uris: list[str]) -> None:
         """Dateien aus dem Dateimanager: ISOs hochladen (in den OS-Ordner unter der Maus, sonst automatisch)."""
-        files = [GLib.filename_from_uri(u)[0] for u in uris if u.startswith("file://")]
+        files = local_files(uris)
         isos = [f for f in files if oslib.is_iso_name(os.path.basename(f)) and os.path.isfile(f)]
         if not isos:
             self.status("Nur ISO- und IMG-Dateien können hier hochgeladen werden")
@@ -1256,8 +1259,11 @@ class MainWindow(Gtk.ApplicationWindow):
         return box
 
     def _on_files_dropped(self, view, ctx, x, y, selection, _info, time_) -> None:
-        paths = [GLib.filename_from_uri(u)[0] for u in selection.get_uris() if u.startswith("file://")]
-        Gtk.drag_finish(ctx, bool(paths), False, time_)
+        paths: list[str] = []
+        try:
+            paths = local_files(selection.get_uris() or [])
+        finally:
+            Gtk.drag_finish(ctx, bool(paths), False, time_)     # Ä-048 (R-ui 7): immer, sonst hängt der Drag
         rel = self.files_rel
         hit = view.get_dest_row_at_pos(x, y)
         if hit is not None:
@@ -1681,7 +1687,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def check_folder(self, rel: str | None) -> None:
         """Alle Images eines Ordners (mit Unterordnern) prüfen; rel=None = „Nicht einsortiert“."""
-        tree = getattr(self, "_image_tree", None)
+        tree = self._image_tree
         if tree is None:
             return
         if rel is None:
@@ -3049,22 +3055,21 @@ class MainWindow(Gtk.ApplicationWindow):
             return
         self.status(f"{dev.name}: Bildschirm wird geöffnet …")
 
-    def vm_power(self, dev: devices.Device, action: str) -> None:
-        """Herunterfahren/Neu starten ohne Agent: Signal an das Betriebssystem der VM (ACPI)."""
+    def vm_shutdown(self, dev: devices.Device) -> None:
+        """Herunterfahren ohne Agent: Signal an das Betriebssystem der VM (ACPI). Neustarts laufen über
+        reboot_to (Ä-045), darum hier nur Herunterfahren (Ä-048, R-ui 8)."""
         parent = self._parent_for(dev)
         why = self.vm_why(dev, "stop")
         if why:
             confirm_error(parent, why)
             return
-        name, off = dev.vm["name"], action == "poweroff"
-        what = "herunterfahren" if off else "neu starten"
-        if not confirm(parent, f"„{dev.name}“ {what}?",
+        name = dev.vm["name"]
+        if not confirm(parent, f"„{dev.name}“ herunterfahren?",
                        "Die VM bekommt das Signal wie beim kurzen Druck auf den Einschaltknopf; das Betriebssystem "
-                       f"soll geordnet {what}. Reagiert die VM nicht (z. B. ohne Betriebssystem), „Ausschalten …“ "
-                       "verwenden.", ok_label=what.capitalize()):
+                       "soll geordnet herunterfahren. Reagiert die VM nicht (z. B. ohne Betriebssystem), "
+                       "„Ausschalten …“ verwenden.", ok_label="Herunterfahren"):
             return
-        self._vm_task((lambda: self.virsh.shutdown(name)) if off else (lambda: self.virsh.reboot(name)),
-                      "Herunterfahren gesendet (ACPI)" if off else "Neustart gesendet (ACPI)", dev)
+        self._vm_task(lambda: self.virsh.shutdown(name), "Herunterfahren gesendet (ACPI)", dev)
 
     def vm_poweroff(self, dev: devices.Device) -> None:
         parent = self._parent_for(dev)
@@ -3520,10 +3525,6 @@ class MainWindow(Gtk.ApplicationWindow):
                 write()
         run_async(lambda: hintergrund.image_source(path), checked)
 
-    def windows_disk(self, dev: devices.Device) -> str | None:
-        """Disk mit dem (einzigen bzw. ersten) Windows laut Inventar, z. B. /dev/nvme0n1."""
-        return devices.windows_disk(dev)
-
     def on_send_folders(self, dev: devices.Device, preset: str = "") -> None:
         """Ordner senden: Test Files direkt, Software und Content (oder ohne Vorgabe) über die Auswahl (Ä-051)."""
         parent = self._parent_for(dev)
@@ -3534,7 +3535,7 @@ class MainWindow(Gtk.ApplicationWindow):
         if root is None:
             confirm_error(parent, "NAS ist nicht verbunden – Menü → NAS-Verbindung …")
             return
-        disk = self.windows_disk(dev)
+        disk = devices.windows_disk(dev)
         if disk is None:
             confirm_error(parent, f"Auf „{dev.name}“ wurde kein Windows erkannt (oder es ist mit BitLocker "
                                   "verschlüsselt) – Inventar neu einlesen.")
@@ -3572,7 +3573,7 @@ class MainWindow(Gtk.ApplicationWindow):
         agent = self._ready_agent(dev, parent)
         if agent is None:
             return
-        disk = self.windows_disk(dev)
+        disk = devices.windows_disk(dev)
         if disk is None:
             confirm_error(parent, f"Auf „{dev.name}“ wurde kein Windows erkannt (oder es ist mit BitLocker "
                                   "verschlüsselt) – nichts gesendet. Inventar neu einlesen.")
@@ -3612,7 +3613,7 @@ class MainWindow(Gtk.ApplicationWindow):
         agent = self._ready_agent(dev, parent)
         if agent is None:
             return
-        disk = self.windows_disk(dev)
+        disk = devices.windows_disk(dev)
         if disk is None:
             confirm_error(parent, f"Auf „{dev.name}“ wurde kein Windows erkannt (oder es ist mit BitLocker "
                                   "verschlüsselt) – nichts gesendet. Inventar neu einlesen.")
@@ -4310,7 +4311,10 @@ class MainWindow(Gtk.ApplicationWindow):
                     where = f" → NAS: /{os.path.relpath(path, self._nas_root())}"
                 self.store.add_history(dev, job.kind, f"{what} erfolgreich{where}", ok=True)
             else:
-                state = "abgebrochen" if job.cancel.is_set() else f"fehlgeschlagen: {error}"
+                # Ä-048 (wie B-028): nur der Abbruch selbst zählt als abgebrochen – ein Fehler davor (Verbindung
+                # weg, danach noch Abbrechen gedrückt) behält seine Ursache im Verlauf
+                cancelled = job.cancel.is_set() and jobs.is_cancel_error(error)
+                state = "abgebrochen" if cancelled else f"fehlgeschlagen: {error}"
                 self.store.add_history(dev, job.kind, f"{what} {state}", ok=False)
         self.refresh_images()
         self.refresh_nas_status()  # freier Speicher hat sich geändert
@@ -4496,7 +4500,8 @@ class MainWindow(Gtk.ApplicationWindow):
             return
         parent = self._parent_for(dev)
         if dev.is_vm and self.online_agent(dev) is None:     # VM ohne Agent: über libvirt (ACPI)
-            self.vm_power(dev, action)
+            if action == "poweroff":
+                self.vm_shutdown(dev)
             return
         agent = self._ready_agent(dev, parent)
         if agent is None:
@@ -4574,6 +4579,20 @@ class MainWindow(Gtk.ApplicationWindow):
         self.statusbar.push(0, text)
 
 
+def local_files(uris) -> list[str]:
+    """Lokale Pfade aus Drag-and-Drop-URIs. Ä-048 (R-ui 7): URIs, die GLib nicht umwandeln kann (z. B.
+    file://host/pfad aus einem Netzwerk-Dateimanager), werden übersprungen statt den Handler abzubrechen."""
+    paths = []
+    for uri in uris or []:
+        if not uri.startswith("file://"):
+            continue
+        try:
+            paths.append(GLib.filename_from_uri(uri)[0])
+        except GLib.Error:
+            continue
+    return paths
+
+
 def beacon_inventory(info: discovery.AgentInfo) -> dict:
     """Notbehelf ohne Inventar (alter Stick, Fehler): das, was der Beacon meldet."""
     return {"dmi": {k: v for k, v in (("sys_vendor", info.vendor), ("product_name", info.product)) if v},
@@ -4581,7 +4600,19 @@ def beacon_inventory(info: discovery.AgentInfo) -> dict:
             "disks": [{"name": d.name, "size": d.size, "model": d.model, "serial": d.serial} for d in info.disks]}
 
 
-APP_ID = "ch.okula.RecoveryTool"     # = Name der .desktop-Datei (packaging/), WM_CLASS unter X11
+def key_problem(load=None) -> str:
+    """Ä-048: Lässt sich der Schlüssel Tool ↔ Agent-Sticks laden bzw. (erstes Mal) anlegen? "" = ja, sonst der Grund.
+    Eine vorhandene, aber kaputte Schlüsseldatei wird nie still ersetzt (B-027) – das Tool meldet es beim Start."""
+    try:
+        (load or agentclient.load_or_create_key)()
+    except agentclient.AgentError as e:
+        return str(e)
+    except OSError as e:
+        return f"Schlüsseldatei {agentclient.key_path()} nicht anlegbar: {e.strerror or e}"
+    return ""
+
+
+APP_ID = "ch.okula.RecoveryTool"    # = Name der .desktop-Datei (packaging/), WM_CLASS unter X11
 
 
 class App(Gtk.Application):
@@ -4594,7 +4625,18 @@ class App(Gtk.Application):
         provider.load_from_data(CSS)
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider,
                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        win = self.get_active_window() or MainWindow(self)
+        win = self.get_active_window()
+        if win is None:
+            problem = key_problem()
+            if problem:            # Ä-048: verständliche Meldung statt Absturz beim Start
+                dlg = Gtk.MessageDialog(message_type=Gtk.MessageType.ERROR, buttons=Gtk.ButtonsType.CLOSE,
+                                        text="Schlüssel für die Agent-Sticks nicht lesbar")
+                dlg.format_secondary_text(f"{problem}\n\nDas Tool wird beendet.")
+                dlg.set_title("Okula Recovery Tool")
+                dlg.run()
+                dlg.destroy()
+                return
+            win = MainWindow(self)
         win.show_all()
         win.present()
 

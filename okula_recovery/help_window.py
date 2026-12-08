@@ -1714,6 +1714,13 @@ Damit kommen nur die NAS-Einstellungen mit (ohne Passwort)."""),
 •  Beim Zurückspielen von Hand steht dann im Ergebnis <i>Warnung beim Anpassen</i> statt <i>angepasst</i>.
     Die Automatisierung meldet in diesem Fall einen Fehler und startet das Gerät nicht neu.
 
+<b>Beim Start: „Schlüssel für die Agent-Sticks nicht lesbar“</b>
+•  Die Schlüsseldatei ist leer oder beschädigt. Das Tool ersetzt sie nicht von selbst, sonst lehnen alle
+    Agent-Sticks ab.
+•  Besser: Die genannte Datei aus einer Sicherung zurückholen (z. B. aus einem früheren Export der Einstellungen).
+•  Sonst die Datei löschen und das Tool neu starten: Es erzeugt einen neuen Schlüssel. Danach alle Agent-Sticks
+    neu erstellen und den Netzwerkstart neu vorbereiten (<i>Tools → Netzwerkstart (PXE) …</i>).
+
 <b>Fehlermeldung „Hilfsprogramm … sudo-Regel“</b>
 •  Auf dem Server einmal <tt>sudo ./install.sh</tt> im Tool-Ordner ausführen.
 
