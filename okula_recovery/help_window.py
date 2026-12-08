@@ -1699,7 +1699,15 @@ Damit kommen nur die NAS-Einstellungen mit (ohne Passwort)."""),
     Die Automatisierung meldet in diesem Fall einen Fehler und startet das Gerät nicht neu.
 
 <b>Fehlermeldung „Hilfsprogramm … sudo-Regel“</b>
-•  Auf dem Server einmal <tt>sudo ./install.sh</tt> im Tool-Ordner ausführen."""),
+•  Auf dem Server einmal <tt>sudo ./install.sh</tt> im Tool-Ordner ausführen.
+
+<b>Das Fenster reagiert nicht mehr oder das Tool stürzt ab</b>
+•  Das Tool führt ein Absturz- und Hänger-Protokoll: <tt>~/.local/state/okula-recovery/absturz.log</tt>
+    im Home des Benutzers, der das Tool gestartet hat (ältere Einträge in <tt>absturz.log.1</tt>).
+•  Darin stehen Abstürze und Fehler mit Uhrzeit und Version. Reagiert das Fenster länger als 10 Sekunden nicht,
+    steht dort, woran das Tool gerade hing, und danach, nach wie vielen Sekunden es wieder frei war.
+•  Bei Hängern und Abstürzen die Uhrzeit notieren und die Datei der Projektleitung (Okuli) geben – damit lässt sich
+    die Ursache finden, ohne zu raten."""),
 
     ("Projektübersicht", """<big><b>Projektstand ansehen und Rückmeldungen geben (Projektübersicht)</b></big>
 

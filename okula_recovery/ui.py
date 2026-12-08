@@ -4561,6 +4561,12 @@ class App(Gtk.Application):
 
 
 def main() -> int:
+    # B-032: Absturz- und Hänger-Protokoll (~/.local/state/okula-recovery/absturz.log)
+    from okula_recovery import absturz
+    crash_log = absturz.install(__version__)
+    watch = absturz.HangWatch(crash_log)
+    GLib.timeout_add(absturz.BEAT_MS, watch.beat)
+    watch.start()
     # Name für Alt+Tab, Dock und Fensterverwaltung: WM_CLASS (X11) = APP_ID = Name der .desktop-Datei,
     # sonst steht dort „__main__.py“ mit einem Standard-Symbol
     GLib.set_prgname(APP_ID)

@@ -2084,6 +2084,29 @@ Klappzustand nur im `localStorage` des Browsers.
 
 Neue oder geänderte Funktionen bekommen im selben Commit das passende Kapitel in `okula_recovery/help_window.py`; `tests/test_help.py` prüft Markup, Menüeinträge, Querverweise und dass Hilfe und Oberfläche ohne Anrede auskommen.
 
+## Absturz- und Hänger-Protokoll (B-032)
+
+Modul `okula_recovery/absturz.py` (ohne GTK), eingerichtet zu Beginn von `ui.main`.
+
+- **Datei:** `~/.local/state/okula-recovery/absturz.log`. Läuft das Tool unter sudo, im Home von `SUDO_USER`
+  (`projekt.user_home`); neu angelegte Ordner und die Datei gehören dann `SUDO_USER`. Ab 1 MB (`MAX_SIZE`) wird sie
+  vor dem nächsten Eintrag in `absturz.log.1` umbenannt (eine Generation).
+- **Einträge:** Kopfzeile `=== <Datum Zeit.ms> · Version <v> · Thread <Name> · <Titel>`, darunter der Text.
+  Beim Start ein Eintrag „Tool gestartet (PID …)“ – so ist auch ein Neustart nach einem Hänger sichtbar.
+- **Harte Abstürze:** `faulthandler.enable(file=…, all_threads=True)` auf dieselbe Datei (eigener Dateigriff, nach
+  einer Rotation neu gesetzt) – Stacks aller Threads bei Speicherzugriffsfehler, Abbruch usw.
+- **Ausnahmen:** `sys.excepthook` (Hauptthread, auch Ausnahmen in GTK-Rückrufen – PyGObject meldet sie dort) und
+  `threading.excepthook` (Hintergrund-Threads; `SystemExit` nicht) schreiben den Traceback mit Threadname und rufen
+  danach den bisherigen Hook auf – Ausgabe auf stderr bleibt wie bisher.
+- **Hänger-Wächter** (`HangWatch`): `GLib.timeout_add(1000, watch.beat)` meldet die Hauptschleife jede Sekunde.
+  Der Thread „Hänger-Wächter“ prüft jede Sekunde: länger als 10 s (`HANG_AFTER`) still → einmal je Hänger
+  „Hauptschleife hängt seit N s“ mit den Stacks aller Threads (`sys._current_frames`, Hauptthread zuerst) – der
+  Stack des Hauptthreads zeigt die blockierende Stelle. Sobald wieder ein Takt kommt: „Hauptschleife wieder frei
+  nach N s“ (N = Zeit zwischen dem letzten Takt vor und dem ersten nach dem Hänger).
+- **Ohne Wirkung nach aussen:** Schreibfehler (voll, keine Rechte) werden verschluckt; `install` und `check`
+  werfen nie. Tests: `tests/test_absturz.py` (Thread-Ausnahme, Hauptthread-Ausnahme, blockierter Takt mit echtem
+  Wächter-Thread, Rotation, Schreibfehler, Speicherzugriffsfehler in eigenem Prozess).
+
 ## Tests
 
 ```bash

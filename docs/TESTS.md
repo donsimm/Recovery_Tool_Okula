@@ -1127,3 +1127,10 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stic
 - [ ] Eingefärbten Ordner umbenennen und verschieben: Farbe bleibt; Tool neu starten: Farbe bleibt
 - [ ] Helles und dunkles Design: Punkte gut lesbar
 - [ ] Leeren eingefärbten Ordner löschen (*nur leer*): geht ohne Meldung „nicht leer“
+
+### B-032 Absturz- und Hänger-Protokoll, Fenster beim Netzwerkstart-Vorbereiten
+Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick).
+- [ ] Nach dem Start gibt es `~/.local/state/okula-recovery/absturz.log` (Home des Benutzers, der das Tool startet;
+      gehört diesem Benutzer, auch unter sudo) mit „Tool gestartet (PID …)“ und der Version
+- [ ] Hänger erzeugt einen Eintrag: z. B. `kill -STOP <PID>` für 15 s, dann `kill -CONT <PID>` → zuerst
+      „Hauptschleife hängt seit … s“ mit Stacks, danach „Hauptschleife wieder frei nach … s“
