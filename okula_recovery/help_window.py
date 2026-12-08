@@ -1091,7 +1091,8 @@ Qt Installer Framework bzw. des App-Pakets, sonst aus dem Dateinamen (ohne „Se
 2.  Zeile markieren und in die Zelle <i>Programm</i>, <i>Info</i>, <i>Version</i>, <i>Hersteller</i>,
     <i>Parameter</i> oder <i>Rückgabewerte</i> klicken, Wert eintragen, Enter – gespeichert wird sofort.
     <i>Parameter</i> sind die Angaben für die stille Installation (z. B. <tt>/S</tt>), <i>Rückgabewerte</i> die Werte
-    für „erfolgreich“ (Standard „0, 3010“; 3010 = Neustart nötig). Eine mehrzeilige <i>Info</i> lässt sich in der
+    für „erfolgreich“ (Standard „0, 3010“; 3010 = Neustart nötig). Grosse Werte wie 3221225477 (0xC0000005) werden
+    so gespeichert, wie Windows sie meldet (-1073741819). Eine mehrzeilige <i>Info</i> lässt sich in der
     Zeile nicht bearbeiten: Doppelklick auf die Zelle öffnet <i>Bearbeiten …</i> auf dem Reiter <i>Info</i>.
 3.  <i>Bearbeiten …</i> hat zwei Reiter: <i>Angaben</i> mit Programm, Version, Hersteller, <i>Art</i> (still
     installieren, nur kopieren, nur von Hand), bei Ordnern dem <i>Installer</i>, Parameter und Rückgabewerten;
@@ -1176,8 +1177,8 @@ Geräts z. B. „Software: VLC media player 3.0.24, … (wird beim ersten Start 
 Gerät geklappt hat, zeigt nur das Protokoll am Gerät.
 
 <b>Gut zu wissen:</b>
-•  Ein Installer, der trotz Parametern auf eine Eingabe wartet, wird nach 60 Minuten beendet (Office: 90 Minuten;
-    Eintrag im Protokoll) – Parameter prüfen.
+•  Ein Installer, der trotz Parametern auf eine Eingabe wartet, wird nach 60 Minuten samt seinen Unterprozessen
+    beendet (Office: 90 Minuten; Eintrag im Protokoll) – Parameter prüfen.
 •  Erneut zurückspielen bzw. senden vor dem ersten Start ersetzt die noch nicht installierte Auswahl.
 •  Direktinstallation: Dateien über 4 GB gehen nicht (Setup-Partition FAT32). Scheitert in der Setup-Umgebung
     das Kopieren der Installer oder der Startskripte (bzw. von Antwortdatei und SetupComplete), bricht die

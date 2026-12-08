@@ -637,15 +637,21 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def to_int32(code: int) -> int:
+    """Rückgabewert wie ihn PowerShell liefert (Process.ExitCode ist Int32): 3221225477 → -1073741819 (Ä-048)."""
+    return code - 2**32 if code >= 2**31 else code
+
+
 def parse_exit_codes(text: str) -> list[int]:
-    """„0, 3010“ → [0, 3010]; Fehler bei anderem als Zahlen."""
+    """„0, 3010“ → [0, 3010]; Fehler bei anderem als Zahlen. Werte ab 2³¹ (z. B. 0xC0000005 als 3221225477)
+    werden als Int32 gespeichert, sonst passt der Vergleich im Skript nie (R-win 5)."""
     codes = []
     for part in re.split(r"[\s,;]+", text.strip()):
         if not part:
             continue
         if not re.fullmatch(r"-?\d{1,10}", part) or not -2**31 <= int(part) < 2**32:
             raise SoftwareError(f"Rückgabewert „{part}“ ist keine Zahl")
-        codes.append(int(part))
+        codes.append(to_int32(int(part)))
     if not codes:
         raise SoftwareError("Mindestens einen Rückgabewert für „erfolgreich“ angeben (meist 0)")
     return list(dict.fromkeys(codes))
@@ -870,7 +876,9 @@ class Entry:
     @property
     def exit_codes(self) -> list[int]:
         codes = self.meta.get("exit_codes")
-        return [int(c) for c in codes] if isinstance(codes, list) and codes else list(DEFAULT_EXIT_CODES)
+        if not isinstance(codes, list) or not codes:
+            return list(DEFAULT_EXIT_CODES)
+        return list(dict.fromkeys(to_int32(int(c)) for c in codes))   # ältere Einträge: noch vorzeichenlos
 
     @property
     def key(self) -> str:
@@ -1634,7 +1642,10 @@ function Install-OkulaProgram($P) {
             $proc = Start-Process @start
             $null = $proc.Handle
             if (-not $proc.WaitForExit($limit * 60000)) {
-                try { $proc.Kill() } catch { }
+                # Ä-048 (R-win 6): ganzen Prozessbaum beenden – Kindprozesse eines Bootstrappers liefen sonst weiter
+                $kill = Join-Path $env:SystemRoot 'System32\taskkill.exe'
+                try { & $kill /T /F /PID $proc.Id 2>&1 | Out-Null } catch { }
+                try { if (-not $proc.HasExited) { $proc.Kill() } } catch { }
                 throw ('nach {0} min abgebrochen – wartet vermutlich auf eine Eingabe (Parameter prüfen)' -f $limit)
             }
             $proc.WaitForExit()
