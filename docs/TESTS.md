@@ -1134,19 +1134,19 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stic
 Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick).
 - [x] Nach dem Start gibt es `~/.local/state/okula-recovery/absturz.log` (Home des Benutzers, der das Tool startet;
       gehört diesem Benutzer, auch unter sudo) mit „Tool gestartet (PID …)“ und der Version – ✔ 08.12. (Okuli)
-- [ ] Hänger erzeugt einen Eintrag: z. B. `kill -STOP <PID>` für 15 s, dann `kill -CONT <PID>` → zuerst
-      „Hauptschleife hängt seit … s“ mit Stacks, danach „Hauptschleife wieder frei nach … s“
+- [x] Hänger erzeugt einen Eintrag: z. B. `kill -STOP <PID>` für 15 s, dann `kill -CONT <PID>` → zuerst
+      „Hauptschleife hängt seit … s“ mit Stacks, danach „Hauptschleife wieder frei nach … s“ – ✔ 08.12. (Okuli: 15 s angehalten, Eintrag mit Stacks, „wieder frei nach 17 s“)
 - [x] Mit zwei VNC-Sitzungen: eine VM in der Geräteliste wählen (und ein Gerätefenster einer VM offen lassen), dann
       *Tools → Netzwerkstart (PXE) …* → *Vorbereiten*. Während der ganzen Vorbereitung (einige Minuten) bleibt das Fenster
       in beiden Sitzungen bedienbar (Menüs, Geräteliste, Gerätefenster); Balken und Log im PXE-Fenster laufen weiter;
       am Ende „Netzwerkstart vorbereitet“ und Status oben aktuell – ✔ 08.12. (Dominik)
 - [x] Danach `absturz.log` ansehen: kein Eintrag „Hauptschleife hängt“. Steht doch einer drin → Datei an Okuli
       (der Stack des Hauptthreads zeigt die Stelle) – ✔ 08.12. (Okuli: kein Hänger-Eintrag)
-- [ ] *Einschalten* / *Ausschalten* im PXE-Fenster: Status oben und Schalter im Gerätefenster (Reiter *Netzwerk*)
+- [x] *Einschalten* / *Ausschalten* im PXE-Fenster: Status oben und Schalter im Gerätefenster (Reiter *Netzwerk*)
       folgen innert weniger Sekunden; Netzwerkstart ausserhalb des Tools ändern (`sudo systemctl stop okula-pxe`) →
-      Anzeige folgt innert ~5 s
-- [ ] Haken bei einem Gerät im PXE-Fenster setzen bzw. entfernen → Statuszeile „Netzwerkstart: … MAC-Adressen
-      freigeschaltet“ wie bisher
+      Anzeige folgt innert ~5 s – ✔ 08.12. (Dominik)
+- [x] Haken bei einem Gerät im PXE-Fenster setzen bzw. entfernen → Statuszeile „Netzwerkstart: … MAC-Adressen
+      freigeschaltet“ wie bisher – ✔ 08.12. (Dominik: „B-032 ok“)
 ### Ä-048 Teil 1 Robustheit Agent und Windows-Skripte, B-023, B-024
 Voraussetzung: neuer Agent-Stick bzw. Netzwerkstart neu vorbereiten (Agent geändert).
 - [ ] Direktinstallation (VM, UEFI, grosse `install.wim` → wird aufgeteilt): während „install.wim wird aufgeteilt“ das
