@@ -1,6 +1,6 @@
 # Ä-054 Paket 3 – Hilfetexte in eine eigene Datei
 
-Status: umgesetzt (Commit 13b7979) · erstellt 08.12.2026 von der Projektleitung · Freigabe: Dominik 08.12. („alles wie empfohlen“)
+Status: abgenommen 09.12.2026 (Okuli: Diff, 1140 Tests, pyflakes3 ohne Meldung) – Verhalten unverändert
 
 ## Rolle und Einstieg
 
