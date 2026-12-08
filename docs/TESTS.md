@@ -1253,3 +1253,13 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stic
       Sperrbildschirm
 - [ ] Windows Home (falls zur Hand): Sperrbildschirm evtl. weiter sichtbar – Protokoll mit der bestehenden
       „Hinweis:“-Zeile (B-022/B-023), kein Fehler
+
+### Ä-054 Paket 1 toter Code
+Nach `git pull && sudo ./install.sh` das Tool neu starten (neuer Agent-Stick nicht nötig). Verhalten soll gleich sein;
+kurzer Rundgang genügt.
+- [ ] Tool startet, Geräte, Images und OS-Ordner erscheinen; Ordnerfarben (Archiv, OS, Geräte) wie vorher
+- [ ] *Windows anpassen* und *Software installieren* zusammen an ein Gerät senden: beide laufen, Protokoll
+      `C:\Windows\Temp\okula-windows-anpassen.log` ohne Fehler, Gruppenrichtlinie danach aufgeräumt (keine
+      `okula-*.cmd` mehr im Startup-Ordner)
+- [ ] Demo-Gerät einschalten: Bereich „Demo (lokal …)“ mit Software-Bibliothek wie bisher; *Demo-Daten zurücksetzen*
+- [ ] *Extras → Software-Bibliothek*: Installer hinzufügen, Typ wird erkannt wie bisher

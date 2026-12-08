@@ -1,6 +1,6 @@
 # Ä-054 Paket 1 – Toter Code entfernen
 
-Status: freigegeben · erstellt 08.12.2026 von der Projektleitung · Freigabe: Dominik 08.12. („alles wie empfohlen“)
+Status: umgesetzt (Commits 891fcea, a2af2c2, a81946f) · erstellt 08.12.2026 von der Projektleitung · Freigabe: Dominik 08.12. („alles wie empfohlen“)
 
 ## Rolle und Einstieg
 

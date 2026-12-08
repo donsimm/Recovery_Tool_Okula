@@ -59,7 +59,7 @@ steht im jeweiligen Protokoll-Eintrag.
 | Ä-006 | 🔴 | offen | Claude | **Assistent „Neues Gerät einrichten“:** Sobald ein unbekanntes Gerät auftaucht, fragt ein Hinweis: „Neues Gerät gefunden: HP EliteBook 840 – jetzt einrichten?“. Danach Schritt für Schritt: Name → Ordner/Kunde → Vorlage oder Master-Image → „Sind noch Daten drauf?“ (Ja = Backup) → Zusammenfassung → Start. Heute muss man selbst wissen: Gerät suchen, Doppelklick, Reiter, 5 Abschnitte, Schalter | 31.10. (Laien-Test) |
 | Ä-010 | 🟡 | offen | Claude | **Vorabprüfung mit Ampel statt Fehler mitten im Lauf:** Image passt auf die Disk, UEFI/BIOS-Modus passt zum Master, BitLocker auf der Zieldisk (dann ist kein Datei-Backup möglich), Agent-Stick aktuell, Windows-Edition des Masters passt zum Key (Pro/Home). Befund 10.11.: BIOS/MBR-Image (CompactPlayer) liess sich ohne Warnung auf eine UEFI-VM spielen und startet dort nicht. Anzeige: „✔ Bereit“ bzw. „⚠ Achtung: …“. Befund 25.11. (HP ZBook Fury G1i): Agent-Stick „Selected boot image did not authenticate“ bei Secure Boot → Hinweis aufnehmen: BIOS F10 → Security → Secure Boot Configuration → „Enable MS UEFI CA key“ = Yes (hat geholfen); auch in Hilfe (F1) | 31.10. (Laien-Test) |
 | Ä-012 | 🟡 | offen | Claude | **Einfache Sprache im Reiter Automatisierung:** „Zieldisk“ → „Festplatte, die gelöscht wird“; Sysprep, Master und Content-Projekte mit einem „?“ pro Abschnitt erklären. Gerätenamen wie „DESKTOP-8F3K2LQ“ markieren und zum Umbenennen auffordern; optional Namensschema pro Vorlage (z. B. `KUNDE-001` fortlaufend) | 31.10. (Laien-Test) |
-| Ä-054 | 🟡 | offen | Dominik | **Prüfung auf sauberen Code** (Dominik 08.12.), nach der Stabilisierung: toter Code (ungenutzte Funktionen, Importe, Konstanten, Zweige), zu lange Funktionen und Module, unnötige oder zu lange Kommentare/Docstrings, Doppelungen, unklare Namen, zu breite `except`, Magische Zahlen, Testlücken. Ergebnis als Bericht `docs/REVIEW-<Datum>.md` mit Fundstellen und Vorschlägen; Aufräumen danach in kleinen Abschnitten (je 2–3 Commits), Verhalten unverändert, Tests grün. Ä-049 (`ui.py` aufteilen) ist ein Teil davon | 08.12.2026 |
+| Ä-054 | 🟡 | offen | Dominik | **Prüfung auf sauberen Code** (Dominik 08.12.), nach der Stabilisierung: toter Code (ungenutzte Funktionen, Importe, Konstanten, Zweige), zu lange Funktionen und Module, unnötige oder zu lange Kommentare/Docstrings, Doppelungen, unklare Namen, zu breite `except`, Magische Zahlen, Testlücken. Ergebnis als Bericht `docs/REVIEW-<Datum>.md` mit Fundstellen und Vorschlägen; Aufräumen danach in kleinen Abschnitten (je 2–3 Commits), Verhalten unverändert, Tests grün. Ä-049 (`ui.py` aufteilen) ist ein Teil davon. Paket 1 (toter Code) erledigt 08.12. (Protokoll) | 08.12.2026 |
 
 ## 💡 Ideen
 
@@ -308,6 +308,30 @@ Gerätename = Name im Tool.
 Neueste zuoberst.
 
 ### 08.12.2026
+- **Ä-054 Paket 1 – toter Code** (Von: Dominik/Okuli, 08.12.; Prompt [Ä-054 Paket 1](prompts/AE-054-1-toter-code.md),
+  Befunde [REVIEW-2026-12-08.md](REVIEW-2026-12-08.md)). Ä-054 bleibt offen (weitere Pakete). Verhalten unverändert;
+  `okula_recovery/` 300 Zeilen entfernt, 55 neu (Tests: 170 entfernt, 89 neu), Tests 1144 → 1140. *Werkzeuge:* `pyflakes3 okula_recovery tests`
+  ohne Meldung (vorher 16: ungenutzte Importe, f-String ohne Platzhalter in `pxelog`, Typ-Hinweis `"jobs.Job"` in
+  `usbjobs` → `TYPE_CHECKING`, `reportlab`-Probe → `importlib.util.find_spec`); `vulture --min-confidence 60` ohne
+  echten toten Code mehr – übrig sind Framework-Hooks (`do_GET`/`do_POST`/`do_HEAD`, `log_message`, `server_version`,
+  `daemon_threads`, `do_activate`, SSL-Attribute in `wire.py`), Spaltenindizes in `range()`-Zuweisungen (`C_SHOW`,
+  `B_BYTES`) und in Tests bewusst abgeschaltete geerbte Tests (`test_x = None`). *Entfernt:* ungenutzte Konstanten,
+  Felder und Funktionen (u. a. `SYNC_ABSENT`, `REBOOT_CODES`, `RECOVERY_KEY_RE`, `biosread.MODULES/VENDOR`,
+  `app_patterns`, `Option.capabilities`, `PE.overlay_end`, `Cfb.names`, `usbguard.guarded`, `Job.ended`,
+  `Folder.depth`, `UsbDisk.transport`, `office_versions`, `Throttle.flushes`), ungenutzte Parameter
+  (`encode_password(kind)`, `_grub_copies(part)`, `netboot(progress)`, `_demo_menu(img_type)`), leerer Zweig in
+  `win11.check`, unerreichbares `except` in `pxestatus`, Wrapper `section()` in `automation_tab`, lokale Importe in
+  `uikit` nach oben, `getattr/hasattr` auf `store`/`demo_item`/`image_store` in `ui.py`, veraltete `noqa`.
+  *Nur von Tests benutzt:* `network.py` auf `local_interfaces`/`parse_ip_addr` gekürzt (Scan weg), `folder_color` in
+  `archive`/`oslib`, `vm_device`, `normalize_macs`, `usbjobs.running`, `_pe_sections`, `deploy.TWEAK_PS1`;
+  `software.detect_bytes` als Testhilfe nach `tests/test_installerinfo.py`; Tests auf die produktiven Funktionen
+  umgestellt. *Bewusst behalten:* `HangWatch.stop/.reported` und `PxeStatus.queries` (Testhilfen, im Code vermerkt),
+  `imaging.parse_disks(types=, skip=)`, `software._has`, `filebackup.Report/ImagingError` (Aliase, Paket 8).
+  *Altlast (Entscheid Dominik 08.12.):* Wiederherstellen von SyncForegroundPolicy (Agents mit B-019) im Startskript
+  und im Notfall-`.cmd` entfernt (B 1.15); der Startmenü-Zweig „ohne Marke“ in `START_CLEAN` bleibt, weil er auch bei
+  `offline_error` läuft, ebenso das Entfernen des alten REG_SZ-Werts `ConfigureStartPins` (betrifft Windows-
+  Installationen, nicht Sticks). Migration alter Demo-Installer (vor Ä-041) in `demostore` entfernt (C 1.9).
+  *Agent-Stick:* `network.py` und `deploy.py` liegen auf dem Stick, Verhalten gleich – neuer Stick nicht zwingend.
 - **Ä-047 – „Sperrbildschirm aus“ in der Vorlage Clean** (Von: Dominik/Okuli, 25.11.; Prompt
   [Ä-047](prompts/AE-047-clean-sperrbildschirm.md)). *Neu:* `TEMPLATES["Clean"]` enthält `lockscreen_off`
   (Windows Spotlight zeigt auf dem Sperrbildschirm Werbung und Tipps). *Gespeicherte Auswahlen:* `wintweaks.choice`
