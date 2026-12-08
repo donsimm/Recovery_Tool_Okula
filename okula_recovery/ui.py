@@ -3372,7 +3372,7 @@ class MainWindow(Gtk.ApplicationWindow):
             return
         s = automation.settings(dev)
         s.enabled = not s.enabled
-        missing = automation.problems(s, self.root_for(dev))
+        missing = self.automation.problems(dev, s)       # Ä-048: NAS-Teil aus dem Hintergrund (zwischengespeichert)
         if s.enabled and missing:
             win = self.open_device(dev)
             win.show_automation()
@@ -3545,20 +3545,25 @@ class MainWindow(Gtk.ApplicationWindow):
             confirm_error(parent, f"Auf „{dev.name}“ wurde kein Windows erkannt (oder es ist mit BitLocker "
                                   "verschlüsselt) – Inventar neu einlesen.")
             return
-        try:
-            distribute.ensure(root)        # Ä-048 (R-ui 3): NAS schreibgeschützt/weg → Meldung statt Ausnahme
-        except OSError as e:
-            confirm_error(parent, f"Ordner „Verteilen“ auf dem NAS nicht nutzbar: {e.strerror or e}")
-            return
         if preset == "testfiles":
-            items = distribute.items_for(False, True, [])
-        else:
-            dlg = SendFoldersDialog(parent, root, dev.name)
-            ok = dlg.run() == Gtk.ResponseType.OK
-            items = dlg.items()
-            dlg.destroy()
-            if not ok or not items:
-                return
+            # Ä-048: Ordner „Verteilen“ im Hintergrund anlegen (R-ui 3: NAS schreibgeschützt/weg → Meldung)
+            def ensured(result) -> None:
+                if isinstance(result, Exception):
+                    confirm_error(parent, "Ordner „Verteilen“ auf dem NAS nicht nutzbar: "
+                                          f"{getattr(result, 'strerror', None) or result}")
+                    return
+                self._send_folders(dev, agent, disk, root, distribute.items_for(False, True, []), parent)
+            run_async(lambda: distribute.ensure(root), ensured)
+            return
+        dlg = SendFoldersDialog(parent, root, dev.name)    # liest und legt im Hintergrund an (Ä-048)
+        ok = dlg.run() == Gtk.ResponseType.OK
+        items = dlg.items()
+        dlg.destroy()
+        if ok and items:
+            self._send_folders(dev, agent, disk, root, items, parent)
+
+    def _send_folders(self, dev: devices.Device, agent, disk: str, root: str, items: list[str],
+                      parent: Gtk.Window) -> None:
         what = f"Ordner senden ({distribute.describe(items)})"
 
         def after(job, path, error) -> None:

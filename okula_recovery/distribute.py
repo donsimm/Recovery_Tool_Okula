@@ -69,6 +69,20 @@ def software_entries(nas_root: str | Path) -> list[str]:
     return sorted(dirs, key=str.lower) + sorted(files, key=str.lower)
 
 
+@dataclass
+class Listing:
+    """Ä-048: Auswahl für den Dialog „Ordner senden“ – im Hintergrund gelesen (listing)."""
+    software: list[str] = field(default_factory=list)     # Einträge unter Software (software_entries)
+    projects: list[str] = field(default_factory=list)     # Projekte unter Content
+
+
+def listing(nas_root: str | Path) -> Listing:
+    """Ä-048: Ordnerstruktur anlegen (ensure) und die Auswahl lesen – greift aufs NAS zu, nur im Hintergrund
+    aufrufen. OSError (NAS schreibgeschützt/weg) geht an den Aufrufer."""
+    ensure(nas_root)
+    return Listing(software_entries(nas_root), projects(nas_root))
+
+
 def items_for(software: bool, testfiles: bool, chosen: list[str], software_items: list[str] | None = None) -> list[str]:
     """Auswahl → Einträge relativ zu Verteilen (= Pfad auf dem Desktop).
 

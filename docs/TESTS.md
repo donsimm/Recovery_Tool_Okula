@@ -90,6 +90,7 @@ ohne Fehler). Noch nicht geprüft daraus: Zurückspielen mit *Danach anpassen*, 
 | B-027 Image nur vollständig fertig, Esc im Countdown | Demo-Gerät, VM mit Agent | „B-027“ |
 | B-028 Fehler statt Erfolg (Anpassen, fehlender Installer) | VM | „B-028“ |
 | Ä-048 Teil 1, B-023, B-024 Agent robuster, Hinweise im Protokoll Windows (neuer Agent-Stick) | VM, Gerät mit Agent | „Ä-048 Teil 1“ |
+| Ä-048 Teil 3 Software-Bibliothek während Übertragung gesperrt, NAS im Hintergrund | Demo-Gerät, NAS-Kabel | „Ä-048 Teil 3“ |
 | Ä-045 Neustart-Knöpfe | VM und echtes Gerät mit Agent-Stick | „Ä-045“ |
 | Automatisierung ganzer Ablauf | echtes Gerät | 5 |
 | B-013 Setup-Partition bei OEM-Schlüssel | Gerät mit Schlüssel im BIOS | 18 |
@@ -1216,3 +1217,23 @@ A ist erfasst, Automatisierung von A an (Testimage, Zieldisk von A).
 - [ ] A mit anderem USB-Netzwerkadapter (gleiche Disk): bleibt A, die neue Karte steht danach im Reiter *Netzwerk*
 - [ ] Tool neu starten, dann B und A nacheinander anschliessen: jedes Gerät bleibt bei sich, kein „Zusammenführen“
       vorgeschlagen
+### Ä-048 Teil 3 Software-Bibliothek während Übertragung, NAS-Zugriffe im Hintergrund
+Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick). Am einfachsten mit dem Demo-Gerät.
+- [ ] *Software installieren …* an einem Gerät (oder Zurückspielen mit Software) starten; während der Übertragung in
+      *Extras → Software-Bibliothek …* das gewählte Programm *Löschen*, *Neu erkennen* und Programmname/Parameter
+      ändern: jedes Mal Meldung „„…“ wird gerade von „…“ auf „<Gerät>“ verwendet – erst nach Ende löschen oder
+      ändern.“, nichts geändert; *Info* ändern geht
+- [ ] Gleiches im Reiter *Dateien* (Ordner *Software-Bibliothek/<Eintrag>* löschen/umbenennen): Meldung mit Gerät
+- [ ] Anderes, nicht gewähltes Programm lässt sich währenddessen löschen; nach Ende des Auftrags auch das gewählte
+- [ ] Automatisierung mit Software: Programm ist ab Start des Auftrags gesperrt (auch während des Zurückspielens)
+- [ ] Automatisierung einschalten, Gerät verbinden: kurz „Automatisierung: Image auf dem NAS wird geprüft …“, danach
+      Countdown wie bisher
+- [ ] Automatisierung mit fehlendem bzw. nicht mehr markiertem Master-Image: startet nicht, Liste „Einstellungen
+      unvollständig“, Reiter *Automatisierung* „Noch nötig: Image …“
+- [ ] NAS-Kabel ziehen, Gerät mit Automatisierung verbinden: Fenster bleibt bedienbar, Status „Image auf dem NAS wird
+      geprüft …“ (bzw. danach „NAS nicht verbunden“); Kabel wieder einstecken → Automatisierung startet beim nächsten
+      Verbinden
+- [ ] *Ordner senden …*: Dialog öffnet sofort, kurz „wird gelesen …“, dann Einträge unter Software und Content wie
+      bisher; *Senden* erst danach möglich
+- [ ] *Ordner senden …* bei schreibgeschütztem NAS: Meldung „Ordner „Verteilen“ auf dem NAS nicht nutzbar …“, Dialog
+      schliesst; *Ordner senden → Test Files* ebenso

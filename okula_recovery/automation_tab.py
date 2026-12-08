@@ -75,12 +75,15 @@ class SoftwareEntryChooser(Gtk.Box):
         self.pack_start(self.list, False, False, 0)
         self.checks: dict[str, Gtk.CheckButton] = {}
 
-    def load(self, nas_root, software: bool = False, items: list[str] | None = None) -> None:
+    def load(self, nas_root, software: bool = False, items: list[str] | None = None,
+             names: list[str] | None = None) -> None:
+        """names: schon gelesene Einträge (Ä-048, Ordner senden liest im Hintergrund); None = selbst lesen."""
         self._updating = True
         try:
             for child in self.list.get_children():
                 self.list.remove(child)
-            names = distribute.software_entries(nas_root) if nas_root else []
+            if names is None:
+                names = distribute.software_entries(nas_root) if nas_root else []
             self.names = names
             saved = [i for i in items or [] if i not in names]
             self.checks = {}
@@ -374,7 +377,7 @@ class AutomationTab(Gtk.Box):
             f"Gerätename „{self.dev.name}“ → {computer_name_text(self.dev.name)} · Linux: "
             f"{linuxsetup.hostname(self.dev.name)}\nWindows-Schlüssel: {key_text}\n"
             "Nur bei Master-Images (mit Sysprep). Name ändern: Gerät oben umbenennen.")
-        missing = automation.problems(s, self.main.root_for(self.dev))
+        missing = self.main.automation.problems(self.dev, s)     # Ä-048: NAS-Teil aus dem Hintergrund
         self.problems.set_text(("Noch nötig: " + " · ".join(missing)) if missing else "")
         root = self.main.root_for(self.dev)
         chosen = next((i for i in self.main.restorable_images(self.dev)
@@ -430,7 +433,7 @@ class AutomationTab(Gtk.Box):
         s = self._collect()
         if s.enabled and not automation.settings(self.dev).enabled:
             # von Hand eingeschaltet (Ä-007): erst vollständig, dann Rückfrage – sonst bleibt alles aus
-            missing = automation.problems(s, self.main.root_for(self.dev))
+            missing = self.main.automation.problems(self.dev, s)     # Ä-048: NAS-Teil aus dem Hintergrund
             if missing:
                 confirm_error(self.get_toplevel(), "Automatisierung noch nicht eingerichtet:\n· " + "\n· ".join(missing))
             if missing or not self.main.confirm_automation(self.dev, s, self.get_toplevel()):
@@ -478,8 +481,15 @@ class AutomationTab(Gtk.Box):
             self.reload()
 
 
+READING = "wird gelesen …"
+NO_PROJECTS = "Keine Projekte – Ordner unter NAS: /Verteilen/Content anlegen (Reiter Dateien)"
+
+
 class SendFoldersDialog(Gtk.Dialog):
-    """Ordner senden: Software-Einträge, Test Files und Content-Projekte auf den öffentlichen Desktop des Geräts."""
+    """Ordner senden: Software-Einträge, Test Files und Content-Projekte auf den öffentlichen Desktop des Geräts.
+
+    Ä-048: Die Auswahl liest der Dialog im Hintergrund (distribute.listing, legt fehlende Ordner an); bis dahin steht
+    „wird gelesen …“, Senden ist gesperrt. Ist das NAS nicht nutzbar: Meldung, Dialog schliesst (Abbrechen)."""
 
     def __init__(self, parent: Gtk.Window, nas_root: str, device_name: str, preset: str = ""):
         super().__init__(title="Ordner senden", transient_for=parent, modal=True)
@@ -488,6 +498,9 @@ class SendFoldersDialog(Gtk.Dialog):
         self.btn = self.add_button("Senden", Gtk.ResponseType.OK)
         self.btn.get_style_context().add_class("suggested-action")
         self.btn.set_sensitive(False)
+        self.loaded = False
+        self.closed = False
+        self.connect("destroy", lambda _w: setattr(self, "closed", True))
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=14)
         head = Gtk.Label(xalign=0, wrap=True)
         head.set_markup(f"Auf den Desktop von <b>{GLib.markup_escape_text(device_name)}</b> (für alle Benutzer). "
@@ -497,32 +510,51 @@ class SendFoldersDialog(Gtk.Dialog):
         # Ä-051: Software wie Content – Ordner und Dateien einzeln, „Alle“ hakt alles an
         box.pack_start(Gtk.Label(label=f"{distribute.SOFTWARE} – Einträge wählen:", xalign=0), False, False, 0)
         self.software = SoftwareEntryChooser(on_change=self._update)
-        self.software.load(nas_root)
-        sw_scroll = scrolled(self.software)
-        sw_scroll.set_min_content_height(min(220, 28 * (1 + max(1, len(self.software.checks)))))
-        box.pack_start(sw_scroll, True, True, 0)
+        self.software.all.set_sensitive(False)
+        self.software.list.add(_hint(READING))
+        self.sw_scroll = scrolled(self.software)
+        self.sw_scroll.set_min_content_height(56)
+        box.pack_start(self.sw_scroll, True, True, 0)
         self.testfiles = Gtk.CheckButton(label=distribute.TESTFILES, active=preset == "testfiles")
         self.testfiles.connect("toggled", lambda _c: self._update())
         box.pack_start(self.testfiles, False, False, 0)
         box.pack_start(Gtk.Label(label="Content – Projekte wählen:", xalign=0), False, False, 0)
-        self.checks = {}
-        names = distribute.projects(nas_root)
-        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_start=16)
-        for name in names:
-            c = Gtk.CheckButton(label=name)
-            c.connect("toggled", lambda _c: self._update())
-            self.checks[name] = c
-            inner.pack_start(c, False, False, 0)
-        if not names:
-            inner.pack_start(_hint("Keine Projekte – Ordner unter NAS: /Verteilen/Content anlegen "
-                                   "(Reiter Dateien)"), False, False, 0)
-        sw = scrolled(inner)
-        sw.set_min_content_height(min(260, 28 * max(1, len(names))))
-        box.pack_start(sw, True, True, 0)
+        self.checks: dict[str, Gtk.CheckButton] = {}
+        self.inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_start=16)
+        self.inner.pack_start(_hint(READING), False, False, 0)
+        self.projects_scroll = scrolled(self.inner)
+        self.projects_scroll.set_min_content_height(28)
+        box.pack_start(self.projects_scroll, True, True, 0)
         box.pack_start(_hint("Das Gerät muss mit dem Agent laufen; Windows vollständig heruntergefahren "
                              "(kein Schnellstart/Ruhezustand)."), False, False, 0)
         self.get_content_area().add(box)
         self.show_all()
+        self._update()
+        run_async(lambda: distribute.listing(nas_root), self._listed)
+
+    def _listed(self, result) -> None:
+        if self.closed:
+            return
+        if isinstance(result, Exception):
+            detail = getattr(result, "strerror", None) or result
+            confirm_error(self, f"Ordner „{distribute.DIST_DIR}“ auf dem NAS nicht nutzbar: {detail}")
+            self.response(Gtk.ResponseType.CANCEL)
+            return
+        self.software.all.set_sensitive(True)
+        self.software.load(None, names=result.software)
+        self.sw_scroll.set_min_content_height(min(220, 28 * (1 + max(1, len(self.software.checks)))))
+        for child in self.inner.get_children():
+            self.inner.remove(child)
+        for name in result.projects:
+            c = Gtk.CheckButton(label=name)
+            c.connect("toggled", lambda _c: self._update())
+            self.checks[name] = c
+            self.inner.pack_start(c, False, False, 0)
+        if not result.projects:
+            self.inner.pack_start(_hint(NO_PROJECTS), False, False, 0)
+        self.inner.show_all()
+        self.projects_scroll.set_min_content_height(min(260, 28 * max(1, len(result.projects))))
+        self.loaded = True
         self._update()
 
     def items(self) -> list[str]:
@@ -531,8 +563,8 @@ class SendFoldersDialog(Gtk.Dialog):
                                     [n for n, c in self.checks.items() if c.get_active()], entries)
 
     def _update(self) -> None:
-        if hasattr(self, "checks"):
-            self.btn.set_sensitive(bool(self.items()))
+        if hasattr(self, "inner"):
+            self.btn.set_sensitive(getattr(self, "loaded", False) and bool(self.items()))
 
 
 class WindowsTweakDialog(Gtk.Dialog):

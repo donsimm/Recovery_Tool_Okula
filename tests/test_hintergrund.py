@@ -134,10 +134,12 @@ class UiUsesCacheTest(unittest.TestCase):
         self.assertIn("self._folder_run.guard(", ui_function("open_folder"))
 
     def test_send_folders_catches_oserror(self):
+        """Ä-048 Teil 3: ensure im Hintergrund, Fehler (OSError) als Meldung."""
         body = ui_function("on_send_folders")
-        start = body.index("distribute.ensure(root)")
-        self.assertIn("except OSError", body[start:start + 200])
+        start = body.index("def ensured")
+        self.assertIn("isinstance(result, Exception)", body[start:start + 200])
         self.assertIn("confirm_error(parent", body[start:start + 300])
+        self.assertIn("run_async(lambda: distribute.ensure(root), ensured)", body)
 
 
 if __name__ == "__main__":

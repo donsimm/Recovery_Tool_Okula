@@ -16,7 +16,7 @@ Kategorie ein (mit ID), leert den Eingang und hält die Kurzübersicht aktuell.
 | Kategorie | Offen | In Arbeit | Zurückgestellt |
 |---|---|---|---|
 | 🐞 Bugs | 2 | 0 | 0 |
-| 🔧 Änderungen | 10 | 0 | 0 |
+| 🔧 Änderungen | 9 | 0 | 0 |
 | 💡 Ideen | 21 | 0 | 1 |
 | 🧪 Tests am realen System | siehe [TESTS.md](TESTS.md) | | |
 
@@ -52,7 +52,6 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung | Gemeldet |
 |---|---|---|---|---|---|
-| Ä-048 | 🟡 | offen | Okuli (Review) | **Robustheit (Rest aus dem Review).** Teil 1 (Agent, Windows-Skripte) und Teil 2 (Oberfläche, Geräte-Erkennung) erledigt 08.12. Offen: Software-Bibliothek – Programme, die ein Auftrag gerade überträgt, lassen sich löschen (Rest aus B-026); `automation.problems()` in `consider` und das Auflisten im Dialog „Ordner senden“ greifen noch im Hauptthread aufs NAS. [REVIEW-2026-11-25.md](REVIEW-2026-11-25.md) | 25.11. |
 | Ä-049 | ⚪ | offen | Okuli (Review) | **`ui.py` (4457 Zeilen) aufteilen** – erster Schritt als Mixins (`ui_const`, `ui_storage`, `ui_devices`, `ui_vm`, `ui_actions`), `win.xxx` bleibt stabil; Vorschlag [REVIEW-2026-11-25.md](REVIEW-2026-11-25.md) R-ui. Teil von Ä-005 (dort Version 0.1.0 überholt: steht auf 0.2.0, Tag v0.2.0 gesetzt 25.11.) | 25.11. |
 | Ä-047 | 🟡 | offen | Dominik/Okuli | **„Sperrbildschirm aus“ in die Vorlage Clean aufnehmen.** Clean = Windows ohne Werbung; der Sperrbildschirm zeigt Windows Spotlight (Werbung, Tipps). Heute fehlt `lockscreen_off` in `TEMPLATES["Clean"]` (`wintweaks.py`), beim VM-Test 25.11. darum nicht gewählt. Tests anpassen (Vorlagen-Inhalt, „Clean (geändert)“-Erkennung) | 25.11. |
 | Ä-003 | 🟡 | offen | Claude | **Images und Backups auf dem NAS verschlüsseln:** Sie enthalten Personendaten (revDSG Art. 8, Datensicherheit). Minimum: SMB3-Verschlüsselung (`mount.cifs … seal`). Besser: Verschlüsselung im Datenstrom (z. B. `age` nach `zstd`), Schlüssel root-lesbar und zusätzlich auf Papier | 31.10. (Analyse) |
@@ -321,6 +320,32 @@ Neueste zuoberst.
   Vermutung über MAC-Hersteller). Hilfe *Geräte verwalten*, [TECHNIK.md](TECHNIK.md) „Geräte“. Tests
   `test_devices.SameFactoryIdTest`, `test_erkennung.SameFactoryIdSequenceTest` (Folge B, A, B),
   `UiSameFactoryIdTest`. Kein neuer Agent-Stick. Prüfung [TESTS.md](TESTS.md) „B-033“.
+- **Ä-048 Teil 3 – Software-Bibliothek während Übertragung, NAS-Zugriffe im Hintergrund** (Von: Okuli/Review 25.11.;
+  Prompt [AE-048c](prompts/AE-048c-robustheit-rest.md)). Damit ist **Ä-048 erledigt**.
+  *Software-Bibliothek (Rest aus B-026):* `Job.uses` und `JobManager.use` – ein Auftrag meldet weitere gelesene Pfade
+  an, `in_use`/`busy_paths` prüfen sie wie `Job.source`. Software installieren (Ä-044), Zurückspielen mit Software
+  (auch „VM-Disk vergrössern und zurückspielen“ über `_StepProgress.use`), OS installieren mit Software und
+  Automatisierung sperren die gewählten Programme ab Start (`software.entry_paths`, Office-Auswahl „<Eintrag>|…“
+  ohne Optionen) und nach dem Auflösen zusätzlich die tatsächlich übertragenen Einträge (neue Version statt
+  gespeicherter). `software.delete`/`update`/`redetect` mit `busy` → `software.BusyError`; nur die Info bleibt
+  änderbar. Fenster Software-Bibliothek: Löschen und Neu erkennen prüfen vor der Rückfrage und nochmals beim Ausführen,
+  Bearbeiten und Zellen beim Speichern (`software_ui.library_busy` → `jobs.busy_check`). Meldung „„…“ wird gerade von
+  „<Auftrag>“ auf „<Gerät>“ verwendet – erst nach Ende löschen oder ändern.“; die Meldung von B-026 (Reiter Dateien,
+  Images) nennt jetzt ebenfalls das Gerät. Laden (auch Ziehen) legt immer einen neuen Eintrag an bzw. erkennt Doppel –
+  ersetzt nie einen bestehenden, dort ist keine Sperre nötig.
+  *Automatisierung (R-ui):* `automation.nas_problems` (Image vorhanden, Master) getrennt von `problems`; `problems(…,
+  found)` liest mit übergebenem Ergebnis nichts vom NAS. `Engine.consider` liest nie vom NAS: neuer Lauf beginnt in der
+  Phase „checking“ („Automatisierung: Image auf dem NAS wird geprüft …“), der Lauf-Thread prüft und startet erst dann
+  den Countdown; fehlt das Image, wird der Lauf stumm verworfen wie bisher. Ergebnis je Gerät zwischengespeichert
+  (`Engine.nas_check`, 30 s, eine Prüfung zur Zeit, danach `on_change`); `Engine.text`, Reiter *Automatisierung*
+  („Noch nötig“, Einschalten) und Häkchen *Auto* lesen nur diesen Zwischenspeicher (`Engine.problems`).
+  *Ordner senden:* Dialog liest Einträge und Projekte im Hintergrund (`distribute.listing`, legt fehlende Ordner an),
+  bis dahin „wird gelesen …“ und *Senden* gesperrt; Fehler → Meldung, Dialog schliesst. *Test Files* direkt:
+  `distribute.ensure` per `run_async`. Hilfe (F1) *Software installieren*, *Automatisierung*, *Ordner senden*,
+  *Images verwalten* und *Probleme lösen* ergänzt. Tests `tests/test_software_sperre.py`,
+  `tests/test_automation_nas.py`. Kein neuer Agent-Stick. Prüfung [TESTS.md](TESTS.md) „Ä-048 Teil 3“.
+  Nicht geändert: Reiter *Automatisierung* liest beim Öffnen die Einträge unter Software und Content weiterhin direkt
+  (nicht Teil des Auftrags).
 - **Ä-048 Teil 2 – Robustheit Tool und Oberfläche** (Von: Okuli/Review 25.11.; Prompt
   [AE-048b](prompts/AE-048b-robustheit-tool.md)). Ä-048 bleibt offen (Teil 1 Agent/Windows, Software-Bibliothek).
   *NAS im Hintergrund (R-ui 2):* neues Modul `hintergrund.py` – `NasMount` hält den Zustand der letzten

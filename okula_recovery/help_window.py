@@ -758,7 +758,9 @@ Ausschalten, das Wieder-Einschalten nach 3 Tagen und der Stopp-Knopf ■ fragen 
 •  <i>Löschen</i>: Geräte, die die Vorlage verwendet haben, behalten ihre Einstellungen.
 
 <b>Ablauf am Gerät:</b>
-1.  Das Gerät startet mit dem Agent (Stick oder Netzwerkstart).
+1.  Das Gerät startet mit dem Agent (Stick oder Netzwerkstart). Zuerst wird im Hintergrund geprüft, ob das Image
+    auf dem NAS liegt und (bei Master) markiert ist – in der Liste steht kurz <i>Image auf dem NAS wird geprüft …</i>.
+    Antwortet das NAS nicht, wartet die Automatisierung; das Fenster bleibt bedienbar.
 2.  30 Sekunden Countdown – am Gerät bricht <b>Esc</b> ab, im Tool <i>Abbrechen</i>.
     Reisst die Verbindung zum Gerät im Countdown ab, startet nichts (gilt als abgebrochen).
 3.  Backup (wenn gewählt), Image zurückspielen, anpassen, Ordner senden.
@@ -795,7 +797,9 @@ für Geräte unterwegs – Programme zum stillen Installieren kommen aus der Sof
 1.  Gerät mit dem Agent starten.
 2.  Rechtsklick auf das Gerät → <i>Ordner senden</i> → <i>Software …</i>, <i>Test Files</i> oder <i>Content …</i>
     (im Gerätefenster der Knopf <i>Ordner senden …</i>).
-3.  Bei Software und Content die Einträge anhaken und auf <i>Senden</i> klicken. Das Häkchen
+3.  Bei Software und Content die Einträge anhaken und auf <i>Senden</i> klicken. Die Einträge werden im
+    Hintergrund vom NAS gelesen (bis dahin „wird gelesen …“); ist der Ordner <i>Verteilen</i> nicht nutzbar
+    (NAS weg oder schreibgeschützt), erscheint eine Meldung. Das Häkchen
     <i>Alle – Ordner Software auf dem Gerät wird ganz ersetzt</i> sendet den ganzen Ordner <i>Software</i>.
     <i>Test Files</i> wird ohne Auswahl gleich gesendet.
 
@@ -1715,6 +1719,8 @@ Damit kommen nur die NAS-Einstellungen mit (ohne Passwort)."""),
 
 <b>Die Automatisierung startet nicht</b>
 •  Steht in der Liste <i>Einstellungen unvollständig</i>? Im Reiter <i>Automatisierung</i> steht, was fehlt.
+•  Steht lange <i>Image auf dem NAS wird geprüft …</i>? Das NAS antwortet nicht – Verbindung prüfen
+    (<i>Menü → NAS-Verbindung …</i>). Die Automatisierung startet, sobald das NAS wieder antwortet.
 •  Steht <i>pausiert</i>? Oben über der Geräteliste auf den roten Stopp-Knopf ■ klicken.
 •  Steht <i>wieder aktiv in …</i>? Die Automatisierung lief schon. Häkchen <i>Auto</i> neu setzen, wenn sie sofort laufen soll.
 •  Nach einem Fehler oder Esc: Gerät neu starten, dann startet sie neu.

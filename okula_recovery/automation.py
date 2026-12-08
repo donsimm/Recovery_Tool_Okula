@@ -144,18 +144,32 @@ def image_path(nas_root: str | Path, rel: str) -> Path:
     return Path(nas_root).joinpath(*p.parts)
 
 
-def problems(s: Settings, nas_root: str | Path | None) -> list[str]:
-    """Was fehlt, damit die Automatisierung laufen kann (leer = bereit)."""
+def nas_problems(s: Settings, nas_root: str | Path | None) -> list[str]:
+    """Teil von problems, der das NAS liest (Image vorhanden, Master-Markierung) – kann bei hängendem CIFS-Mount
+    lange dauern, darum nie im GTK-Hauptthread (Ä-048: Engine.nas_check)."""
+    if not s.image or not nas_root:
+        return []
+    try:
+        path = image_path(nas_root, s.image)
+    except AutomationError:
+        return []                       # meldet problems selbst
+    if not path.exists():
+        return [f"Image nicht gefunden: {s.image}"]
+    if s.image_mode == "master" and not nas.is_master(path):
+        return [f"Image ist nicht (mehr) als Master markiert: {s.image}"]
+    return []
+
+
+def problems(s: Settings, nas_root: str | Path | None, found: list[str] | None = None) -> list[str]:
+    """Was fehlt, damit die Automatisierung laufen kann (leer = bereit). found: schon ermitteltes Ergebnis von
+    nas_problems (Ä-048, z. B. zwischengespeichert) – dann liest problems nichts vom NAS; None = selbst lesen."""
     out = []
     if not s.image:
         out.append("Kein Image gewählt")
     elif nas_root:
         try:
-            path = image_path(nas_root, s.image)
-            if not path.exists():
-                out.append(f"Image nicht gefunden: {s.image}")
-            elif s.image_mode == "master" and not nas.is_master(path):
-                out.append(f"Image ist nicht (mehr) als Master markiert: {s.image}")
+            image_path(nas_root, s.image)
+            out += nas_problems(s, nas_root) if found is None else found
         except AutomationError as e:
             out.append(str(e))
     if not nas_root:
@@ -278,7 +292,7 @@ def apply_template(s: Settings, name: str) -> Settings:
 
 @dataclass
 class Run:
-    phase: str                     # countdown | waiting | running | done | error | cancelled
+    phase: str                     # checking | countdown | waiting | running | done | error | cancelled
     left: int = COUNTDOWN
     position: int = 0
     text: str = ""
@@ -287,12 +301,27 @@ class Run:
 
     @property
     def active(self) -> bool:
-        return self.phase in ("countdown", "waiting", "running")
+        return self.phase in ("checking", "countdown", "waiting", "running")
+
+
+CHECKING_TEXT = "Automatisierung: Image auf dem NAS wird geprüft …"
+CHECK_AGE = 30                   # s – so lange gilt das Ergebnis der NAS-Prüfung (Ä-048), danach neu im Hintergrund
+
+
+@dataclass
+class NasCheck:
+    """Ä-048: Zwischengespeichertes Ergebnis von nas_problems für ein Gerät (gilt für key = Ablage, Image, Art)."""
+    key: tuple
+    found: list[str] | None = None    # None = noch kein Ergebnis
+    at: float = 0.0                   # time.monotonic() des Ergebnisses
+    running: bool = False             # Prüfung läuft im Hintergrund
 
 
 def run_text(run: Run | None, s: Settings, paused: bool, ready: bool, now: datetime | None = None) -> str:
     """Kurzer Status für die Übersicht (leer = nichts zu zeigen)."""
     if run is not None:
+        if run.phase == "checking":
+            return CHECKING_TEXT
         if run.phase == "countdown":
             return f"Automatisierung startet in {run.left} s"
         if run.phase == "waiting":
@@ -331,29 +360,84 @@ class Engine:
         self.running = 0
         self.cond = threading.Condition()
         self.countdown_seconds = COUNTDOWN
+        self.checks: dict[str, NasCheck] = {}      # Ä-048: NAS-Prüfung je Gerät (nie im Hauptthread)
+        self._check_lock = threading.Lock()
 
     def _root(self, dev) -> str | None:
         return self.root_for(dev) if self.root_for is not None else self.nas_root()
+
+    # --- NAS-Prüfung im Hintergrund (Ä-048) ---
+
+    @staticmethod
+    def _check_key(s: Settings, root: str | None) -> tuple:
+        return str(root or ""), s.image, s.image_mode
+
+    def nas_check(self, dev, s: Settings | None = None, refresh: bool = True) -> list[str] | None:
+        """Letztes Ergebnis von nas_problems für das Gerät – liest selbst nie vom NAS. Fehlt es oder ist es älter
+        als CHECK_AGE, läuft (refresh) eine Prüfung im Hintergrund (danach on_change). None = noch kein Ergebnis."""
+        s = s or settings(dev)
+        root = self._root(dev)
+        key = self._check_key(s, root)
+        with self._check_lock:
+            check = self.checks.get(dev.id)
+            if check is None or check.key != key:
+                check = self.checks[dev.id] = NasCheck(key)
+            found = check.found
+            if not refresh or check.running or (found is not None and time.monotonic() - check.at <= CHECK_AGE):
+                return found
+            check.running = True
+        threading.Thread(target=self._check_now, args=(dev.id, s, root, check), daemon=True,
+                         name=f"auto-nas-{dev.id}").start()
+        return found
+
+    def _check_now(self, dev_id: str, s: Settings, root: str | None, check: NasCheck | None = None) -> list[str]:
+        """nas_problems ausführen (nur im Hintergrund) und als Ergebnis für das Gerät ablegen."""
+        try:
+            found = nas_problems(s, root)
+        except Exception as e:  # z. B. OSError eines hängenden Mounts – nicht starten
+            found = [f"Image auf dem NAS nicht lesbar: {e}"]
+        key = self._check_key(s, root)
+        with self._check_lock:
+            current = self.checks.get(dev_id)
+            if current is None or current.key != key:
+                current = self.checks[dev_id] = NasCheck(key)
+            changed = current.found != found
+            current.found, current.at = found, time.monotonic()
+            if check is not None:
+                check.running = False
+        if changed:
+            self.on_change(dev_id)
+        return found
 
     # --- Abfragen ---
 
     def run(self, dev_id: str) -> Run | None:
         return self.runs.get(dev_id)
 
+    def problems(self, dev, s: Settings | None = None) -> list[str]:
+        """Wie problems(), aber mit dem zwischengespeicherten NAS-Ergebnis (Ä-048) – für die Oberfläche."""
+        s = s or settings(dev)
+        return problems(s, self._root(dev), self.nas_check(dev, s) or [])
+
     def text(self, dev, now: datetime | None = None) -> str:
         s = settings(dev)
-        return run_text(self.runs.get(dev.id), s, self.cfg().automation_paused,
-                        not problems(s, self._root(dev)), now)
+        ready = not problems(s, self._root(dev), []) and not (self.nas_check(dev, s) if s.enabled else None)
+        return run_text(self.runs.get(dev.id), s, self.cfg().automation_paused, ready, now)
 
     # --- Ereignisse ---
 
     def consider(self, dev, agent) -> bool:
-        """Gerät ist (wieder) im LAN: Automatisierung starten, falls an und bereit. True = gestartet."""
+        """Gerät ist (wieder) im LAN: Automatisierung starten, falls an und bereit. True = gestartet.
+        Ä-048: Liest nichts vom NAS – ob das Image da und Master ist, prüft der Lauf im Hintergrund (Phase
+        „checking“), bevor der Countdown beginnt; ein hängendes NAS verzögert so nur die Automatisierung."""
         s = settings(dev)
         if not s.enabled or self.cfg().automation_paused or not getattr(agent, "control_port", 0):
             return False
-        if dev.id in self.runs or self.jobs.summary(dev.id) or problems(s, self._root(dev)):
+        if dev.id in self.runs or self.jobs.summary(dev.id) or problems(s, self._root(dev), []):
             return False  # läuft schon, ist erledigt/abgebrochen (bis neu angeschlossen) oder unvollständig
+        if self.nas_check(dev, s, refresh=False):
+            self.nas_check(dev, s)  # ist das Ergebnis alt: im Hintergrund neu prüfen (nächster Aufruf startet)
+            return False  # Image fehlt bzw. nicht Master (letzte Prüfung)
         mismatch = mac_mismatch(dev, agent)      # Ä-048 (R-client 3): vor jedem Löschen
         if mismatch:
             run = Run("error", text=f"Automatisierung nicht gestartet – {mismatch}")
@@ -363,10 +447,10 @@ class Engine:
             self.store.add_history(dev, "automatisierung", run.text, ok=False)
             self.on_change(dev.id)
             return False
-        run = Run("countdown", left=self.countdown_seconds)
+        run = Run("checking", left=self.countdown_seconds)
         self.runs[dev.id] = run
         self.on_change(dev.id)
-        threading.Thread(target=self._run, args=(dev, agent, run), daemon=True,
+        threading.Thread(target=self._run, args=(dev, agent, run, s, self._root(dev)), daemon=True,
                          name=f"auto-{dev.id}").start()
         return True
 
@@ -409,12 +493,26 @@ class Engine:
         dev.automation = s.to_dict()
         self.store.save(dev)
 
-    def _run(self, dev, agent, run: Run) -> None:
+    def _run(self, dev, agent, run: Run, s: Settings | None = None, root: str | None = None) -> None:
         def tick(left: int) -> None:
             if left != run.left:
                 run.left = left
                 self.on_change(dev.id)
 
+        if run.phase == "checking":         # Ä-048: NAS-Prüfung hier, nicht im Hauptthread
+            found = self._check_now(dev.id, s or settings(dev), root)
+            if run.cancel.is_set():
+                run.phase, run.text = "cancelled", "Automatisierung im Tool abgebrochen"
+                self.store.add_history(dev, "automatisierung", run.text, ok=None)
+                self.on_change(dev.id)
+                return
+            if found:                       # Image fehlt bzw. nicht Master: nicht starten, wie vorher stumm
+                if self.runs.get(dev.id) is run:
+                    del self.runs[dev.id]
+                self.on_change(dev.id)
+                return
+            run.phase = "countdown"
+            self.on_change(dev.id)
         try:
             result = agentclient.countdown(agent.ip, self.key, self.countdown_seconds,
                                            f"Automatisierung für {dev.name}", run.cancel, tick, agent.control_port)

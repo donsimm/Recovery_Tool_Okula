@@ -1,6 +1,7 @@
 # Ä-048 (Teil 3) – Rest: Software-Bibliothek während Übertragung, NAS-Zugriffe im Hauptthread
 
-Status: freigegeben · erstellt 08.12.2026 von der Projektleitung · Freigabe: Dominik 08.12.
+Status: umgesetzt (Commits db2f183 und Folgecommit „Ä-048: NAS-Zugriffe Automatisierung und Ordner senden im
+Hintergrund“) · erstellt 08.12.2026 von der Projektleitung · Freigabe: Dominik 08.12.
 
 ## Rolle und Einstieg
 
