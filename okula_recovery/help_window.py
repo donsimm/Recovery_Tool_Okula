@@ -1660,6 +1660,9 @@ Damit kommen nur die NAS-Einstellungen mit (ohne Passwort)."""),
 <b>Das NAS ist rot</b>
 •  Ist das NAS eingeschaltet?
 •  Stimmen Benutzer und Passwort? <i>Menü → NAS-Verbindung … → Verbindung testen</i>.
+•  „NAS antwortet nicht“: Das NAS ist eingehängt, reagiert aber seit über einer Minute nicht (Kabel, Switch,
+    NAS hängt). Das Fenster bleibt bedienbar, Listen und Knöpfe für das NAS sind leer bzw. gesperrt. Antwortet
+    das NAS wieder, wird die Anzeige von selbst wieder grün.
 
 <b>Windows lässt sich nicht sichern oder zurückspielen</b>
 •  Meldung „Ruhezustand bzw. Schnellstart“: Windows starten und ganz herunterfahren

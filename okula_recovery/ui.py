@@ -18,8 +18,8 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, GObject, Gtk, Pango  # noqa: E402
 
 from okula_recovery import (__version__, agentclient, archive, automation, backups, bandwidth,  # noqa: E402
-                            bitlocker_keys, clonezilla, config, demostore, devices, discovery, distribute, imagecheck, jobs, nas,
-                            nasfiles, oslib, projekt, pxestatus, usbjobs, vm, warranty, wintweaks, wire, wol)
+                            bitlocker_keys, clonezilla, config, demostore, devices, discovery, distribute, hintergrund,
+                            imagecheck, jobs, nas, nasfiles, oslib, projekt, pxestatus, usbjobs, vm, warranty, wintweaks, wire, wol)
 from okula_recovery.automation_tab import SendFoldersDialog, SettingsDialog, WindowsTweakDialog  # noqa: E402
 from okula_recovery.inventory_dialog import InventoryExportDialog  # noqa: E402
 from okula_recovery.imagecheck_dialog import CheckWindow  # noqa: E402
@@ -160,7 +160,10 @@ class MainWindow(Gtk.ApplicationWindow):
         self._devices_loaded = False
         self._dev_expand_after: str | None = None
         self.nas_state = ""          # letzter NAS-Zustand, um Wechsel zu erkennen
-        self._nas_checking = False
+        # Ä-048 (R-ui 2): eingehängt? nur im Hintergrund ermittelt, _nas_root() liest den Zwischenspeicher
+        self.nas_mount = hintergrund.NasMount()
+        self._images_run = hintergrund.Laufnummer()     # R-ui 4: ältere Ergebnisse verwerfen
+        self._folder_run = hintergrund.Laufnummer()
         self.nas_dialog: NasDialog | None = None
         self.copies: set = set()     # laufende Kopien aufs NAS (Fenster)
         self.pxe_dialog = None
@@ -674,6 +677,7 @@ class MainWindow(Gtk.ApplicationWindow):
         c.set_min_width(115)
         view.append_column(c)
         self._image_checks: dict[str, dict | None] = {}   # Image-Pfad → letztes Prüfergebnis
+        self._image_info: dict[str, nas.ImageInfo] = {}   # Image-Pfad → Angaben aus dem letzten Scan (Ä-048)
         self._demo_tree: archive.Tree | None = None       # Images im Demo-Speicher (Ä-027)
         self._old_demo_images: list[nas.ImageInfo] = []   # frühere Demo-Images auf dem NAS (ausgeblendet)
         self.checking: set[str] = set()                    # werden gerade geprüft (Löschen gesperrt)
@@ -828,13 +832,18 @@ class MainWindow(Gtk.ApplicationWindow):
                 model[it][self.C_TYPE] in ("Disk-Image", "Clonezilla"))
             if model[it][self.C_TYPE] in ("Disk-Image", "Clonezilla"):
                 path = model[it][self.C_PATH]
-                master = nas.is_master(Path(path))
+                master = self._is_master(path)
                 add("Master-Markierung entfernen" if master else "Als Master-Image markieren",
                     lambda _x: self.set_master_image(path, not master))
             add("Löschen …", self.on_delete_image)
         menu.show_all()
         menu.popup_at_pointer(event)
         return True
+
+    def _is_master(self, path: str) -> bool:
+        """Master-Markierung laut letztem Scan (Ä-048: kein Dateizugriff im Hauptthread beim Rechtsklick)."""
+        info = self._image_info.get(path)
+        return info is not None and info.master
 
     def _demo_menu(self, menu: Gtk.Menu, kind: str, path: str, img_type: str) -> None:
         """Rechtsklick im Bereich „Demo (lokal …)“ bzw. auf den Hinweis zu alten Demo-Images auf dem NAS."""
@@ -853,7 +862,7 @@ class MainWindow(Gtk.ApplicationWindow):
             add("Demo-Daten zurücksetzen …", self.reset_demo_data)
             return
         if kind == "image":
-            master = nas.is_master(Path(path))
+            master = self._is_master(path)
             add("Image prüfen …", lambda: self.check_images([path], Path(path).name), path not in self.checking)
             add("Master-Markierung entfernen" if master else "Als Master-Image markieren",
                 lambda: self.set_master_image(path, not master))
@@ -979,7 +988,8 @@ class MainWindow(Gtk.ApplicationWindow):
             self.status("Zuerst rechts im Reiter „Images“ ein Disk- oder Clonezilla-Image wählen")
             return
         path = model[it][self.C_PATH]
-        if is_demo_image(path):
+        info = self._image_info.get(path)      # Ä-048: aus dem letzten Scan statt Datei lesen
+        if model[it][self.C_AREA] == "demo" or (info is not None and info.demo):
             confirm_error(self, "Das ist ein Demo-Image (Attrappe vom Demo-Gerät) – daraus lässt sich kein "
                                 "Restore-Stick erstellen.")
             return
@@ -1362,8 +1372,9 @@ class MainWindow(Gtk.ApplicationWindow):
     # ---------- Dateiverwaltung NAS ----------
 
     def _nas_root(self) -> str | None:
-        mp = self.cfg.nas.mount_point
-        return mp if os.path.ismount(mp) else None
+        """Einhängepunkt des NAS, wenn verbunden. Ä-048 (R-ui 2): nur der Zwischenspeicher der letzten
+        Hintergrund-Abfrage (refresh_nas_status) – eine Mount-Prüfung hängt bei totem CIFS den Hauptthread."""
+        return self.nas_mount.root
 
     def root_for(self, dev: devices.Device | None) -> str | None:
         """Ablage für Aufträge eines Geräts: beim Demo-Gerät immer der lokale Demo-Speicher (nie das NAS)."""
@@ -1394,12 +1405,14 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def open_folder(self, rel: str) -> None:
         root = self._nas_root()
+        # Ä-048 (R-ui 4): neuer Lauf – ein langsameres Ergebnis eines früheren Ordners wird verworfen
+        done = self._folder_run.guard(lambda r: self._on_folder(root, rel, r))
         self.file_store.clear()
         if root is None:
             self.files_path.set_text("NAS nicht eingehängt")
             self._update_file_buttons()
             return
-        run_async(lambda: nasfiles.list_dir(root, rel), lambda r: self._on_folder(root, rel, r))
+        run_async(lambda: nasfiles.list_dir(root, rel), done)
 
     def _on_folder(self, root: str, rel: str, result) -> None:
         if isinstance(result, Exception):
@@ -1556,17 +1569,24 @@ class MainWindow(Gtk.ApplicationWindow):
                                           else "NAS-Webseite: zuerst unter Menü → NAS-Verbindung den Host eintragen")
 
     def refresh_nas_status(self, auto_mount: bool = False) -> bool:
-        """Kurzstatus abfragen (Timer: True = weiterlaufen). Läuft schon eine Abfrage, nicht doppelt."""
-        if not self._nas_checking:
-            self._nas_checking = True
+        """Kurzstatus im Hintergrund abfragen (Timer: True = weiterlaufen). Läuft schon eine Abfrage, nicht doppelt;
+        hängt sie zu lange (CIFS antwortet nicht), gilt das NAS als nicht verbunden (Ä-048)."""
+        if self.nas_mount.begin():
             cfg = self.cfg.nas
-            run_async(lambda: nas.quick_status(cfg, auto_mount), self._on_nas_status)
+            run_async(lambda: nas.quick_status(cfg, auto_mount), lambda st: self._on_nas_status(st, cfg.mount_point))
+        elif self.nas_mount.give_up():
+            self._show_nas_status(nas.Status("fail", "NAS antwortet nicht – Kabel und NAS prüfen"))
         return True
 
-    def _on_nas_status(self, st) -> None:
-        self._nas_checking = False
+    def _on_nas_status(self, st, mount_point: str) -> None:
         if isinstance(st, Exception):
             st = nas.Status("fail", str(st))
+        again = self.nas_mount.apply(st.state, mount_point)
+        self._show_nas_status(st)
+        if again:
+            self.refresh_nas_status()
+
+    def _show_nas_status(self, st: nas.Status) -> None:
         cfg = self.cfg.nas
         where = f"{cfg.host}/{cfg.share.strip('/')}" if cfg.host else ""
         if st.state == "ok":
@@ -1635,10 +1655,13 @@ class MainWindow(Gtk.ApplicationWindow):
                 saved = e
             return tree, systems, saved, demo_tree, demo_saved
 
-        run_async(work, self._on_images)
+        # Ä-048 (R-ui 4): mehrere Läufe kurz nacheinander (Auftragsende, Löschen, Timer) – nur der zuletzt
+        # gestartete zählt, sonst zeigt ein langsamer alter Scan z. B. ein gelöschtes Image wieder
+        run_async(work, self._images_run.guard(self._on_images))
 
     def _image_row(self, img: nas.ImageInfo, rel: str, area: str) -> list:
         self._image_checks[str(img.path)] = img.check
+        self._image_info[str(img.path)] = img     # Ä-048: Master/Demo fürs Kontextmenü ohne NAS-Zugriff
         tip = str(img.path) + ("\n" + imagecheck.tooltip(img.check) if imagecheck.checkable(img) else "")
         return [IMAGE_ICONS.get(img.kind, FILE_IMAGE_ICON), ("★ Master · " if img.master else "") + img.name,
                 img.kind, nas.format_size(img.size),
@@ -1706,13 +1729,20 @@ class MainWindow(Gtk.ApplicationWindow):
         CheckWindow(self, paths, title, result, finished)
 
     def _check_history(self, path: str, res: dict) -> None:
-        """Eintrag im Verlauf des Geräts, zu dem das Image gehört (Okula-Images: Herkunft aus okula-image.json)."""
-        try:
-            src = json.loads((Path(path) / nas.OKULA_META).read_text()).get("source") or {}
-        except (OSError, ValueError):
-            return
-        dev = self.store.devices.get(src.get("device_id", "")) or next(
+        """Eintrag im Verlauf des Geräts, zu dem das Image gehört (Okula-Images: Herkunft aus okula-image.json).
+        Ä-048: die Herkunft wird im Hintergrund gelesen (NAS), der Eintrag danach im Hauptthread geschrieben."""
+        run_async(lambda: hintergrund.image_source(path),
+                  lambda src: self._check_history_done(path, res, src))
+
+    def _source_device(self, src) -> devices.Device | None:
+        """Gerät zur Herkunft eines Images (source.device_id bzw. agent_id), sonst None."""
+        if not isinstance(src, dict) or not src:
+            return None
+        return self.store.devices.get(src.get("device_id") or "") or next(
             (d for d in self.store.devices.values() if src.get("agent_id") and src["agent_id"] in d.agent_ids), None)
+
+    def _check_history_done(self, path: str, res: dict, src) -> None:
+        dev = self._source_device(src)
         if dev is None:
             return
         status = res.get("status")
@@ -1971,6 +2001,7 @@ class MainWindow(Gtk.ApplicationWindow):
         store = self.image_store
         store.clear()
         self._image_checks = {}
+        self._image_info = {}
         self._img_colors = {}
         if self.demo_running():
             images = self._demo_tree.all_images() if self._demo_tree else []
@@ -3468,26 +3499,26 @@ class MainWindow(Gtk.ApplicationWindow):
                 win.refresh()
         run_async(work, done)
 
-    def image_source_device(self, path: str) -> devices.Device | None:
-        """Gerät, von dem ein Disk-Image stammt (Metadaten source.device_id bzw. agent_id), sonst None."""
-        try:
-            src = json.loads((Path(path) / nas.OKULA_META).read_text()).get("source") or {}
-        except (OSError, ValueError, AttributeError):
-            return None
-        devs = self.store.devices.values()
-        return self.store.devices.get(src.get("device_id") or "") or next(
-            (d for d in devs if src.get("agent_id") and src["agent_id"] in d.agent_ids), None)
-
     def set_master_image(self, path: str, on: bool) -> None:
-        if on and not self.warn_guest_agent_master(self, self.image_source_device(path)):     # I-041
+        """Master-Markierung setzen/entfernen. Ä-048: Herkunft lesen und Markierung schreiben im Hintergrund (NAS)."""
+        def write() -> None:
+            def done(result) -> None:
+                if isinstance(result, Exception):
+                    confirm_error(self, f"Nicht geändert: {result}")
+                    return
+                self.status(f"{Path(path).name}: " + ("als Master-Image markiert" if on
+                                                       else "Master-Markierung entfernt"))
+                self.refresh_images()
+            run_async(lambda: nas.set_master(path, on), done)
+
+        if not on:
+            write()
             return
-        try:
-            nas.set_master(path, on)
-        except OSError as e:
-            confirm_error(self, f"Nicht geändert: {e}")
-            return
-        self.status(f"{Path(path).name}: " + ("als Master-Image markiert" if on else "Master-Markierung entfernt"))
-        self.refresh_images()
+
+        def checked(src) -> None:
+            if self.warn_guest_agent_master(self, self._source_device(src)):     # I-041
+                write()
+        run_async(lambda: hintergrund.image_source(path), checked)
 
     def windows_disk(self, dev: devices.Device) -> str | None:
         """Disk mit dem (einzigen bzw. ersten) Windows laut Inventar, z. B. /dev/nvme0n1."""
@@ -3508,7 +3539,11 @@ class MainWindow(Gtk.ApplicationWindow):
             confirm_error(parent, f"Auf „{dev.name}“ wurde kein Windows erkannt (oder es ist mit BitLocker "
                                   "verschlüsselt) – Inventar neu einlesen.")
             return
-        distribute.ensure(root)
+        try:
+            distribute.ensure(root)        # Ä-048 (R-ui 3): NAS schreibgeschützt/weg → Meldung statt Ausnahme
+        except OSError as e:
+            confirm_error(parent, f"Ordner „Verteilen“ auf dem NAS nicht nutzbar: {e.strerror or e}")
+            return
         if preset == "testfiles":
             items = distribute.items_for(False, True, [])
         else:
@@ -4537,13 +4572,6 @@ class MainWindow(Gtk.ApplicationWindow):
     def status(self, text: str) -> None:
         self.statusbar.pop(0)
         self.statusbar.push(0, text)
-
-
-def is_demo_image(path: str | Path) -> bool:
-    try:
-        return bool(json.loads((Path(path) / agentclient.IMAGE_META).read_text()).get("demo"))
-    except (OSError, ValueError, AttributeError):
-        return False
 
 
 def beacon_inventory(info: discovery.AgentInfo) -> dict:
