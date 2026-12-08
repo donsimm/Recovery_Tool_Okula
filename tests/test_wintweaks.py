@@ -446,8 +446,8 @@ class ScriptTest(unittest.TestCase):
         helper = fn[fn.index("function Update-OkulaGpNumbers"):fn.index("function Restore-OkulaStart")]
         self.assertIn("Sort-Object { [int]$_.PSChildName }", helper)
         self.assertIn("Rename-Item -LiteralPath $keys[$i].PSPath -NewName ([string]$i)", helper)
-        # Fehler in der Registrierung: Hinweis, kein Abbruch (B-019: SyncForegroundPolicy erst ganz am Schluss)
-        self.assertNotIn("throw", reg[:reg.index("if ($syncError) { throw")])
+        # Fehler in der Registrierung: Hinweis, kein Abbruch
+        self.assertNotIn("throw", reg)
         catch = reg[reg.index("} catch {"):]
         self.assertIn("$notes += ('Registrierung {0} nicht ganz aufgeräumt (ohne Wirkung)", catch)
         self.assertIn("Eintrag/Einträge von Okula-Startskripten in der Registrierung entfernt", reg)

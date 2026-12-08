@@ -1162,12 +1162,9 @@ Windows sie ab. Quellen aus dem Gedächtnis, im Auftrag nicht abgerufen (kein In
 B-019 setzte darum die Richtlinie offline und stellte sie im letzten Startskript wieder her; der Gesamttest B-020 zeigte,
 dass sie nicht wirkt (oben).
 
-- **Altlast SyncForegroundPolicy (seit B-020):** Der Agent setzt den Wert nicht mehr (`deploy.tweak`/`software` ohne
-  Hive-Schreiben dafür). Liegt von einem Agent mit B-019 noch `GroupPolicy\SyncForegroundPolicy.okula-nachher`
-  (`fehlt` bzw. `dword:<Zahl>`), stellt das letzte Okula-Startskript den Stand her (`dword:<n>` → Wert zurück,
-  `fehlt` → Wert entfernen), Protokoll „SyncForegroundPolicy entfernt wie vorher“; Notfall im `.cmd` (PowerShell nicht
-  gestartet): `set /p`, `reg add … /t REG_DWORD` bzw. `reg delete`. Ist die Sicherung beim Fehler schon weg (anderes
-  Skript war schneller), ist das kein Fehler; FEHLER nur, wenn sie danach noch liegt.
+- **SyncForegroundPolicy (seit B-020):** Der Agent setzt den Wert nicht mehr (`deploy.tweak`/`software` ohne
+  Hive-Schreiben dafür). Das Wiederherstellen einer Sicherung von Agents mit B-019 (`SyncForegroundPolicy.okula-nachher`
+  im Startskript und im `.cmd`) ist mit Ä-054 entfallen – Agent-Sticks vor B-020 gibt es nicht mehr (Dominik 08.12.2026).
 - **Registrierung offline schreiben (`deploy.set_hive_values`, aus B-019 verallgemeinert):** `{Schlüssel: [(Name, Typ,
   Daten)]}` im Hive `Windows\System32\config\<Hive>` (Standard `SOFTWARE`). Ablauf: Hive mit dem eigenen Leser
   (`winprofile.Hive`) lesen; sind alle Werte schon so → nichts schreiben; Kopf nicht sauber (primäre ≠ sekundäre

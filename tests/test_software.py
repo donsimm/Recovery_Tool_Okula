@@ -423,16 +423,13 @@ class DemoLibraryTest(unittest.TestCase):
         from unittest import mock
         from okula_recovery import demostore
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": tmp}):
-            old = Path(tmp) / "okula-recovery/demo/Verteilen/Software"
-            old.mkdir(parents=True)
-            (old / "vlc-3.0.24-win64.exe").write_bytes(demostore.DEMO_INSTALLERS["vlc-3.0.24-win64.exe"])
-            (old / ".vlc-3.0.24-win64.exe.okula.json").write_text(json.dumps({"format": "okula-software"}))
+            send = Path(tmp) / "okula-recovery/demo/Verteilen/Software"
             root = demostore.ensure()
             entries = {e.name: e.status for e in software.scan(root)}
             self.assertEqual(entries, {"vlc-3.0.24": software.READY, "acrordrdc-de-de": software.READY,
                                        "demo-tool": software.MISSING})
             # Ä-051: Beispiel-Einträge für Ordner senden (zwei Ordner, eine Datei) – keine Installer mehr
-            self.assertEqual(sorted(p.name for p in old.iterdir()), ["Browser", "Demo-Installer.txt", "Treiber"])
+            self.assertEqual(sorted(p.name for p in send.iterdir()), ["Browser", "Demo-Installer.txt", "Treiber"])
             vlc = software.find(software.scan(root), "vlc-3.0.24")
             self.assertEqual(vlc.info, demostore.DEMO_INFO["vlc-3.0.24-win64.exe"])     # Ä-050
             demostore.ensure()                                        # zweites Mal: nichts doppelt

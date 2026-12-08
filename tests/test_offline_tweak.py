@@ -304,9 +304,6 @@ class RestoreLockTest(unittest.TestCase):
         left = self.fn[self.fn.index("function Get-OkulaGpLeft"):self.fn.index("function Restore-OkulaStart")]
         self.assertIn("Test-OkulaGpScript ([string]$entry.GetValue('Script'))", left)
         self.assertIn("-ErrorAction SilentlyContinue", left)
-        sync = inner[inner.index("$syncSaved = "):inner.index("$base = ")]
-        self.assertLess(sync.index("if (Test-Path -LiteralPath $syncSaved) {\n                    $syncError"),
-                        len(sync))
         self.assertEqual(self.fn.count("{"), self.fn.count("}"))
         self.assertEqual(self.fn.count("("), self.fn.count(")"))
 

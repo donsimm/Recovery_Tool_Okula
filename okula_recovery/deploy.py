@@ -338,12 +338,7 @@ MAX_SCRIPT = 512 * 1024
 SCRIPTS_CSE = "{42B5FAAE-6536-11D2-AE5A-0000F87571E3}"     # Client-Erweiterung „Scripts“
 SCRIPTS_TOOL = "{40B6664F-4972-11D1-A7CA-0000F87571E3}"    # Snap-in „Skripts (Start/Herunterfahren)“, Computer
 GUID_RE = re.compile(r"\{[0-9A-Fa-f-]{36}\}")
-# B-019 (zurückgebaut mit B-020): Agents mit B-019 setzten SyncForegroundPolicy im Hive SOFTWARE und sicherten den
-# Stand von vorher in GroupPolicy/SyncForegroundPolicy.okula-nachher („fehlt“ bzw. „dword:<Zahl>“). Der Agent setzt
-# sie nicht mehr; das letzte Okula-Startskript (und der Notfall im .cmd) stellt eine solche Altlast noch her.
-SYNC_KEY = r"Policies\Microsoft\Windows NT\CurrentVersion\Winlogon"
-SYNC_VALUE = "SyncForegroundPolicy"
-SYNC_SAVED = SYNC_VALUE + TWEAK_AFTER
+
 
 def startup_cmd_text(name: str, title: str, args: str = "", what: str = "Einstellungen") -> str:
     """Startskript (.cmd) für <name>.ps1 im selben Ordner.
@@ -351,8 +346,7 @@ def startup_cmd_text(name: str, title: str, args: str = "", what: str = "Einstel
     Nur ASCII (cmd liest die Datei in der OEM-Codepage). Die zweite Hälfte läuft nur, wenn PowerShell das Skript nicht
     gestartet hat – sonst hat das Skript beide Dateien schon gelöscht und cmd findet die nächste Zeile nicht mehr.
     Steht noch ein anderes Okula-Startskript aus (I-020: Software und Windows anpassen gleichzeitig), stellt erst
-    dieses die Gruppenrichtlinie wieder her – und eine Altlast von B-019 (SyncForegroundPolicy wie vorher, reg add bzw.
-    reg delete)."""
+    dieses die Gruppenrichtlinie wieder her."""
     return "\r\n".join((
         "@echo off",
         f"rem Okula Recovery Tool - {title}: einmaliges Startskript (entfernt sich selbst)",
@@ -371,14 +365,6 @@ def startup_cmd_text(name: str, title: str, args: str = "", what: str = "Einstel
         '  del /f /q "%%~F" >nul 2>&1',
         f'  if exist "%%~F{TWEAK_AFTER}" move /y "%%~F{TWEAK_AFTER}" "%%~F" >nul',
         ")",
-        f'if not exist "%OKULA_GP%\\{SYNC_SAVED}" goto ende',
-        'set "OKULA_SYNC="',
-        f'set /p OKULA_SYNC=<"%OKULA_GP%\\{SYNC_SAVED}"',
-        f'set "OKULA_KEY=HKLM\\SOFTWARE\\{SYNC_KEY}"',
-        f'if /i "%OKULA_SYNC:~0,6%"=="dword:" reg add "%OKULA_KEY%" /v {SYNC_VALUE} /t REG_DWORD '
-        '/d %OKULA_SYNC:~6% /f >nul 2>&1',
-        f'if /i not "%OKULA_SYNC:~0,6%"=="dword:" reg delete "%OKULA_KEY%" /v {SYNC_VALUE} /f >nul 2>&1',
-        f'del /f /q "%OKULA_GP%\\{SYNC_SAVED}" >nul 2>&1',
         ":ende",
         'del /f /q "%~f0" >nul 2>&1',
         ""))

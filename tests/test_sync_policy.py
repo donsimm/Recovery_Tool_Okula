@@ -1,6 +1,6 @@
 """B-019/B-020: Registrierung offline schreiben (deploy.set_hive_values, hivexsh nachgebildet), SyncForegroundPolicy
-nur noch als Altlast (wird nicht mehr gesetzt, aber wiederhergestellt); Nachlauf mit Zeit-Auslöser; Startmenü bei
-angemeldeten Profilen. Läuft ohne root, ohne hivexsh und ohne Windows."""
+wird nicht mehr gesetzt; Nachlauf mit Zeit-Auslöser; Startmenü bei angemeldeten Profilen. Läuft ohne root, ohne
+hivexsh und ohne Windows."""
 
 import base64
 import re
@@ -16,6 +16,7 @@ from tests.test_copyprofile import HiveWriter
 from tests.test_wintweaks import steps
 
 SYNC_PATH = ["Policies", "Microsoft", "Windows NT", "CurrentVersion", "Winlogon"]
+SYNC_KEY = "\\".join(SYNC_PATH)
 ON = (4, b"\x01\x00\x00\x00")
 OFF = (4, b"\x00\x00\x00\x00")
 TIMEOUT = ("GpNetworkStartTimeoutPolicyValue", 4, b"\x3c\x00\x00\x00")
@@ -44,10 +45,10 @@ def software_hive(sync=None, others=(), depth=5, build="26100", dirty=False) -> 
 class HiveReaderTest(unittest.TestCase):
     def test_values_and_clean(self):
         h = winprofile.Hive(software_hive(OFF, (TIMEOUT, TEXT)))
-        self.assertEqual(h.values(deploy.SYNC_KEY), [TIMEOUT, TEXT, ("SyncForegroundPolicy",) + OFF])
-        self.assertEqual(h.value(deploy.SYNC_KEY, "syncforegroundpolicy"), OFF)       # Name ohne Gross/Klein
-        self.assertIsNone(winprofile.Hive(software_hive(depth=2)).values(deploy.SYNC_KEY))
-        self.assertEqual(winprofile.Hive(software_hive()).values(deploy.SYNC_KEY), [])
+        self.assertEqual(h.values(SYNC_KEY), [TIMEOUT, TEXT, ("SyncForegroundPolicy",) + OFF])
+        self.assertEqual(h.value(SYNC_KEY, "syncforegroundpolicy"), OFF)       # Name ohne Gross/Klein
+        self.assertIsNone(winprofile.Hive(software_hive(depth=2)).values(SYNC_KEY))
+        self.assertEqual(winprofile.Hive(software_hive()).values(SYNC_KEY), [])
         self.assertTrue(h.clean())
         self.assertFalse(winprofile.Hive(software_hive(dirty=True)).clean())
 
@@ -86,7 +87,7 @@ class HiveWriteTest(unittest.TestCase):
     def test_missing_key_created(self):
         self.hive.write_bytes(software_hive(depth=2))
         after = software_hive(ON)
-        self.assertTrue(deploy.set_hive_values(self.root, {deploy.SYNC_KEY: SYNC}, run=self.fake(after)))
+        self.assertTrue(deploy.set_hive_values(self.root, {SYNC_KEY: SYNC}, run=self.fake(after)))
         self.assertEqual(self.hive.read_bytes(), after)
         self.assertEqual(self.calls[0][1], "cd \\Policies\\Microsoft\nadd Windows NT\ncd Windows NT\n"
                                            "add CurrentVersion\ncd CurrentVersion\nadd Winlogon\ncd Winlogon\n"
@@ -99,7 +100,7 @@ class HiveWriteTest(unittest.TestCase):
                 self.calls.clear()
                 self.hive.write_bytes(software_hive(old, (TIMEOUT, TEXT)))
                 after = software_hive(ON, (TIMEOUT, TEXT))
-                self.assertTrue(deploy.set_hive_values(self.root, {deploy.SYNC_KEY: SYNC}, run=self.fake(after)))
+                self.assertTrue(deploy.set_hive_values(self.root, {SYNC_KEY: SYNC}, run=self.fake(after)))
                 # setval ersetzt alle Werte des Schlüssels: die übrigen werden unverändert mitgeschrieben
                 self.assertEqual(self.calls[0][1], "cd \\Policies\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon\n"
                                                    "setval 3\nGpNetworkStartTimeoutPolicyValue\nhex:4:3c,00,00,00\n"
@@ -109,7 +110,7 @@ class HiveWriteTest(unittest.TestCase):
     def test_already_set_nothing_written(self):
         self.hive.write_bytes(software_hive(ON, (TIMEOUT,), dirty=True))   # auch unsauber: nichts zu tun
         before = self.hive.read_bytes()
-        self.assertFalse(deploy.set_hive_values(self.root, {deploy.SYNC_KEY: SYNC}, run=self.fake(None)))
+        self.assertFalse(deploy.set_hive_values(self.root, {SYNC_KEY: SYNC}, run=self.fake(None)))
         self.assertEqual(self.calls, [])
         self.assert_unchanged(before)
 
@@ -117,7 +118,7 @@ class HiveWriteTest(unittest.TestCase):
         self.hive.write_bytes(software_hive(OFF))
         before = self.hive.read_bytes()
         with self.assertRaisesRegex(deploy.HiveError, "hivexsh: hivex: Fehler – nicht geändert"):
-            deploy.set_hive_values(self.root, {deploy.SYNC_KEY: SYNC}, run=self.fake(software_hive(ON), rc=1))
+            deploy.set_hive_values(self.root, {SYNC_KEY: SYNC}, run=self.fake(software_hive(ON), rc=1))
         self.assert_unchanged(before)
 
     def test_wrong_result_leaves_hive_unchanged(self):
@@ -131,7 +132,7 @@ class HiveWriteTest(unittest.TestCase):
                                (b"kaputt", "nicht lesbar")):
             with self.subTest(message=message):
                 with self.assertRaisesRegex(deploy.HiveError, message):
-                    deploy.set_hive_values(self.root, {deploy.SYNC_KEY: SYNC}, run=self.fake(after))
+                    deploy.set_hive_values(self.root, {SYNC_KEY: SYNC}, run=self.fake(after))
                 self.assert_unchanged(before)
 
     def test_refused_before_writing(self):
@@ -142,17 +143,17 @@ class HiveWriteTest(unittest.TestCase):
             with self.subTest(message=message):
                 self.hive.write_bytes(data)
                 with self.assertRaisesRegex(deploy.HiveError, message):
-                    deploy.set_hive_values(self.root, {deploy.SYNC_KEY: SYNC}, run=self.fake(software_hive(ON)))
+                    deploy.set_hive_values(self.root, {SYNC_KEY: SYNC}, run=self.fake(software_hive(ON)))
                 self.assertEqual(self.calls, [])
                 self.assert_unchanged(data)
 
     def test_no_hive_or_no_hivexsh(self):
         with self.assertRaisesRegex(deploy.HiveError, "SOFTWARE nicht gefunden"):
-            deploy.set_hive_values(self.root, {deploy.SYNC_KEY: SYNC}, run=self.fake(None))
+            deploy.set_hive_values(self.root, {SYNC_KEY: SYNC}, run=self.fake(None))
         self.hive.write_bytes(software_hive(OFF))
         with mock.patch.object(deploy.shutil, "which", lambda name: None):
             with self.assertRaisesRegex(deploy.HiveError, "hivexsh fehlt"):
-                deploy.set_hive_values(self.root, {deploy.SYNC_KEY: SYNC}, run=self.fake(None))
+                deploy.set_hive_values(self.root, {SYNC_KEY: SYNC}, run=self.fake(None))
 
     def test_write_back_error_restores_original(self):
         self.hive.write_bytes(b"alt")
@@ -209,63 +210,14 @@ class NoSyncPolicyTest(unittest.TestCase):
                 res = deploy.tweak({"disk": "/dev/sda", "script": "Write-Host 1"}, log=lambda *_a: None)
             self.assertEqual(calls, [["sync"]])                                       # kein hivexsh
             self.assertEqual(hive.read_bytes(), before)
-            self.assertFalse((root / "Windows/System32/GroupPolicy" / deploy.SYNC_SAVED).exists())
+            self.assertFalse((root / "Windows/System32/GroupPolicy/SyncForegroundPolicy.okula-nachher").exists())
             self.assertNotIn("sync", res)
             self.assertNotIn("offline", res)
-        # das Startskript kennt den Wert nur noch zum Wiederherstellen (Altlast)
-        script = wintweaks.build_script({"cortana", "start_clean", "apps_widgets"})
-        self.assertNotIn("Set-OkulaReg 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon' "
-                         "'SyncForegroundPolicy'", script)
-        # nur im Rückbau: New-ItemProperty, GetValue, Remove-ItemProperty
-        self.assertEqual(script.count("'SyncForegroundPolicy'"), 3)
-
-
-class RestoreTest(unittest.TestCase):
-    """Altlast B-019: Das letzte Okula-Startskript stellt SyncForegroundPolicy her (PowerShell und Notfall im .cmd)."""
-
-    def test_restore_in_both_scripts(self):
-        fn = wintweaks.RESTORE_START
-        others = fn.index("if (-not $others) {")
-        sync = fn.index("$syncSaved = Join-Path $OkulaGp 'SyncForegroundPolicy__AFTER__'")
-        self.assertLess(others, sync)
-        self.assertLess(sync, fn.index("$base = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy'"))
-        block = fn[sync:fn.index("$base = ")]
-        self.assertIn("$syncKey = 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon'",
-                      block)
-        self.assertIn("if ($was -match '^dword:(\\d+)$') {", block)
-        self.assertIn("New-ItemProperty -LiteralPath $syncKey -Name 'SyncForegroundPolicy' -Value $v -PropertyType "
-                      "DWord", block)
-        self.assertIn("Remove-ItemProperty -LiteralPath $syncKey -Name 'SyncForegroundPolicy'", block)
-        self.assertLess(block.index("Remove-ItemProperty"), block.index("Remove-Item -LiteralPath $syncSaved"))
-        self.assertIn("$syncError = 'SyncForegroundPolicy nicht zurückgesetzt", block)
-        # B-020: Sicherung schon weg (anderes Skript war schneller) = kein Fehler
-        catch = block[block.index("} catch {"):]
-        self.assertLess(catch.index("if (Test-Path -LiteralPath $syncSaved) {"), catch.index("$syncError = "))
-        # Fehler erst nach dem Aufräumen der Registrierung, mit den übrigen Hinweisen
-        self.assertLess(fn.index("$removed++"), fn.index("if ($syncError) { throw ((@($notes) + $syncError)"))
-        tweak = wintweaks.build_script({"cortana"})
-        self.assertIn("Join-Path $OkulaGp 'SyncForegroundPolicy.okula-nachher'", tweak)
-        self.assertIn("Join-Path $OkulaGp 'SyncForegroundPolicy.okula-nachher'", software.SCRIPT.replace(
-            "__RESTORE__", fn).replace("__AFTER__", deploy.TWEAK_AFTER))
-
-    def test_cmd_emergency_restore(self):
+        # Agent-Sticks vor B-020 gibt es nicht mehr: auch kein Wiederherstellen in den Startskripten
+        self.assertNotIn("SyncForegroundPolicy", wintweaks.build_script({"cortana", "start_clean", "apps_widgets"}))
+        self.assertNotIn("SyncForegroundPolicy", software.SCRIPT.replace("__RESTORE__", wintweaks.RESTORE_START))
         for cmd in (deploy.TWEAK_CMD_TEXT, deploy.SOFTWARE_CMD_TEXT):
-            self.assertTrue(cmd.isascii())
-            lines = cmd.split("\r\n")
-            guard = lines.index("if defined OKULA_ANDERE goto ende")
-            check = lines.index('if not exist "%OKULA_GP%\\SyncForegroundPolicy.okula-nachher" goto ende')
-            self.assertLess(guard, check)
-            self.assertLess(lines.index(")"), check)                       # nach gpt.ini/scripts.ini
-            self.assertLess(check, lines.index(":ende"))
-            self.assertIn('set /p OKULA_SYNC=<"%OKULA_GP%\\SyncForegroundPolicy.okula-nachher"', lines)
-            self.assertIn('set "OKULA_KEY=HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon"',
-                          lines)
-            self.assertIn('if /i "%OKULA_SYNC:~0,6%"=="dword:" reg add "%OKULA_KEY%" /v SyncForegroundPolicy '
-                          '/t REG_DWORD /d %OKULA_SYNC:~6% /f >nul 2>&1', lines)
-            self.assertIn('if /i not "%OKULA_SYNC:~0,6%"=="dword:" reg delete "%OKULA_KEY%" /v SyncForegroundPolicy '
-                          '/f >nul 2>&1', lines)
-            self.assertLess(lines.index('del /f /q "%OKULA_GP%\\SyncForegroundPolicy.okula-nachher" >nul 2>&1'),
-                            lines.index(":ende"))
+            self.assertNotIn("SyncForegroundPolicy", cmd)
 
 
 class LaterAndStartMenuTest(unittest.TestCase):

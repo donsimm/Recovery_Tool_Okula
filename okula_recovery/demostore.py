@@ -76,20 +76,8 @@ def ensure(root: Path | None = None) -> Path:
 
 
 def ensure_software(root: Path) -> None:
-    """Software-Bibliothek im Demo-Speicher (Ä-041) mit den Beispiel-Installern füllen, solange sie leer ist.
-
-    Ältere Demo-Speicher hatten die Beispiele in Verteilen/Software (I-020): diese Dateien und die dort angelegten
-    Beschreibungen werden entfernt – Verteilen/Software gehört nur noch zu Ordner senden."""
+    """Software-Bibliothek im Demo-Speicher (Ä-041) mit den Beispiel-Installern füllen, solange sie leer ist."""
     from okula_recovery import software
-    old = distribute.root(root) / "Software"
-    for name, data in DEMO_INSTALLERS.items():
-        path = old / name
-        try:
-            if path.is_file() and not path.is_symlink() and path.read_bytes() == data:
-                path.unlink()
-        except OSError:
-            pass
-    software.cleanup_distribute(root)
     if software.scan(root, write=False):
         return
     software.ensure_library(root)

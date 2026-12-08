@@ -850,11 +850,9 @@ function Invoke-OkulaStartRestore {
     # Weitere Okula-Startskripte noch offen (z. B. Software installieren): das letzte stellt den Stand her.
     # Rückgabe: Hinweis fürs Protokoll (oder nichts). Fehler nur, wenn scripts.ini bleibt – lässt sich ein leerer,
     # von Windows gerade verwendeter Ordner nicht löschen (B-017) oder ein Eintrag in der Registrierung nicht
-    # entfernen (B-018), ist das nur ein Hinweis. Altlast B-019: SyncForegroundPolicy nicht zurückgesetzt = Fehler
-    # (am Ende, nach dem Aufräumen der Registrierung). B-020: Was das andere Skript schon erledigt hat („nicht
+    # entfernen (B-018), ist das nur ein Hinweis. B-020: Was das andere Skript schon erledigt hat („nicht
     # vorhanden“), ist weder Fehler noch Hinweis – nur was danach noch übrig ist.
     $notes = @()
-    $syncError = $null
     $others = @(Get-ChildItem -LiteralPath $OkulaStartup -Filter 'okula-*.cmd' -Force -ErrorAction SilentlyContinue |
                 Where-Object { $_.BaseName -ne $OkulaName })
     if (-not $others) {
@@ -884,37 +882,6 @@ function Invoke-OkulaStartRestore {
             if ((Test-Path -LiteralPath $folder) -and -not @(Get-ChildItem -LiteralPath $folder -Force)) {
                 try { Remove-Item -LiteralPath $folder -Force -ErrorAction Stop }
                 catch { $notes += ('leerer Ordner {0} bleibt (wird gerade verwendet, ohne Wirkung)' -f $sub) }
-            }
-        }
-        # Altlast B-019: Agents mit B-019 setzten die Richtlinie „immer auf das Netzwerk warten“
-        # (SyncForegroundPolicy) und sicherten den Stand von vorher – seit B-020 nicht mehr; ein noch gesicherter
-        # Stand wird hier wiederhergestellt. Gilt ab dem nächsten Start.
-        $syncSaved = Join-Path $OkulaGp 'SyncForegroundPolicy__AFTER__'
-        if (Test-Path -LiteralPath $syncSaved) {
-            try {
-                $was = ([string](Get-Content -LiteralPath $syncSaved -Raw -ErrorAction Stop)).Trim()
-                $syncKey = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\CurrentVersion\Winlogon'
-                if ($was -match '^dword:(\d+)$') {
-                    $old = $Matches[1]
-                    $v = [BitConverter]::ToInt32([BitConverter]::GetBytes([uint32]$old), 0)
-                    if (-not (Test-Path -LiteralPath $syncKey)) { New-Item -Path $syncKey -Force | Out-Null }
-                    New-ItemProperty -LiteralPath $syncKey -Name 'SyncForegroundPolicy' -Value $v -PropertyType DWord `
-                        -Force -ErrorAction Stop | Out-Null
-                    $notes += ('SyncForegroundPolicy wieder {0} wie vorher' -f $old)
-                } else {
-                    if ((Test-Path -LiteralPath $syncKey) -and
-                        ($null -ne (Get-Item -LiteralPath $syncKey).GetValue('SyncForegroundPolicy'))) {
-                        Remove-ItemProperty -LiteralPath $syncKey -Name 'SyncForegroundPolicy' -ErrorAction Stop
-                    }
-                    $notes += 'SyncForegroundPolicy entfernt wie vorher'
-                }
-                Remove-Item -LiteralPath $syncSaved -Force -ErrorAction Stop
-            } catch {
-                $why = $_.Exception.Message
-                # B-020: Sicherung schon weg = das andere Okula-Startskript hat den Stand hergestellt – kein Fehler
-                if (Test-Path -LiteralPath $syncSaved) {
-                    $syncError = 'SyncForegroundPolicy nicht zurückgesetzt (Anmeldung wartet weiter auf das Netzwerk): ' + $why
-                }
             }
         }
     }
@@ -957,7 +924,6 @@ function Invoke-OkulaStartRestore {
         }
     }
     if ($removed) { $notes += ('{0} Eintrag/Einträge von Okula-Startskripten in der Registrierung entfernt' -f $removed) }
-    if ($syncError) { throw ((@($notes) + $syncError) -join '; ') }
     if ($notes) { return ($notes -join '; ') }
 }""".replace("__LOCKWAIT__", str(RESTORE_LOCK_WAIT)).replace("__LOCK__", RESTORE_LOCK)
 
