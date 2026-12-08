@@ -22,7 +22,7 @@ from datetime import datetime, timedelta
 from pathlib import Path, PurePosixPath
 from typing import Callable
 
-from okula_recovery import agentclient, bitlocker_keys, config, distribute, jobs, nas
+from okula_recovery import agentclient, bitlocker_keys, config, devices, distribute, jobs, nas
 
 COUNTDOWN = 30
 REARM_HOURS = 72                 # 3 Tage
@@ -116,6 +116,25 @@ def disk_label(disk: dict) -> str:
 
 def find_disk(disks: list[dict], key: str) -> dict | None:
     return next((d for d in disks if key and disk_key(d) == key), None)
+
+
+def matching_disks(disks: list[dict], key: str) -> list[dict]:
+    """Alle Disks mit diesem Schlüssel. Ohne Seriennummer ist er nur „Modell|Grösse“ – zwei baugleiche Disks
+    treffen dann beide (Ä-048, R-client 3): vor dem Löschen als Fehler werten, nie einfach die erste nehmen."""
+    return [d for d in disks if key and disk_key(d) == key]
+
+
+def mac_mismatch(dev, agent) -> str:
+    """Ä-048 (R-client 3): Passt die MAC des Agents (Beacon) zu den bekannten MACs des Geräts? "" = ja bzw. nicht
+    prüfbar (keine MAC, Platzhalter, Gerät ohne bekannte MAC). Sonst der Grund – dann nichts löschen: Zwei Geräte
+    mit derselben Kennung ab Werk (B-001) werden über die Agent-ID sonst verwechselt."""
+    mac = (getattr(agent, "mac", "") or "").lower()
+    known = {m.lower() for m in getattr(dev, "macs", None) or []}
+    if not devices.real_mac(mac) or not known or mac in known:
+        return ""
+    return (f"Netzwerkkarte {mac} ist von „{dev.name}“ nicht bekannt – evtl. ein anderes Gerät mit gleicher "
+            "Kennung ab Werk. Nichts gelöscht. Ist es dasselbe Gerät (z. B. anderer USB-Netzwerkadapter): "
+            "Gerät neu anschliessen, die Karte ist jetzt erfasst")
 
 
 def image_path(nas_root: str | Path, rel: str) -> Path:
@@ -335,6 +354,15 @@ class Engine:
             return False
         if dev.id in self.runs or self.jobs.summary(dev.id) or problems(s, self._root(dev)):
             return False  # läuft schon, ist erledigt/abgebrochen (bis neu angeschlossen) oder unvollständig
+        mismatch = mac_mismatch(dev, agent)      # Ä-048 (R-client 3): vor jedem Löschen
+        if mismatch:
+            run = Run("error", text=f"Automatisierung nicht gestartet – {mismatch}")
+            self.runs[dev.id] = run              # erst nach dem Trennen wieder prüfen (offline)
+            s.last_error = run.text
+            self._save(dev, s)
+            self.store.add_history(dev, "automatisierung", run.text, ok=False)
+            self.on_change(dev.id)
+            return False
         run = Run("countdown", left=self.countdown_seconds)
         self.runs[dev.id] = run
         self.on_change(dev.id)
@@ -577,10 +605,14 @@ def automation_work(ip: str, key: bytes, port: int, dev, s: Settings, nas_root: 
             if not image.exists():
                 raise AutomationError(f"Image nicht gefunden: {s.image}")
             info = agentclient.get_info(ip, key, port)
-            disk = find_disk(info.get("disks") or [], s.disk_key)
-            if disk is None:
+            hits = matching_disks(info.get("disks") or [], s.disk_key)
+            if not hits:
                 raise AutomationError(f"Zieldisk {s.disk_label or s.disk_key} nicht im Gerät gefunden – "
                                       "nichts gelöscht")
+            if len(hits) > 1:                    # Ä-048 (R-client 3): baugleiche Disks ohne Seriennummer
+                raise AutomationError(f"Zieldisk {s.disk_label or s.disk_key} nicht eindeutig – {len(hits)} gleiche "
+                                      "Disks ohne Seriennummer im Gerät, nichts gelöscht. Von Hand zurückspielen")
+            disk = hits[0]
             target = disk["path"]
             jm.log(job, f"Zieldisk {disk_label(disk)} = {target}")
 

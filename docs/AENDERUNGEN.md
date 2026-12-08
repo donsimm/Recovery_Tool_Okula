@@ -52,7 +52,7 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung | Gemeldet |
 |---|---|---|---|---|---|
-| Ä-048 | 🟡 | offen | Okuli (Review) | **Robustheit Agent, Netz und Oberfläche (Sammelpunkt aus dem Review).** ~~Agent: TLS-Handshake ohne Timeout/accept ungeschützt (R-agent 2), Neustart-Timer prüft Disk-Lock nicht erneut (R-agent 3), `wimlib-imagex` läuft nach Verbindungsabbruch weiter (R-agent 1), Kleines R-agent 4–9~~ (Teil 1, erledigt 08.12.). Tool: Beacons ungeprüft legen Geräte an, keine Obergrenze (R-client 6); NAS-Zugriffe im GTK-Hauptthread frieren bei hängendem CIFS ein (R-ui 2), `refresh_images` überholt sich (R-ui 4), Kleines R-ui 3, 5–8. Software-Bibliothek: Programme, die ein Auftrag gerade überträgt, lassen sich löschen (Rest aus B-026). ~~Windows: Int32-Rückgabewerte (R-win 5), Kindprozesse bei Timeout (R-win 6)~~ (Teil 1, erledigt 08.12.). Gleiche Board-UUID → falsches Gerät (R-client 3) zuerst prüfen. [REVIEW-2026-11-25.md](REVIEW-2026-11-25.md) | 25.11. |
+| Ä-048 | 🟡 | offen | Okuli (Review) | **Robustheit (Rest aus dem Review).** Teil 1 (Agent, Windows-Skripte) und Teil 2 (Oberfläche, Geräte-Erkennung) erledigt 08.12. Offen: Software-Bibliothek – Programme, die ein Auftrag gerade überträgt, lassen sich löschen (Rest aus B-026); `automation.problems()` in `consider` und das Auflisten im Dialog „Ordner senden“ greifen noch im Hauptthread aufs NAS. [REVIEW-2026-11-25.md](REVIEW-2026-11-25.md) | 25.11. |
 | Ä-049 | ⚪ | offen | Okuli (Review) | **`ui.py` (4457 Zeilen) aufteilen** – erster Schritt als Mixins (`ui_const`, `ui_storage`, `ui_devices`, `ui_vm`, `ui_actions`), `win.xxx` bleibt stabil; Vorschlag [REVIEW-2026-11-25.md](REVIEW-2026-11-25.md) R-ui. Teil von Ä-005 (dort Version 0.1.0 überholt: steht auf 0.2.0, Tag v0.2.0 gesetzt 25.11.) | 25.11. |
 | Ä-047 | 🟡 | offen | Dominik/Okuli | **„Sperrbildschirm aus“ in die Vorlage Clean aufnehmen.** Clean = Windows ohne Werbung; der Sperrbildschirm zeigt Windows Spotlight (Werbung, Tipps). Heute fehlt `lockscreen_off` in `TEMPLATES["Clean"]` (`wintweaks.py`), beim VM-Test 25.11. darum nicht gewählt. Tests anpassen (Vorlagen-Inhalt, „Clean (geändert)“-Erkennung) | 25.11. |
 | Ä-003 | 🟡 | offen | Claude | **Images und Backups auf dem NAS verschlüsseln:** Sie enthalten Personendaten (revDSG Art. 8, Datensicherheit). Minimum: SMB3-Verschlüsselung (`mount.cifs … seal`). Besser: Verschlüsselung im Datenstrom (z. B. `age` nach `zstd`), Schlüssel root-lesbar und zusätzlich auf Papier | 31.10. (Analyse) |
@@ -302,6 +302,32 @@ Gerätename = Name im Tool.
 Neueste zuoberst.
 
 ### 08.12.2026
+- **Ä-048 Teil 2 – Robustheit Tool und Oberfläche** (Von: Okuli/Review 25.11.; Prompt
+  [AE-048b](prompts/AE-048b-robustheit-tool.md)). Ä-048 bleibt offen (Teil 1 Agent/Windows, Software-Bibliothek).
+  *NAS im Hintergrund (R-ui 2):* neues Modul `hintergrund.py` – `NasMount` hält den Zustand der letzten
+  `refresh_nas_status`-Abfrage, `_nas_root()` liest nur noch diesen Wert (kein `os.path.ismount` im Hauptthread);
+  hängt eine Abfrage über 60 s, gilt das NAS als nicht verbunden („NAS antwortet nicht“), eine Anfrage während einer
+  laufenden Abfrage löst danach genau eine weitere aus. Master/Demo im Kontextmenü aus dem letzten Scan
+  (`_image_info`), Herkunft des Images (Image prüfen → Verlauf, Master markieren → I-041-Warnung) und das Schreiben der
+  Master-Markierung per `run_async`; `is_demo_image` und `image_source_device` entfallen.
+  *Laufnummer (R-ui 4):* `refresh_images` und `open_folder` verwerfen Ergebnisse älterer Läufe
+  (`hintergrund.Laufnummer`). *R-ui 3:* „Ordner senden“ – `distribute.ensure` mit `OSError` → Meldung.
+  *Kleines:* Wake-on-LAN erst senden, dann „Agent beim nächsten Start“ vormerken (R-ui 5); vor `execve` nach dem
+  Import Demo-Gerät beenden (R-ui 6); Drag-and-Drop überspringt nicht umwandelbare URIs, `Gtk.drag_finish` immer
+  (R-ui 7); `vm_power` → `vm_shutdown` ohne toten Reboot-Zweig, Durchreicher `windows_disk` und
+  `getattr(self, "_image_tree")` weg (R-ui 8). Kaputte Schlüsseldatei: beim Start Meldung „Schlüssel für die
+  Agent-Sticks nicht lesbar“, Tool endet (früher Absturz in `MainWindow.__init__`). Verlauf von Hand gestarteter
+  Aufträge und „VM-Disk vergrössern“: Fehler nicht mehr als „abgebrochen“ überdeckt (wie B-028).
+  *Geräte-Erkennung (R-client 6):* neue Geräte nur nach erfolgreichem Inventar-Abruf mit dem Schlüssel – kein Eintrag
+  mehr aus dem Beacon (auch nicht für Sticks ohne Steuerdienst; Hinweis in der Statuszeile, neuer Versuch nach 30 s);
+  `discovery.BeaconLimit` höchstens 20 Beacons je IP in 10 s (mehr: kein Ack, nicht ausgewertet), höchstens 1024
+  verfolgte IPs; höchstens 256 verbundene Agents (`discovery.room_for`); Steuer-Port nur 1024–65535.
+  *Falsches Gerät (R-client 3):* geprüft – der B-001-Fall war **nicht** abgefangen (Gerät A offline → `store.match`
+  trifft A über die Agent-ID, Countdown startet sofort). Neu: `automation.mac_mismatch` – meldet der Agent eine echte
+  MAC, die das Gerät nicht kennt, startet die Automatisierung nicht (Verlauf, letzter Fehler, nichts gelöscht);
+  mehrere gleiche Treffer der Zieldisk (`matching_disks`, baugleiche Disks ohne Seriennummer) → Fehler, nichts
+  gelöscht. Hilfe *Probleme lösen* ergänzt. Tests `tests/test_hintergrund.py`, `tests/test_ui_klein.py`,
+  `tests/test_erkennung.py`. Kein neuer Agent-Stick. Prüfung [TESTS.md](TESTS.md) „Ä-048 Teil 2“.
 - **B-032 – Fenster friert beim Netzwerkstart-Vorbereiten ein; Absturz- und Hänger-Protokoll** (Von: Dominik,
   08.12.; Prompt [B-032](prompts/B-032-einfrieren-netzwerkstart.md)).
   *Protokoll:* neues Modul `absturz.py` – `~/.local/state/okula-recovery/absturz.log` (unter sudo im Home von

@@ -13,6 +13,7 @@ import socket
 import subprocess
 import threading
 import time
+from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -22,6 +23,8 @@ MAX_PACKET = 8192
 PROTOCOL_VERSION = 1
 BEACON_TYPE = "okula-agent"
 ACK_TYPE = "okula-server"
+MIN_CONTROL_PORT = 1024   # Steuer-Port des Agents: nur 1024–65535 (Ä-048)
+MAX_AGENTS = 256          # höchstens so viele gleichzeitig verbundene Agents (Ä-048)
 
 
 @dataclass
@@ -150,7 +153,7 @@ def parse_beacon(data: bytes, sender_ip: str) -> AgentInfo | None:
     return AgentInfo(agent_id=str(msg.get("id") or sender_ip), hostname=str(msg.get("hostname") or ""),
                      ip=sender_ip, mac=str(msg.get("mac") or ""), vendor=str(msg.get("vendor") or ""),
                      product=str(msg.get("product") or ""), disks=disks, version=str(msg.get("version") or ""),
-                     control_port=_int(msg.get("control")), busy=bool(msg.get("busy")),
+                     control_port=_port(msg.get("control")), busy=bool(msg.get("busy")),
                      job=str(msg.get("job") or "")[:40], progress=_fraction(msg.get("progress")),
                      inventory_version=_int(msg.get("inv")),
                      last_seen=time.monotonic())
@@ -170,6 +173,54 @@ def _int(v) -> int:
         return 0
 
 
+def _port(v) -> int:
+    """Steuer-Port aus dem Beacon: nur 1024–65535, sonst 0 (= kein Steuerdienst). Ä-048 (R-client 6): das Tool
+    soll sich nicht zu beliebigen Diensten im LAN verbinden lassen (z. B. Port 22, 445)."""
+    port = _int(v)
+    return port if port >= MIN_CONTROL_PORT else 0
+
+
+class BeaconLimit:
+    """Ä-048 (R-client 6): höchstens PER_IP Beacons je Absender-IP in WINDOW Sekunden; mehr werden verworfen (kein
+    Ack, keine Auswertung). Ein Agent sendet etwa alle 3 s – genug Reserve für mehrere Agents hinter einer IP.
+    Höchstens MAX_IPS Absender werden gleichzeitig verfolgt; ist die Liste voll, bleiben neue Absender draussen,
+    bis alte abgelaufen sind."""
+
+    PER_IP = 20
+    WINDOW = 10.0
+    MAX_IPS = 1024
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic):
+        self._clock = clock
+        self._hits: dict[str, deque] = {}
+
+    def allow(self, ip: str) -> bool:
+        now = self._clock()
+        hits = self._hits.get(ip)
+        if hits is None:
+            if len(self._hits) >= self.MAX_IPS:
+                self._prune(now)
+                if len(self._hits) >= self.MAX_IPS:
+                    return False
+            hits = self._hits[ip] = deque()
+        while hits and now - hits[0] > self.WINDOW:
+            hits.popleft()
+        if len(hits) >= self.PER_IP:
+            return False
+        hits.append(now)
+        return True
+
+    def _prune(self, now: float) -> None:
+        for ip in [ip for ip, h in self._hits.items() if not h or now - h[-1] > self.WINDOW]:
+            del self._hits[ip]
+
+
+def room_for(agents: dict, agent_id: str) -> bool:
+    """Ä-048 (R-client 6): Darf ein Beacon mit dieser Agent-ID in die Liste der verbundenen Agents? Bekannte immer,
+    neue nur bis MAX_AGENTS – wechselnde gefälschte IDs füllen sonst Speicher und starten Inventar-Abrufe."""
+    return agent_id in agents or len(agents) < MAX_AGENTS
+
+
 class Listener:
     """Empfängt Beacons im Hintergrund und ruft on_agent(AgentInfo) auf (aus dem Empfangs-Thread)."""
 
@@ -179,6 +230,7 @@ class Listener:
         self.server_name = server_name or socket.gethostname()
         self._sock: socket.socket | None = None
         self._stop = threading.Event()
+        self.limit = BeaconLimit()
 
     def start(self) -> None:
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -202,6 +254,8 @@ class Listener:
                 continue
             except OSError:
                 break
+            if not self.limit.allow(ip):     # Ä-048: Flut von einer IP – kein Ack (kein Reflektor), nicht auswerten
+                continue
             info = parse_beacon(data, ip)
             if info is None:
                 continue

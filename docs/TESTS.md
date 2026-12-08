@@ -1169,3 +1169,36 @@ Voraussetzung: neuer Agent-Stick bzw. Netzwerkstart neu vorbereiten (Agent geän
 - [ ] Dasselbe ohne Bereitstellungspaket: beide Zeilen weiter „Hinweis“ mit Pro-Text
 - [ ] OneDrive entfernen (Pro): Zeile mit „OneDriveSetup /uninstall: <Code>“; bei Code ≠ 0 und OneDrive weg „ok …
       Rückgabewert ohne Folgen“, bei OneDrive noch installiert „Hinweis: OneDrive ist noch installiert“ (B-024)
+
+### Ä-048 Teil 2 Robustheit Tool und Oberfläche
+Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick).
+- [ ] Start: NAS wird wie bisher eingehängt, rechts „● NAS verbunden“, Images und Reiter *Dateien* laden
+- [ ] NAS-Kabel ziehen (bzw. NAS-Port am Switch trennen): Fenster bleibt bedienbar (Menüs, Geräteliste, Images
+      anklicken, Rechtsklick auf ein Image); spätestens nach gut 1–1,5 min „● NAS nicht verbunden – NAS antwortet
+      nicht …“, Listen leer bzw. NAS-Knöpfe gesperrt; `absturz.log` ohne „Hauptschleife hängt“
+- [ ] Kabel wieder einstecken: Anzeige wird von selbst wieder grün, Images erscheinen wieder
+- [ ] Image löschen, sofort danach F5 mehrmals: das gelöschte Image taucht nicht wieder auf
+- [ ] Reiter *Dateien*: schnell nacheinander in zwei Ordner doppelklicken – angezeigt wird der zuletzt gewählte
+- [ ] Rechtsklick auf ein Image → *Als Master-Image markieren* / *Master-Markierung entfernen*: ★ erscheint bzw.
+      verschwindet; bei einem Image aus einer VM mit Gastagent kommt die Warnung (I-041) wie bisher
+- [ ] *Image prüfen …* bei einem Okula-Image: Eintrag „Image geprüft …“ im Verlauf des Geräts wie bisher
+- [ ] *Ordner senden …* bei schreibgeschütztem NAS: Meldung „Ordner „Verteilen“ auf dem NAS nicht nutzbar …“ statt
+      nichts
+- [ ] *Einschalten und Agent starten* (Wake-on-LAN) bei einem Gerät mit „Netzwerkstart zuerst“: startet in den Agent
+      wie bisher
+- [ ] Demo-Gerät einschalten, dann *Einstellungen importieren …*: nach dem Neustart des Tools läuft kein alter
+      Demo-Prozess mehr (`pgrep -af demo_agent` zeigt höchstens einen)
+- [ ] ISO aus dem Dateimanager auf „Betriebssysteme“ ziehen bzw. Dateien in den Reiter *Dateien* ziehen: wie bisher
+- [ ] VM ohne Agent → *Herunterfahren*: Rückfrage „… herunterfahren?“, VM fährt herunter
+- [ ] Kaputte Schlüsseldatei (nur mit Kopie!): `cp ~/.config/okula-recovery/agent.key /tmp/agent.key.bak`,
+      `echo kaputt > ~/.config/okula-recovery/agent.key`, Tool starten → Meldung „Schlüssel für die Agent-Sticks nicht
+      lesbar“, Tool endet; danach `cp /tmp/agent.key.bak ~/.config/okula-recovery/agent.key` → Tool startet normal
+- [ ] Restore von Hand starten, Netzwerkkabel am Gerät ziehen, danach *Abbrechen*: Verlauf zeigt „fehlgeschlagen: …“
+      mit Ursache, nicht „abgebrochen“
+- [ ] Bekanntes Gerät mit Agent-Stick: verbindet sich wie bisher. Neues Gerät: erscheint, sobald das Inventar
+      gelesen ist (unter „Neu / nicht einsortiert“)
+- [ ] Agent-Stick eines anderen Tools (anderer Schlüssel): kein neues Gerät, Statuszeile „Agent an … nicht erfasst –
+      Inventar nicht lesbar …“
+- [ ] Automatisierung an einem Gerät, Agent-Stick mit anderem USB-Netzwerkadapter (MAC dem Gerät unbekannt): startet
+      nicht, Verlauf „Automatisierung nicht gestartet – Netzwerkkarte … nicht bekannt … Nichts gelöscht“; Gerät neu
+      anschliessen → läuft

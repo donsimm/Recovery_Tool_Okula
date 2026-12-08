@@ -1643,6 +1643,9 @@ Damit kommen nur die NAS-Einstellungen mit (ohne Passwort)."""),
 •  Sind Gerät und Server im selben Netzwerk?
 •  Firewall auf dem Server: Ports freigeben (Kapitel <i>Erste Schritte</i>).
 •  Startet das Gerät wirklich vom Stick? Im Boot-Menü den USB-Stick wählen.
+•  Unten steht „Agent an … nicht erfasst“ oder „ohne Steuerdienst“: Ein neues Gerät erscheint erst, wenn sein
+    Inventar mit dem Schlüssel des Tools gelesen ist. Passt der Schlüssel nicht oder ist der Stick zu alt,
+    den Agent-Stick neu erstellen bzw. den Netzwerkstart neu vorbereiten.
 
 <b>Aufträge sind langsam</b>
 •  Bandbreite in <i>Menü → Einstellungen …</i> prüfen: Ist <i>Bandbreite begrenzen</i> angehakt, teilen sich
@@ -1708,6 +1711,11 @@ Damit kommen nur die NAS-Einstellungen mit (ohne Passwort)."""),
 •  Steht <i>wieder aktiv in …</i>? Die Automatisierung lief schon. Häkchen <i>Auto</i> neu setzen, wenn sie sofort laufen soll.
 •  Nach einem Fehler oder Esc: Gerät neu starten, dann startet sie neu.
 •  Meldung „Agent zu alt“: Agent-Stick neu erstellen bzw. Netzwerkstart neu vorbereiten.
+•  Meldung „Netzwerkkarte … ist von … nicht bekannt“: Der Agent meldet eine Netzwerkkarte, die zu diesem Gerät
+    nicht erfasst ist – evtl. ein baugleiches Gerät mit gleicher Kennung ab Werk. Zum Schutz wird nichts gelöscht.
+    Ist es dasselbe Gerät (z. B. anderer USB-Netzwerkadapter), das Gerät neu anschliessen.
+•  Meldung „Zieldisk … nicht eindeutig“: Im Gerät stecken baugleiche Disks ohne Seriennummer. Zum Schutz wird
+    nichts gelöscht – das Image von Hand zurückspielen.
 
 <b>Name oder Windows-Schlüssel wurden nicht gesetzt</b>
 •  Das geht nur bei einem Master-Image, das mit Sysprep vorbereitet wurde. Das Log sagt es.

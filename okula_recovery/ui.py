@@ -57,6 +57,7 @@ OS_ICONS = {"windows": "okula-os-windows", "linux": "okula-os-linux", "other": "
 
 # Gerät gilt als getrennt, wenn so lange kein Beacon seines Agents kam
 AGENT_TIMEOUT = 15
+INV_RETRY = 30             # Inventar nicht lesbar und Gerät unbekannt: so lange bis zum nächsten Versuch (s, Ä-048)
 TWIN_AGENT_TIMEOUT = 300   # Zwilling bestücken: so lange auf den Agent in der VM warten (s)
 VM_POLL = 5  # Sekunden zwischen den Zustandsabfragen der VMs (ein virsh-Aufruf für alle)
 VM_OFF = ("shut off", "crashed")
@@ -155,6 +156,8 @@ class MainWindow(Gtk.ApplicationWindow):
         self.online: dict[str, str] = {}            # Geräte-ID → Agent-ID der verbundenen Geräte
         self.inv_seen: dict[str, int] = {}          # Agent-ID → zuletzt geholte Inventar-Version
         self.inv_pending: set[str] = set()
+        self.inv_retry: dict[str, float] = {}       # Agent-ID → frühester neuer Inventar-Versuch (Ä-048)
+        self.unknown_noted: set[str] = set()        # Agents ohne Steuerdienst, schon gemeldet (Ä-048)
         self.device_windows: dict[str, DeviceWindow] = {}
         self._win_state: dict[str, tuple] = {}
         self._devices_loaded = False
@@ -3723,20 +3726,21 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def _on_agent(self, info: discovery.AgentInfo) -> bool:
         info.agent_id = aid = self._agent_key(info)
+        if not discovery.room_for(self.agents, aid):      # Ä-048 (R-client 6): Obergrenze verbundener Agents
+            return False
         self.agents[aid] = info
         dev = self._device_for_agent(info)
         if dev is not None and self.online.get(dev.id) != aid:
             self._set_online(dev, aid)
-        if info.control_port and aid not in self.inv_pending and self.inv_seen.get(aid) != info.inventory_version:
+        if info.control_port and aid not in self.inv_pending and self.inv_seen.get(aid) != info.inventory_version \
+                and time.monotonic() >= self.inv_retry.get(aid, 0.0):
             self.fetch_inventory(info)
-        elif not info.control_port and dev is None:
-            # alter Stick ohne Steuerdienst: mit dem erfassen, was der Beacon meldet
-            dev, _new = self.store.register(aid, info.ip, info.mac, beacon_inventory(info), info.hardware or info.ip,
-                                            online=self.online)
-            self._after_split()
-            self.device_of_agent[aid] = dev.id
-            self._set_online(dev, aid)
-            self.refresh_devices()
+        elif not info.control_port and dev is None and aid not in self.unknown_noted:
+            # Ä-048 (R-client 6): ohne Steuerdienst (alter Stick, Stick ohne Schlüssel) kein neues Gerät aus dem
+            # Beacon – erfasst wird nur nach erfolgreichem Inventar-Abruf mit dem Schlüssel
+            self.unknown_noted.add(aid)
+            self.status(f"Agent an {info.ip} ohne Steuerdienst (Stick zu alt oder ohne Schlüssel) – nicht erfasst. "
+                        "Agent-Stick neu erstellen")
         self.update_device_rows()
         return False
 
@@ -3747,16 +3751,22 @@ class MainWindow(Gtk.ApplicationWindow):
 
         def done(result) -> None:
             self.inv_pending.discard(aid)
-            self.inv_seen[aid] = version
             current = self.agents.get(aid, info)
             if isinstance(result, Exception):
-                self.status(f"Inventar von {current.ip} nicht lesbar: {result}")
                 if self._device_for_agent(current) is not None:
+                    self.inv_seen[aid] = version
+                    self.status(f"Inventar von {current.ip} nicht lesbar: {result}")
                     self.update_device_rows()
                     return
-                inv = beacon_inventory(current)
-            else:
-                inv = result
+                # Ä-048 (R-client 6): kein Gerät aus dem Beacon anlegen – nur nach erfolgreichem Abruf mit dem
+                # Schlüssel. Später noch einmal versuchen (Agent startet evtl. noch).
+                self.inv_retry[aid] = time.monotonic() + INV_RETRY
+                self.status(f"Agent an {current.ip} nicht erfasst – Inventar nicht lesbar: {result}")
+                self.update_device_rows()
+                return
+            self.inv_seen[aid] = version
+            self.inv_retry.pop(aid, None)
+            inv = result
             dev, new = self.store.register(aid, current.ip, current.mac, inv, current.hardware or current.ip,
                                            online=self.online)
             self._after_split()
@@ -3820,6 +3830,8 @@ class MainWindow(Gtk.ApplicationWindow):
                 continue
             del self.agents[aid]
             self.inv_seen.pop(aid, None)  # beim nächsten Start Inventar neu holen
+            self.inv_retry.pop(aid, None)
+            self.unknown_noted.discard(aid)
             for dev_id, a in list(self.online.items()):
                 if a != aid:
                     continue
@@ -4591,13 +4603,6 @@ def local_files(uris) -> list[str]:
         except GLib.Error:
             continue
     return paths
-
-
-def beacon_inventory(info: discovery.AgentInfo) -> dict:
-    """Notbehelf ohne Inventar (alter Stick, Fehler): das, was der Beacon meldet."""
-    return {"dmi": {k: v for k, v in (("sys_vendor", info.vendor), ("product_name", info.product)) if v},
-            "network": [{"name": "", "mac": info.mac}] if info.mac else [],
-            "disks": [{"name": d.name, "size": d.size, "model": d.model, "serial": d.serial} for d in info.disks]}
 
 
 def key_problem(load=None) -> str:
