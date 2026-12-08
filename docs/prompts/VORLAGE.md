@@ -44,7 +44,7 @@ Vor dem Start lesen: `CLAUDE.md`, `docs/PROJEKTLEITUNG.md`, den Eintrag <ID> in 
 
 - [ ] <beobachtbares Verhalten 1>
 - [ ] Alle Tests grün: `python3 -m unittest discover -s tests -t .`; neue Tests für <…>
-- [ ] Hilfe (F1) in `okula_recovery/help_window.py` angepasst, `tests/test_help.py` grün
+- [ ] Hilfe (F1) in `okula_recovery/help_text.py` angepasst, `tests/test_help.py` grün
 - [ ] `docs/AENDERUNGEN.md`: Eintrag ins „✅ Erledigt“-Protokoll, Kurzübersicht aktualisiert
 - [ ] `docs/TESTS.md`: Prüfschritte für das reale System unter „Offen“
 - [ ] `docs/TECHNIK.md`: Abschnitt ergänzt

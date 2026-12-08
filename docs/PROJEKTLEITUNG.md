@@ -117,4 +117,4 @@ Jede Prompt-Datei trägt oben eine Zeile `Status:` mit einem der Werte **Entwurf
 | `docs/TECHNIK.md` | Technik und Details aller Funktionen |
 | `docs/prompts/` | Prompts für Umsetzungs-Agenten, `VORLAGE.md` als Muster |
 | `docs/UEBERGABE.md` | Übergabe der letzten Projektleitungs-Sitzung (Stand, Offenes, Entscheide, Learnings) |
-| `okula_recovery/help_window.py` | Hilfe im Tool (F1) |
+| `okula_recovery/help_text.py` | Hilfe im Tool (F1) |

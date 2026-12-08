@@ -124,7 +124,7 @@ class HonestHintTest(unittest.TestCase):
 
     def test_tooltip_help_and_direct_install(self):
         self.assertIn(wintweaks.START_GPO_HINT, wintweaks.BY_KEY[wintweaks.START_CLEAN].tooltip)
-        help_text = (ROOT / "okula_recovery/help_window.py").read_text(encoding="utf-8")
+        help_text = (ROOT / "okula_recovery/help_text.py").read_text(encoding="utf-8")
         self.assertIn("stufenweise frei", help_text)
         self.assertIn("Bereitstellungspaket", help_text)
         clean = wintweaks.choice("Clean", wintweaks.TEMPLATES["Clean"])

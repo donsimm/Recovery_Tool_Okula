@@ -31,8 +31,8 @@ Frühere Stände: Protokoll unten und `git log`.
    am realen System ([TESTS.md](TESTS.md) „Übersicht“) – Dominik meldet sie über *Extras → Projektübersicht* (✔/✖),
    Okuli überträgt sie zu Beginn jeder Sitzung. Klein: Ausführungsrecht `packaging/okula-bitlocker`, BitLocker-Schlüssel
    beim Zusammenführen.
-3. **Ä-054** Prüfung auf sauberen Code: Bericht [REVIEW-2026-12-08.md](REVIEW-2026-12-08.md) (08.12.), Aufräumen in Paketen offen;
-   **Ä-049** (`ui.py` aufteilen) dort einordnen.
+3. **Ä-054** Prüfung auf sauberen Code: Bericht [REVIEW-2026-12-08.md](REVIEW-2026-12-08.md) (08.12.), Aufräumen in Paketen offen
+   (Paket 3 Hilfetexte erledigt 08.12.); **Ä-049** (`ui.py` aufteilen) dort einordnen.
 4. Am realen Gerät: **B-013** (OEM-Schlüssel), **B-004** (EliteBook UEFI).
 5. Danach neue Funktionen: **I-044** Raspberry Pi (zurückgestellt 08.12.), Datensicherheit (**I-016**, **I-006**,
    **Ä-003**), **I-017** Rescue, **I-011** Multicast.
@@ -332,6 +332,14 @@ Neueste zuoberst.
   `offline_error` läuft, ebenso das Entfernen des alten REG_SZ-Werts `ConfigureStartPins` (betrifft Windows-
   Installationen, nicht Sticks). Migration alter Demo-Installer (vor Ä-041) in `demostore` entfernt (C 1.9).
   *Agent-Stick:* `network.py` und `deploy.py` liegen auf dem Stick, Verhalten gleich – neuer Stick nicht zwingend.
+- **Ä-054 Paket 3 – Hilfetexte** (Von: Okuli aus [REVIEW-2026-12-08.md](REVIEW-2026-12-08.md) A 7.5 und A 3.6; Prompt
+  [Ä-054-3](prompts/AE-054-3-hilfetexte.md)). *Neu:* Die Hilfetexte `CHAPTERS` stehen unverändert (Zeichen für Zeichen)
+  als reine Daten in `okula_recovery/help_text.py` (ohne GTK); `help_window.py` enthält nur noch das Fenster (~90
+  Zeilen) und importiert `CHAPTERS` von dort – `from okula_recovery.help_window import CHAPTERS` geht weiter.
+  Doppeltes `set_line_wrap(True)` entfernt (`wrap=True` steht schon im Konstruktor). `tests/test_help.py` importiert
+  `CHAPTERS` direkt aus `help_text` statt per `ast`; `test_neustart` und `test_startmenue_neuinstallation` lesen den
+  Hilfetext aus `help_text.py`. Pfad in `CLAUDE.md`, `PROJEKTLEITUNG.md` und `prompts/VORLAGE.md` angepasst.
+  `install.sh` kopiert das ganze Paket, nichts zu ergänzen. Verhalten unverändert, kein neuer Agent-Stick nötig.
 - **Ä-047 – „Sperrbildschirm aus“ in der Vorlage Clean** (Von: Dominik/Okuli, 25.11.; Prompt
   [Ä-047](prompts/AE-047-clean-sperrbildschirm.md)). *Neu:* `TEMPLATES["Clean"]` enthält `lockscreen_off`
   (Windows Spotlight zeigt auf dem Sperrbildschirm Werbung und Tipps). *Gespeicherte Auswahlen:* `wintweaks.choice`

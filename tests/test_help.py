@@ -7,20 +7,9 @@ import unittest
 from pathlib import Path
 
 from okula_recovery import helpsearch
+from okula_recovery.help_text import CHAPTERS  # reine Daten, kein GTK nötig
 
 ROOT = Path(__file__).resolve().parent.parent
-HELP_FILE = ROOT / "okula_recovery" / "help_window.py"
-
-
-def load_chapters() -> list[tuple[str, str]]:
-    """CHAPTERS aus help_window.py – per ast, damit kein GTK nötig ist."""
-    for node in ast.walk(ast.parse(HELP_FILE.read_text(encoding="utf-8"))):
-        if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", "") == "CHAPTERS":
-            return ast.literal_eval(node.value)
-    raise AssertionError("CHAPTERS nicht gefunden")
-
-
-CHAPTERS = load_chapters()
 TITLES = [t for t, _ in CHAPTERS]
 
 
@@ -154,7 +143,7 @@ class HelpUpToDateTest(unittest.TestCase):
         missing = [f"{clean_label(m)} → {clean_label(label)}"
                    for m in ("_Menü", "_Tools", "E_xtras") for label in menus[m]
                    if label and clean_label(label) not in help_text]
-        self.assertEqual(missing, [], "Menüeinträge fehlen in der Hilfe (help_window.py)")
+        self.assertEqual(missing, [], "Menüeinträge fehlen in der Hilfe (help_text.py)")
 
     def test_c_cross_references(self):
         for title, text in CHAPTERS:

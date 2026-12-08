@@ -389,8 +389,8 @@ class SourcesTest(unittest.TestCase):
         uikit = (root / "uikit.py").read_text(encoding="utf-8")
         self.assertIn('"reboot-windows"', uikit)
         self.assertIn('"reboot-agent"', uikit)
-        self.assertIn("Neustart in Windows", (root / "help_window.py").read_text(encoding="utf-8"))
-        self.assertIn("Neustart in den Agent", (root / "help_window.py").read_text(encoding="utf-8"))
+        self.assertIn("Neustart in Windows", (root / "help_text.py").read_text(encoding="utf-8"))
+        self.assertIn("Neustart in den Agent", (root / "help_text.py").read_text(encoding="utf-8"))
         self.assertIn('cmd == "bootnext"', (root / "agent.py").read_text(encoding="utf-8"))
 
 
