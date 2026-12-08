@@ -210,7 +210,6 @@ class UsbDisk:
     size: int
     model: str = ""
     vendor: str = ""
-    transport: str = ""
     mountpoints: list[str] = field(default_factory=list)
     serial: str = ""
 
@@ -259,7 +258,7 @@ def parse_lsblk_disks(output: str) -> list[UsbDisk]:
             continue
         disks.append(UsbDisk(path=d.get("path") or f"/dev/{d['name']}", size=int(d.get("size") or 0),
                              model=(d.get("model") or "").strip(), vendor=(d.get("vendor") or "").strip(),
-                             transport=d.get("tran") or "", mountpoints=mounts,
+                             mountpoints=mounts,
                              serial=(d.get("serial") or "").strip()))
     return disks
 
@@ -364,13 +363,13 @@ def merge_usr(tree: Path) -> None:
         src = tree / name
         if src.is_symlink() or not src.is_dir():
             continue
-        for root, _dirs, files in os.walk(src, topdown=False):
+        for root, dirs, files in os.walk(src, topdown=False):
             rel = Path(root).relative_to(src)
             dst_dir = tree / "usr" / name / rel
             dst_dir.mkdir(parents=True, exist_ok=True)
             for f in files:
                 os.replace(Path(root) / f, dst_dir / f)
-            for d in _dirs:
+            for d in dirs:
                 p = Path(root) / d
                 if p.is_symlink():
                     os.replace(p, dst_dir / d)

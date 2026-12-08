@@ -14,7 +14,7 @@ gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango  # noqa: E402
 
-from okula_recovery import folder_colors  # noqa: E402
+from okula_recovery import colstate, folder_colors, neustart  # noqa: E402
 
 LOGO_COLOR = b"#0b1213"  # Füllfarbe im Original-SVG
 
@@ -216,7 +216,6 @@ POWER_ACTIONS = (("reboot-windows", "system-reboot-symbolic", "Neustart in Windo
 
 
 def power_tip(action: str) -> str:
-    from okula_recovery import neustart
     if action == "poweroff":
         return "Herunterfahren (mit Rückfrage)"
     return f"{neustart.TIPS[action.split('-', 1)[1]]} (mit Rückfrage)"
@@ -244,7 +243,6 @@ def remember_columns(view: Gtk.TreeView, key: str, defaults: dict[str, int] | No
     die Breite beim Ziehen zurück; den Rest der Breite nimmt eine leere Spalte am Ende.
     Gespeichert werden nur Spalten, die mit der Maus verändert wurden (GTK setzt dabei „fixed-width“);
     die anderen passen sich weiter dem Inhalt an."""
-    from okula_recovery import colstate
     saved = dict(colstate.load().get(key, {}))
     defaults = defaults or {}
     pending = {"id": 0}

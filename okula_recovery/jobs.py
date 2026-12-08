@@ -32,7 +32,6 @@ class Job:
     detail: str = ""
     log: list[str] = field(default_factory=list)
     started: float = field(default_factory=time.time)        # Uhrzeit (Anzeige, Sortierung)
-    ended: float | None = None
     t0: float = field(default_factory=time.monotonic)        # für Laufzeit/Restzeit: springt nicht bei Uhr-Korrektur
     t_end: float | None = None
     result: str = ""
@@ -242,7 +241,7 @@ class JobManager:
                 job.state = CANCELLED if cancelled else FAILED
                 self.log(job, f"{'Abgebrochen' if cancelled else 'Fehler'}: {e}")
             finally:
-                job.ended, job.t_end = time.time(), time.monotonic()
+                job.t_end = time.monotonic()
                 self.on_change(job)
 
         threading.Thread(target=run, daemon=True, name=f"job-{job.id}").start()

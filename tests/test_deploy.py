@@ -12,6 +12,7 @@ from unittest import mock
 
 from okula_recovery import agent, agentclient, deploy, distribute, filebackup, inventory, wintweaks, winunattend, wire
 from tests.test_restore import can_run, loop_disks, sh
+from tests.test_wintweaks import TWEAK_PS1
 
 
 class HelpersTest(unittest.TestCase):
@@ -208,8 +209,8 @@ class DeployE2ETest(unittest.TestCase):
         self.assertEqual((res["part"][-2:], res["state"], res["replaced"]), ("p2", "generalized", False))
         gp = "Windows/System32/GroupPolicy"
         self.assertIn(b"Version=1\r\n", self.read("p2", f"{gp}/gpt.ini"))
-        self.assertEqual(self.read("p2", f"{gp}/Machine/Scripts/Startup"), [deploy.TWEAK_CMD, deploy.TWEAK_PS1])
-        self.assertIn("Cortana aus".encode(), self.read("p2", f"{gp}/Machine/Scripts/Startup/{deploy.TWEAK_PS1}"))
+        self.assertEqual(self.read("p2", f"{gp}/Machine/Scripts/Startup"), [deploy.TWEAK_CMD, TWEAK_PS1])
+        self.assertIn("Cortana aus".encode(), self.read("p2", f"{gp}/Machine/Scripts/Startup/{TWEAK_PS1}"))
 
     def test_deliver_replaces_folders(self):
         with tempfile.TemporaryDirectory() as tmp:

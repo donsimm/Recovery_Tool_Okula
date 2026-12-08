@@ -18,7 +18,6 @@ import argparse
 import fnmatch
 import hashlib
 import json
-import os
 import socket
 import sys
 import threading

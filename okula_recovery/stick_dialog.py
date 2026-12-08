@@ -13,7 +13,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 from okula_recovery import agentclient, helperlauf, isofetch, network, stick  # noqa: E402
-from okula_recovery.helperlauf import HelperRun  # noqa: E402,F401  (früher hier definiert)
+from okula_recovery.helperlauf import HelperRun  # noqa: E402
 from okula_recovery.uikit import confirm, confirm_error, info  # noqa: E402
 
 HELPER = "/usr/local/sbin/okula-make-stick"

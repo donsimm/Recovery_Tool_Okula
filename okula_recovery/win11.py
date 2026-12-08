@@ -74,11 +74,9 @@ def check(inv: dict | None) -> Result:
                                   "und Inventar neu einlesen"])
     no, unknown, notes = [], [], []
     tpm = platform.get("tpm") or ""
-    if tpm == "2.0":
-        pass
-    elif tpm:
+    if tpm and tpm != "2.0":
         no.append(f"TPM {tpm} (2.0 nötig)")
-    else:
+    elif not tpm:
         no.append("kein TPM gefunden (evtl. im BIOS ausgeschaltet: „TPM“, „PTT“ oder „fTPM“ einschalten)")
     if platform.get("uefi") is False:
         unknown.append("im BIOS-Modus gestartet – UEFI im BIOS einschalten und neu prüfen")

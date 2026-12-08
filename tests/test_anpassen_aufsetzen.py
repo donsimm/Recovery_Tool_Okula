@@ -297,10 +297,9 @@ class RestoreTest(unittest.TestCase):
         from okula_recovery import agentclient, jobs
         fake = FakeTweakAgent()
         lines, results = [], []
-        tweak_fn = fake.tweak
-        if tweak_error:
-            def tweak_fn(*_a, **_k):
-                raise agentclient.AgentError(tweak_error)
+        def failing_tweak(*_a, **_k):
+            raise agentclient.AgentError(tweak_error)
+        tweak_fn = failing_tweak if tweak_error else fake.tweak
         with mock.patch.object(agentclient, "restore_image", lambda *a, **k: None), \
                 mock.patch.object(agentclient, "tweak", tweak_fn), \
                 mock.patch.object(jobs, "send_software", fake.software):

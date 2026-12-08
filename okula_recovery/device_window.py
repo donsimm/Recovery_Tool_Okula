@@ -180,7 +180,7 @@ class DeviceWindow(Gtk.Window):
         self.bios_tab = BiosTab(main, dev)
         self.bios_page = self.tabs.append_page(self.bios_tab, Gtk.Label(label="BIOS"))
         self.hw_tab = HwTab(main, dev)
-        self.hw_page = self.tabs.append_page(self.hw_tab, Gtk.Label(label="Hardware-Test"))
+        self.tabs.append_page(self.hw_tab, Gtk.Label(label="Hardware-Test"))
         self.tabs.connect("switch-page", lambda _n, _p, num: num == self.network_page and self.refresh_pxe_log())
         self.tabs.connect("switch-page", lambda _n, _p, num: num == self.bios_page and self._bios_auto())
         self._pxe_timer = GLib.timeout_add_seconds(5, self._pxe_tick)   # nur solange der Reiter offen ist

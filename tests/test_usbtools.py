@@ -85,7 +85,7 @@ class LoopTest(unittest.TestCase):
             f.truncate(mb * 1024 * 1024)
         dev = sh("losetup", "-fP", "--show", str(img)).strip()
         self.loops.append(dev)
-        self.usb.append(stick.UsbDisk(path=dev, size=mb * 1024 * 1024, model=name, transport="usb"))
+        self.usb.append(stick.UsbDisk(path=dev, size=mb * 1024 * 1024, model=name))
         return dev
 
     def part(self, dev, n):

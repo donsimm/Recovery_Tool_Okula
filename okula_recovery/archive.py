@@ -33,10 +33,6 @@ class Folder:
     images: list[nas.ImageInfo] = field(default_factory=list)
     color: str | None = None        # Farbe des Ordners (folder_colors, I-043)
 
-    @property
-    def depth(self) -> int:
-        return len(PurePosixPath(self.rel).parts)
-
     def count(self) -> int:
         return len(self.images) + sum(f.count() for f in self.folders)
 

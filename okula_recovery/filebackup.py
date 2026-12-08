@@ -45,7 +45,6 @@ ImagingError = imaging.ImagingError
 
 DISLOCKER = "dislocker"
 DISLOCKER_FILE = "dislocker-file"
-RECOVERY_KEY_RE = re.compile(r"^\d{6}(-\d{6}){7}$")
 STICK_TOO_OLD = "Agent-Stick zu alt für BitLocker – neuen Stick erstellen"
 
 

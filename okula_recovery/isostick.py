@@ -320,6 +320,7 @@ def copy_windows(iso: Path, dest: Path, unattend: str | None, progress: Progress
             base = done
             src, mounted = _wim_source(iso, img, wim, workdir,
                                        lambda f, m: progress(0.9 * (base + 0.3 * f * wim.size) / total, m))
+            proc = None
             try:
                 swm = dest / "sources" / "install.swm"
                 proc = subprocess.Popen(["wimlib-imagex", "split", str(src), str(swm), str(SPLIT_MB)],
@@ -338,7 +339,7 @@ def copy_windows(iso: Path, dest: Path, unattend: str | None, progress: Progress
                     msg = tail.text().splitlines()
                     raise StickError(f"wimlib-imagex split: {msg[-1] if msg else proc.returncode}")
             finally:
-                if "proc" in locals() and proc.poll() is None:  # Abbruch: wimlib mit beenden
+                if proc is not None and proc.poll() is None:  # Abbruch: wimlib mit beenden
                     proc.kill()
                     proc.wait()
                 if mounted:

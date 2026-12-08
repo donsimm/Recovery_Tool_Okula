@@ -423,8 +423,7 @@ def create(p: Plan, nas_root: str | Path | None, progress: Progress = lambda ev:
             target = work / name
             pieces = [Path(x) for x in step.get("pieces") or []]
             if step["part"] == p.part:
-                size = _shrink_partition(step, pieces, p, tmpdir, target, cancel,
-                                         lambda n, d: report(n, d))
+                size = _shrink_partition(step, pieces, p, tmpdir, target, cancel, report)
                 done += p.used * 2
                 part_size = p.new_size
             else:

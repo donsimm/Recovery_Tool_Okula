@@ -369,7 +369,7 @@ def selection_size(backup: Path, prefixes: list[str] | None) -> tuple[int, int]:
 def download(backup: Path, target: Path, prefixes: list[str] | None, progress: Progress,
              cancel: threading.Event) -> int:
     """Dateien in einen Ordner auf dem Server/USB kopieren bzw. entpacken. Gibt die Anzahl zurück."""
-    count, total = selection_size(backup, prefixes)
+    _, total = selection_size(backup, prefixes)
     done = n = 0
     last = 0.0
     for rel, _size, mtime, fh in iter_files(backup, prefixes):
@@ -411,7 +411,7 @@ class RestorePlan:
 
 def run_restore(ip: str, key: bytes, port: int, disk: str, backup: Path, plan: RestorePlan, progress: Progress,
                 cancel: threading.Event) -> dict:
-    count, total = selection_size(backup, plan.prefixes)
+    _, total = selection_size(backup, plan.prefixes)
     sock = agentclient._connect(ip, key, port)
     try:
         sock.settimeout(900)

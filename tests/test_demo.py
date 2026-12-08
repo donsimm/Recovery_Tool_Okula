@@ -11,7 +11,7 @@ import time
 import unittest
 from pathlib import Path
 
-from okula_recovery import agentclient, backups, demo_agent, discovery, distribute, wire
+from okula_recovery import agentclient, backups, demo_agent, discovery, distribute
 
 ROOT = Path(__file__).resolve().parent.parent
 

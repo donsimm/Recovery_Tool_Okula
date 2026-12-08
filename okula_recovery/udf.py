@@ -89,7 +89,7 @@ class UdfImage:
         _length, lbn, ref = struct.unpack_from("<IIH", fsd_ad, 0)
         fsd = self._read(self._pos(ref, lbn), SECTOR)
         _tag(fsd, TAG_FSD)
-        root_len, root_lbn, root_ref = struct.unpack_from("<IIH", fsd, 400)
+        _root_len, root_lbn, root_ref = struct.unpack_from("<IIH", fsd, 400)
         self.root = self._entry("", root_ref, root_lbn)
 
     @classmethod

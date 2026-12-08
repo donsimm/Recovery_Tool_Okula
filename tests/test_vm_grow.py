@@ -2,7 +2,6 @@
 mit nachgebildetem virsh, Ablauf des Auftrags mit gefälschtem Virsh/Agent und belegte Daten eines Images
 (ohne libvirt und GTK)."""
 
-import threading
 import unittest
 from dataclasses import dataclass
 from unittest import mock

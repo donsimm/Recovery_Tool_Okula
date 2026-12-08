@@ -17,7 +17,7 @@ from okula_recovery.uikit import confirm_error, numbered_section, remember_colum
 if TYPE_CHECKING:
     from okula_recovery.ui import MainWindow
 
-RED, GREEN, GREY = "#c62828", "#2e7d32", "#757575"
+RED = "#c62828"
 
 
 def _esc(text: str) -> str:

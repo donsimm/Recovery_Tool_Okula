@@ -11,7 +11,7 @@ from unittest import mock
 
 from okula_recovery import agentclient, deploy, demo_agent, jobs, software, winprofile, wintweaks
 from tests.test_copyprofile import HiveWriter
-from tests.test_wintweaks import FakeMounts, steps
+from tests.test_wintweaks import TWEAK_PS1, FakeMounts, steps
 
 LAYOUT = deploy.START_LAYOUT_DIR.replace("\\", "/")
 PINS = wintweaks.start_pins_json()
@@ -215,7 +215,7 @@ class TweakOfflineTest(OfflineBase):
         self.assertEqual(res["offline"]["start"], "set")
         self.assertEqual(res["offline"]["profiles"], 1)
         self.assertTrue((self.root / "Windows/System32/GroupPolicy/Machine/Scripts/Startup" /
-                         deploy.TWEAK_PS1).is_file())
+                         TWEAK_PS1).is_file())
         self.assertIn("vor dem Windows-Start: Startmenü-Richtlinie gesetzt, Startmenü von 1 Profil(en) "
                       "zurückgesetzt, Widgets-Richtlinie gesetzt", lines[-1])
         self.assertIn("Hinweis: vor dem Windows-Start nichts gesetzt – x",

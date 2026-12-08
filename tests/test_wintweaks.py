@@ -7,7 +7,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 import unittest
 from pathlib import Path
@@ -15,6 +14,7 @@ from unittest import mock
 
 from okula_recovery import agentclient, deploy, jobs, software, wintweaks
 
+TWEAK_PS1 = deploy.TWEAK_NAME + ".ps1"
 PASSWORD = "Geh'eim‘Pass„1“"   # mit Anführungszeichen, die PowerShell als Stringende liest
 
 # je Option: was im Skript stehen muss
@@ -597,7 +597,7 @@ class StartMechanismTest(unittest.TestCase):
         self.assertEqual(raw[2:].decode("utf-16-le"), "[Startup]\r\n0CmdLine=okula-windows-anpassen.cmd\r\n"
                                                       "0Parameters=\r\n")
         startup = self.gp / "Machine/Scripts/Startup"
-        self.assertEqual((startup / deploy.TWEAK_PS1).read_bytes(), b"\xef\xbb\xbfWrite-Host 1\r\n")
+        self.assertEqual((startup / TWEAK_PS1).read_bytes(), b"\xef\xbb\xbfWrite-Host 1\r\n")
         cmd = (startup / deploy.TWEAK_CMD).read_bytes()
         self.assertTrue(cmd.isascii())
         self.assertIn(b'-ExecutionPolicy Bypass -File "%~dp0okula-windows-anpassen.ps1"', cmd)
@@ -640,7 +640,7 @@ class StartMechanismTest(unittest.TestCase):
         ini2 = (self.gp / "Machine/Scripts/scripts.ini").read_bytes()[2:].decode("utf-16-le")
         self.assertEqual(ini2, ini)
         self.assertEqual((self.gp / ("gpt.ini" + deploy.TWEAK_AFTER)).read_bytes(), after)
-        self.assertEqual((self.gp / "Machine/Scripts/Startup" / deploy.TWEAK_PS1).read_bytes(), b"\xef\xbb\xbfB")
+        self.assertEqual((self.gp / "Machine/Scripts/Startup" / TWEAK_PS1).read_bytes(), b"\xef\xbb\xbfB")
 
     def test_existing_ansi_scripts_ini_and_case(self):
         (self.gp / "MACHINE/scripts").mkdir(parents=True)
@@ -653,7 +653,7 @@ class StartMechanismTest(unittest.TestCase):
         ini = (self.gp / "MACHINE/scripts/Scripts.ini").read_bytes()
         self.assertEqual(ini, b"[Shutdown]\r\n0CmdLine=x.cmd\r\n0Parameters=\r\n[Startup]\r\n"
                               b"0CmdLine=okula-windows-anpassen.cmd\r\n0Parameters=\r\n")
-        self.assertTrue((self.gp / "MACHINE/scripts/Startup" / deploy.TWEAK_PS1).is_file())
+        self.assertTrue((self.gp / "MACHINE/scripts/Startup" / TWEAK_PS1).is_file())
 
     def test_helpers(self):
         self.assertEqual(deploy.merge_extensions(""), f"[{deploy.SCRIPTS_CSE}{deploy.SCRIPTS_TOOL}]")
@@ -724,7 +724,7 @@ class TweakAgentTest(unittest.TestCase):
         self.assertEqual((res["type"], res["part"], res["state"], res["replaced"]), ("done", "/dev/sda3", "installed",
                                                                                     False))
         self.assertTrue((self.root / "Windows/System32/GroupPolicy/Machine/Scripts/Startup" /
-                         deploy.TWEAK_PS1).is_file())
+                         TWEAK_PS1).is_file())
         with self.assertRaisesRegex(deploy.ImagingError, "Keine Einstellungen"):
             deploy.tweak({"disk": "/dev/sda", "script": " "})
 

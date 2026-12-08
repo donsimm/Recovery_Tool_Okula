@@ -35,7 +35,7 @@ from typing import Callable
 
 from okula_recovery import stick, usbguard
 from okula_recovery.stick import StickError
-from okula_recovery.usbguard import Cancelled  # noqa: F401  (früher hier definiert)
+from okula_recovery.usbguard import Cancelled
 from okula_recovery.usbguard import open_dev
 
 Emit = Callable[[str, str], None]

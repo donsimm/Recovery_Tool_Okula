@@ -4,7 +4,6 @@ Braucht root, Loop-Devices, sfdisk, partx, partclone, zstd, mkfs.ext4, mkswap â€
 """
 
 import hashlib
-import json
 import os
 import shutil
 import socket

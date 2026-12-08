@@ -813,7 +813,7 @@ class MainWindow(Gtk.ApplicationWindow):
             return True
         area = model[it][self.C_AREA] if it is not None else ""
         if area in ("demo", "olddemo"):
-            self._demo_menu(menu, kind, model[it][self.C_PATH], model[it][self.C_TYPE])
+            self._demo_menu(menu, kind, model[it][self.C_PATH])
             menu.show_all()
             menu.popup_at_pointer(event)
             return True
@@ -851,7 +851,7 @@ class MainWindow(Gtk.ApplicationWindow):
         info = self._image_info.get(path)
         return info is not None and info.master
 
-    def _demo_menu(self, menu: Gtk.Menu, kind: str, path: str, img_type: str) -> None:
+    def _demo_menu(self, menu: Gtk.Menu, kind: str, path: str) -> None:
         """Rechtsklick im Bereich „Demo (lokal …)“ bzw. auf den Hinweis zu alten Demo-Images auf dem NAS."""
         def add(label, handler, sensitive=True):
             item = Gtk.MenuItem(label=label, sensitive=sensitive)
@@ -1018,8 +1018,7 @@ class MainWindow(Gtk.ApplicationWindow):
         job = self.jobs.in_use(*paths)
         if job is None:
             return False
-        store = getattr(self, "store", None)                    # Ä-048: mit Gerät des Auftrags
-        dev = store.devices.get(job.device_id) if store is not None else None
+        dev = self.store.devices.get(job.device_id)
         confirm_error(parent or self, jobs.busy_message(what, job, dev.name if dev is not None else ""))
         return True
 
@@ -2132,7 +2131,6 @@ class MainWindow(Gtk.ApplicationWindow):
         col = Gtk.TreeViewColumn("Auto", toggle, active=self.D_AUTO, visible=self.D_AUTOVIS,
                                  sensitive=self.D_AUTOACT, activatable=self.D_AUTOACT)
         view.append_column(col)
-        self.auto_column = col
         # Status: solange etwas läuft, Fortschrittsbalken mit Prozent, daneben Auftrag und Restzeit
         col = Gtk.TreeViewColumn("Status")
         bar = Gtk.CellRendererProgress()
@@ -3312,12 +3310,11 @@ class MainWindow(Gtk.ApplicationWindow):
                 except subprocess.TimeoutExpired:
                     self.demo_proc.kill()
                 self.status("Demo-Gerät beendet")
-        if hasattr(self, "demo_item") and self.demo_item.get_active() != self.demo_running():
+        if self.demo_item.get_active() != self.demo_running():
             self.demo_item.set_active(self.demo_running())
         if "Demo: nächster Auftrag mit Fehler" in getattr(self, "menu_items", {}):
             self.menu_items["Demo: nächster Auftrag mit Fehler"].set_sensitive(self.demo_running())
-        if hasattr(self, "image_store"):
-            self.refresh_images()   # Bereich „Demo (lokal …)“ ein- bzw. ausblenden (legt den Demo-Speicher an)
+        self.refresh_images()   # Bereich „Demo (lokal …)“ ein- bzw. ausblenden (legt den Demo-Speicher an)
 
     def _demo_check(self) -> bool:
         if self.demo_proc is not None and self.demo_proc.poll() is not None:

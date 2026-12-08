@@ -66,11 +66,7 @@ class NetbootStatus:
         self._busy = True
 
         def work() -> None:
-            try:
-                result = self._read()
-            except Exception:  # nie ohne Ende
-                result = (self.state, self.active)
-            self.post(self._apply, *result)
+            self.post(self._apply, *self._read())
 
         self._start(work)
 

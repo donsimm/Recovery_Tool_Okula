@@ -332,7 +332,6 @@ def deliver(sock, req: dict, log: Callable[[str], None] = print, report: Report 
 
 TWEAK_NAME = "okula-windows-anpassen"
 TWEAK_CMD = TWEAK_NAME + ".cmd"
-TWEAK_PS1 = TWEAK_NAME + ".ps1"
 TWEAK_AFTER = ".okula-nachher"
 TWEAK_LOG = r"C:\Windows\Temp\okula-windows-anpassen.log"
 MAX_SCRIPT = 512 * 1024
@@ -345,7 +344,6 @@ GUID_RE = re.compile(r"\{[0-9A-Fa-f-]{36}\}")
 SYNC_KEY = r"Policies\Microsoft\Windows NT\CurrentVersion\Winlogon"
 SYNC_VALUE = "SyncForegroundPolicy"
 SYNC_SAVED = SYNC_VALUE + TWEAK_AFTER
-SYNC_ABSENT = "fehlt"
 
 def startup_cmd_text(name: str, title: str, args: str = "", what: str = "Einstellungen") -> str:
     """Startskript (.cmd) für <name>.ps1 im selben Ordner.

@@ -70,7 +70,6 @@ MAX_ARGS = 1000
 MAX_INFO = 2000                       # Zeichen im freien Text „Info“ (Ä-050)
 DEFAULT_EXIT_CODES = (0, 3010)
 MSI_EXIT_CODES = (0, 1641, 3010)      # Windows Installer: 1641/3010 = Neustart eingeleitet bzw. nötig
-REBOOT_CODES = (3010, 1641)           # ERROR_SUCCESS_REBOOT_REQUIRED, ERROR_SUCCESS_REBOOT_INITIATED
 
 # Art des Eintrags
 INSTALL, COPY, MANUAL = "install", "copy", "manual"
@@ -201,25 +200,6 @@ class SoftwareError(Exception):
 
 
 # ---------- Erkennung ----------
-
-def _pe_sections(data: bytes) -> list[str]:
-    """Namen der PE-Abschnitte (leer, wenn keine Windows-Programmdatei)."""
-    if len(data) < 64 or data[:2] != b"MZ":
-        return []
-    pe = struct.unpack_from("<I", data, 0x3C)[0]
-    if pe + 24 > len(data) or data[pe:pe + 4] != b"PE\0\0":
-        return []
-    count, = struct.unpack_from("<H", data, pe + 6)
-    opt_size, = struct.unpack_from("<H", data, pe + 20)
-    start = pe + 24 + opt_size
-    names = []
-    for i in range(min(count, 96)):
-        off = start + 40 * i
-        if off + 40 > len(data):
-            break
-        names.append(data[off:off + 8].rstrip(b"\0").decode("latin-1"))
-    return names
-
 
 _has = installerinfo.has_text           # Kennung als ASCII oder UTF-16 enthalten?
 
@@ -981,7 +961,6 @@ def _apply_detection(meta: dict, installer: Path) -> None:
         _apply_office(meta, office, installer)
         return
     meta.pop("office_source", None)
-    meta.pop("office_versions", None)
     found = detect(installer)
     meta.update(kind=found["kind"], detected=found["kind"], args=found["args"], detected_args=found["args"],
                 exit_codes=list(found["exit_codes"]), mode=found["mode"], note=found["note"], hint=found["hint"],
@@ -1003,7 +982,7 @@ def _apply_office(meta: dict, office: dict, installer: Path) -> None:
     meta.update(kind=OFFICE, detected=OFFICE, args=args, detected_args=args, exit_codes=list(codes), mode=INSTALL,
                 note="", hint="", publisher=OFFICE_PUBLISHER, program=OFFICE_PROGRAM,
                 program_version=versions[-1] if versions else "", key=OFFICE_KEY,
-                office_source=office["source"], office_versions=versions)
+                office_source=office["source"])
     _stamp(meta, installer)
 
 
@@ -1321,7 +1300,7 @@ def load(nas_root: str | Path, source: str | Path | Source, progress: Callable[[
     base = ensure_library(nas_root)
     if installer is not None and installer and installer not in src.candidates:
         raise SoftwareError(f"„{installer}“ ist kein Installer im Ordner")
-    free =shutil.disk_usage(base).free
+    free = shutil.disk_usage(base).free
     if free < src.bytes + SPACE_RESERVE:
         raise SoftwareError(f"Zu wenig Platz auf dem NAS: {free / 1000**3:.1f} GB frei, "
                             f"nötig {src.bytes / 1000**3:.1f} GB")
@@ -1841,7 +1820,6 @@ def program_line(e: Entry) -> str:
 def build_script(entries: list[Entry], device: str = "", created: float | None = None,
                  reboot_delay: int = REBOOT_DELAY) -> str:
     """PowerShell-Skript für die gewählten Programme (Reihenfolge wie gewählt)."""
-    import time
     from okula_recovery import deploy, wintweaks
     if not entries:
         raise SoftwareError("Keine Software gewählt")

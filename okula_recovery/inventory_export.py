@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import csv
+import importlib.util
 import json
 import re
 from dataclasses import dataclass
@@ -195,11 +196,7 @@ def write_csv(path: Path, rows: list[dict], with_key: bool = False) -> Path:
 
 
 def pdf_available() -> bool:
-    try:
-        import reportlab  # noqa: F401
-    except ImportError:
-        return False
-    return True
+    return importlib.util.find_spec("reportlab") is not None
 
 
 def group_by_folder(devs: list[devices.Device], rows: list[dict]) -> dict[str, list[dict]]:

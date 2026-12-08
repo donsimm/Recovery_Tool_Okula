@@ -109,11 +109,6 @@ class PE:
                 return s.raw + rva - s.va
         return None
 
-    def overlay_end(self, size: int) -> int:
-        """Ende der angehängten Daten – ohne Authenticode-Signatur (Verzeichnis 4 = Dateiposition)."""
-        off, length = self.dir(4)
-        return off if off >= self.image_end and off + length <= size and off else size
-
 
 def pe_info(blob: Blob) -> PE | None:
     """Kopf einer Windows-Programmdatei (None, wenn keine)."""
@@ -452,9 +447,6 @@ class Cfb:
             s = self.minifat[s] if s < len(self.minifat) else _END
             n += 1
         return bytes(out[:size])
-
-    def names(self) -> list[str]:
-        return [e[0] for e in self.entries if e[1] == 2]
 
     def stream(self, name: str, limit: int = MAX_STREAM) -> bytes:
         for ename, etype, start, size in self.entries:

@@ -184,11 +184,7 @@ class AutomationTab(Gtk.Box):
         self.pack_start(row, False, False, 0)
 
         grid = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=12)
-
-        def section(number: str, title: str, note: str = "") -> Gtk.Box:
-            return numbered_section(grid, number, title, note)
-
-        s1 = section("1", "Backup", "Option")
+        s1 = numbered_section(grid, "1", "Backup", "Option")
         self.backup = Gtk.CheckButton(label="Vorher sichern, bevor das Image zurückgespielt wird")
         self.backup.connect("toggled", lambda _c: self._changed())
         s1.pack_start(self.backup, False, False, 0)
@@ -202,7 +198,7 @@ class AutomationTab(Gtk.Box):
             self.backup_choice.pack_start(b, False, False, 0)
         s1.pack_start(self.backup_choice, False, False, 0)
 
-        s2 = section("2", "Image zurückspielen")
+        s2 = numbered_section(grid, "2", "Image zurückspielen")
         r = Gtk.Box(spacing=8)
         self.mode_master = Gtk.RadioButton(label="Master-Image")
         self.mode_own = Gtk.RadioButton(label="Eigenes Image", group=self.mode_master)
@@ -229,7 +225,7 @@ class AutomationTab(Gtk.Box):
                             "bricht die Automatisierung ab – es wird nichts gelöscht. Das Image wird vor dem "
                             "Schreiben vollständig geprüft."), False, False, 0)
 
-        s3 = section("3", "Anpassen", "läuft immer")
+        s3 = numbered_section(grid, "3", "Anpassen", "läuft immer")
         self.custom_text = Gtk.Label(xalign=0, wrap=True, selectable=True)
         s3.pack_start(self.custom_text, False, False, 0)
         self.swiss = Gtk.CheckButton(label="Region Schweiz: Formate de-CH, Tastatur Schweiz, Zeitzone Zürich")
@@ -254,8 +250,8 @@ class AutomationTab(Gtk.Box):
         self.tweak = TweakChooser(on_change=self._changed, device_name=dev.name)
         s3.pack_start(self.tweak, False, False, 0)
 
-        s4 = section("4", "Ordner senden", "Option – auf den Desktop für alle Benutzer, ersetzt vorhandene Einträge "
-                                           "gleichen Namens")
+        s4 = numbered_section(grid, "4", "Ordner senden", "Option – auf den Desktop für alle Benutzer, ersetzt "
+                                                         "vorhandene Einträge gleichen Namens")
         s4.pack_start(Gtk.Label(label=f"{distribute.SOFTWARE}:", xalign=0), False, False, 0)
         self.software = SoftwareEntryChooser(on_change=self._changed, flow=True)     # Ä-051
         s4.pack_start(self.software, False, False, 0)
@@ -267,7 +263,7 @@ class AutomationTab(Gtk.Box):
         s4.pack_start(self.projects_box, False, False, 0)
         self.project_checks: dict[str, Gtk.CheckButton] = {}
 
-        s5 = section("5", "Abschluss")
+        s5 = numbered_section(grid, "5", "Abschluss")
         self.finish = Gtk.ComboBoxText()
         for key, label in (("reboot", "Neustart (startet danach Windows)"), ("poweroff", "Herunterfahren"),
                            ("none", "Nichts – Gerät bleibt im Agent")):

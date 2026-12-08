@@ -162,11 +162,6 @@ def guard(idents: list[Ident], targets: set[str] | None = None) -> None:
         _guarded[:] = [(i, targets is None or i.path in targets) for i in idents]
 
 
-def guarded() -> list[Ident]:
-    with _lock:
-        return [i for i, _t in _guarded]
-
-
 def idents_for(paths: list[str], given: list[str] | None, probe: Probe | None = None) -> list[Ident]:
     """--ident vom Tool; fehlt es (Aufruf von Hand), gilt der Datenträger beim Start des Helfers."""
     probe = _probe(probe)

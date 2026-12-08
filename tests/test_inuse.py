@@ -108,6 +108,7 @@ def make_window(jm: jobs.JobManager):
     for name in ("_in_use", "delete_old_demo_images", "drop", "_confirm_delete", "delete_backup"):
         setattr(fake, name, getattr(ui.MainWindow, name).__get__(fake))
     fake.jobs = jm
+    fake.store = types.SimpleNamespace(devices={})
     fake.ops, fake.statuses = [], []
     fake._nas_root = lambda: ROOT
     fake.root_of = lambda _path: ROOT

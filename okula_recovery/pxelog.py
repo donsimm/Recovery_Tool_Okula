@@ -150,7 +150,7 @@ XID_RE = re.compile(r"^(\d+) (.+)$")
 TFTP_SENT = re.compile(r"^sent (\S+) to (\S+)$")
 TFTP_MISSING = re.compile(r"^file (\S+) not found(?: for (\S+))?$")
 TFTP_ERROR = re.compile(r"^(?:error (\d+) (.*) received from|failed sending (\S+) to) (\S+)$")
-HTTP_RE = re.compile(rf'^(\S+) - - \[[^\]]*\] "(?:GET|HEAD) /(\S*) [^"]*" (\d{{3}})')
+HTTP_RE = re.compile(r'^(\S+) - - \[[^\]]*\] "(?:GET|HEAD) /(\S*) [^"]*" (\d{3})')
 HTTP_MAC = re.compile(rf"^({MAC}) \(([\d.]+)\): (.+)$")
 
 

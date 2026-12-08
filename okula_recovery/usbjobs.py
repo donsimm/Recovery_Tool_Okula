@@ -23,10 +23,13 @@ import signal
 import subprocess
 import threading
 import time
-from typing import Callable
+from typing import TYPE_CHECKING, Callable
 
 from okula_recovery import usbguard
 from okula_recovery.usbguard import Ident
+
+if TYPE_CHECKING:
+    from okula_recovery import jobs
 
 CANCEL_TIMEOUT = 15.0     # s nach „CANCEL“, bis das Tool den Helfer beendet
 KILL_TIMEOUT = 5.0        # s nach SIGTERM bis SIGKILL bzw. bis das Tool nicht mehr wartet
@@ -214,7 +217,7 @@ KIND = "usb"
 IN_USE = "wird gerade verwendet"
 
 _lock = threading.Lock()
-_claims: list[tuple["jobs.Job", tuple[Ident, ...]]] = []
+_claims: list[tuple[jobs.Job, tuple[Ident, ...]]] = []
 _listeners: list[Callable[[], None]] = []
 _fallback = None
 
@@ -239,7 +242,7 @@ def manager(owner=None):
     return _fallback
 
 
-def claims() -> list[tuple["jobs.Job", Ident]]:
+def claims() -> list[tuple[jobs.Job, Ident]]:
     """(laufender Auftrag, Datenträger) aller laufenden USB-Vorgänge."""
     with _lock:
         _claims[:] = [(j, ids) for j, ids in _claims if j.running]

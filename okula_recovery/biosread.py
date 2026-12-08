@@ -16,10 +16,8 @@ import subprocess
 import time
 from pathlib import Path
 
-MODULES = ("hp_bioscfg", "dell_wmi_sysman", "think_lmi")
 MAX_VALUE = 500
 MAX_ATTRS = 1000
-VENDOR = {"hp-bioscfg": "HP", "dell-wmi-sysman": "Dell", "thinklmi": "Lenovo", "think-lmi": "Lenovo"}
 
 
 class BiosError(Exception):

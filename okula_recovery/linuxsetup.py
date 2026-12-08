@@ -256,8 +256,8 @@ def _extract(iso: Path, dest: Path, paths: list[str]) -> None:
     if r.returncode != 0:
         lines = [ln.strip() for ln in r.stderr.splitlines() if ln.strip()]
         failed = [ln for ln in lines if ": FAILURE :" in ln or ": SORRY :" in ln] or lines
-        reason = failed[-1].split(" : ", 2)[-1] if failed else f"Fehlercode {r.returncode}"
-        raise LinuxSetupError(f"xorriso: {reason}")
+        why = failed[-1].split(" : ", 2)[-1] if failed else f"Fehlercode {r.returncode}"
+        raise LinuxSetupError(f"xorriso: {why}")
     for f in [dest, *dest.rglob("*")]:
         f.chmod(0o755 if f.is_dir() else 0o644)  # Dateien aus der ISO sind schreibgeschützt
 
@@ -267,9 +267,9 @@ def _tree(root: Path, part: str, prefix: str = "") -> list[tuple[str, str, int, 
             for f in sorted(root.rglob("*")) if f.is_file()]
 
 
-def _grub_copies(cfg: str, part: str = "esp") -> list[dict]:
+def _grub_copies(cfg: str) -> list[dict]:
     """Eigene grub.cfg überall, wo das signierte GRUB der ISO sucht."""
-    return [{"part": part, "path": p, "text": cfg}
+    return [{"part": "esp", "path": p, "text": cfg}
             for p in ("boot/grub/grub.cfg", "boot/grub/x86_64-efi/grub.cfg", "EFI/boot/grub.cfg",
                       "EFI/BOOT/grub.cfg", "EFI/debian/grub.cfg", "EFI/ubuntu/grub.cfg")]
 
@@ -484,7 +484,7 @@ def cpio_newc(files: dict[str, bytes]) -> bytes:
 
 # ---------- Debian-Netzwerk-Installer ----------
 
-def netboot(code: str, progress=lambda done, total: None) -> tuple[Path, Path]:
+def netboot(code: str) -> tuple[Path, Path]:
     """Kernel und initrd des Debian-Netzwerk-Installers (einmal laden, dann aus dem Zwischenspeicher)."""
     base = NETBOOT.format(codename=code)
     target = CACHE / code
@@ -504,11 +504,8 @@ def netboot(code: str, progress=lambda done, total: None) -> tuple[Path, Path]:
         if not (path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == m.group(1)):
             tmp = path.with_suffix(".part")
             with urllib.request.urlopen(f"{base}/{rel[2:]}", timeout=60) as r, open(tmp, "wb") as out:
-                total, done = int(r.headers.get("Content-Length") or 0), 0
                 while chunk := r.read(1024 * 1024):
                     out.write(chunk)
-                    done += len(chunk)
-                    progress(done, total)
             if hashlib.sha256(tmp.read_bytes()).hexdigest() != m.group(1):
                 tmp.unlink()
                 raise LinuxSetupError(f"Prüfsumme von {name} stimmt nicht – Download beschädigt")

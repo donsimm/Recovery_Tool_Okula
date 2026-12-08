@@ -45,7 +45,7 @@ class IsoStickTest(unittest.TestCase):
             f.truncate(size_mb * 1024 * 1024)
         dev = sh("losetup", "-fP", "--show", str(path)).strip()
         self.loops.append(dev)
-        usb = stick.UsbDisk(path=dev, size=size_mb * 1024 * 1024, model="Testlaufwerk", transport="usb")
+        usb = stick.UsbDisk(path=dev, size=size_mb * 1024 * 1024, model="Testlaufwerk")
         p = mock.patch.object(stick, "list_usb_disks", lambda: [usb])
         p.start()
         self.patches.append(p)

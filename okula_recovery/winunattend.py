@@ -122,9 +122,9 @@ def pruefe_kontoname(name: str) -> str | None:
     return None
 
 
-def encode_password(password: str, kind: str = "Password") -> str:
+def encode_password(password: str) -> str:
     """Wie Windows SIM: Base64 von UTF-16LE(Passwort + „Password“)."""
-    return base64.b64encode((password + kind).encode("utf-16-le")).decode()
+    return base64.b64encode((password + "Password").encode("utf-16-le")).decode()
 
 
 def computer_name(name: str) -> str:

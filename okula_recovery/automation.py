@@ -284,8 +284,7 @@ def apply_template(s: Settings, name: str) -> Settings:
         raise AutomationError(f"Vorlage „{name}“ gibt es nicht")
     if "software" in tpl and "software_items" not in tpl:
         tpl = {**tpl, "software_items": []}     # Vorlage von vor Ä-051: „Software“ = alle Einträge
-    merged = Settings.from_dict({**s.to_dict(), **tpl, "template": name})
-    return merged
+    return Settings.from_dict({**s.to_dict(), **tpl, "template": name})
 
 
 # ---------- Ablauf ----------

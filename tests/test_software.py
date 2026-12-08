@@ -10,7 +10,7 @@ import threading
 import unittest
 from pathlib import Path
 
-from okula_recovery import distribute, software
+from okula_recovery import distribute, installerinfo, software
 
 
 def pe(sections=(".text", ".rdata", ".rsrc"), body: bytes = b"") -> bytes:
@@ -75,8 +75,8 @@ class DetectTest(unittest.TestCase):
                          {"FileVersion": "1.2"})
 
     def test_sections(self):
-        self.assertIn(".wixburn", software._pe_sections(WIX))
-        self.assertEqual(software._pe_sections(b"MZ" + bytes(10)), [])
+        self.assertIn(".wixburn", installerinfo.pe_info(installerinfo.Blob(WIX)).names)
+        self.assertIsNone(installerinfo.pe_info(installerinfo.Blob(b"MZ" + bytes(10))))
 
 
 class NameTest(unittest.TestCase):

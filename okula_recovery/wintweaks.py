@@ -177,7 +177,6 @@ class Option:
     sub: str = ""           # Unterüberschrift im Dialog (Store-Apps, Dienste)
     patterns: tuple[str, ...] = ()   # Store-Apps: Name-Muster (Get-AppxPackage -like)
     tooltip: str = ""
-    capabilities: tuple[str, ...] = ()   # Windows-Funktionen: Name-Muster (Get-WindowsCapability -like)
 
 
 def _apps(*patterns: str, explicit: bool = False) -> str:
@@ -197,7 +196,7 @@ def _win(key: str, label: str, apps: tuple[str, ...] = (), caps: tuple[str, ...]
     if caps:
         lines.append("$c = Remove-OkulaCapabilities @(" + ", ".join(f"'{c}'" for c in caps) + ")")
     lines.append("(@(" + ", ".join(v for v, on in (("$a", apps), ("$c", caps)) if on) + ") -join '; ')")
-    return Option(key, WIN_GROUP, label, "\n".join(lines), WIN_HEADING, apps, tooltip, caps)
+    return Option(key, WIN_GROUP, label, "\n".join(lines), WIN_HEADING, apps, tooltip)
 
 
 def _services(*names: str) -> str:
@@ -1410,11 +1409,6 @@ def _step(o: Option, body: str) -> str:
         f"Windows-Programm entfernen: {o.label}" if o.group == WIN_GROUP else \
         f"Dienst abschalten: {o.label}" if o.group == "Dienste" else o.label
     return f"Invoke-OkulaStep {ps_quote(label)} {{\n{_indent(body)}\n}}"
-
-
-def app_patterns(selected) -> list[str]:
-    """Name-Muster aller gewählten Store-App-Gruppen (Reihenfolge wie im Dialog)."""
-    return [p for o in OPTIONS if o.key in selected and o.key in APP_KEYS for p in o.patterns]
 
 
 def build_later_script(selected, device: str = "", created: float | None = None) -> str:

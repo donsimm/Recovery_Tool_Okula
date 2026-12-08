@@ -52,7 +52,6 @@ class Throttle:
         self._lines: list[str] = []
         self._scheduled = False
         self._last = float("-inf")     # Zeitpunkt der letzten Abgabe
-        self.flushes = 0               # Rückrufe mit Inhalt (für Tests)
 
     def progress(self, frac: float, msg: str) -> None:
         with self._lock:
@@ -86,7 +85,6 @@ class Throttle:
     def _deliver(self, progress, lines) -> None:
         if progress is None and not lines:
             return
-        self.flushes += 1
         for text in lines:
             self.on_line(text)
         if progress is not None:
