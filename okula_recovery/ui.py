@@ -19,7 +19,7 @@ from gi.repository import Gdk, GLib, GObject, Gtk, Pango  # noqa: E402
 
 from okula_recovery import (__version__, agentclient, archive, automation, backups, bandwidth,  # noqa: E402
                             bitlocker_keys, clonezilla, config, demostore, devices, discovery, distribute, imagecheck, jobs, nas,
-                            nasfiles, oslib, projekt, pxe, usbjobs, vm, warranty, wintweaks, wire, wol)
+                            nasfiles, oslib, projekt, pxestatus, usbjobs, vm, warranty, wintweaks, wire, wol)
 from okula_recovery.automation_tab import SendFoldersDialog, SettingsDialog, WindowsTweakDialog  # noqa: E402
 from okula_recovery.inventory_dialog import InventoryExportDialog  # noqa: E402
 from okula_recovery.imagecheck_dialog import CheckWindow  # noqa: E402
@@ -164,6 +164,9 @@ class MainWindow(Gtk.ApplicationWindow):
         self.nas_dialog: NasDialog | None = None
         self.copies: set = set()     # laufende Kopien aufs NAS (Fenster)
         self.pxe_dialog = None
+        # B-032: Zustand des Netzwerkstarts im Hintergrund lesen (systemctl nie im GTK-Hauptthread)
+        self.netboot = pxestatus.NetbootStatus(post=GLib.idle_add, on_change=self._on_netboot_status)
+        self.netboot.load_now()
         self.project_server = None   # Projektübersicht (I-034): Webserver erst beim ersten Aufruf
         self.virsh = vm.Virsh()
         self.vm_states: dict[str, str] = {}        # libvirt-Name → Zustand (alle VM_POLL s)
@@ -212,6 +215,7 @@ class MainWindow(Gtk.ApplicationWindow):
         GLib.idle_add(lambda: (self.refresh_nas_status(auto_mount=True), False)[1])
         GLib.timeout_add_seconds(NAS_POLL, self.refresh_nas_status)
         GLib.idle_add(lambda: (self.sync_netboot(), False)[1])  # Freigabeliste nach Geräteänderungen nachführen
+        GLib.timeout_add_seconds(pxestatus.POLL_SECONDS, self.netboot.poll)   # B-032: im Hintergrund
         GLib.timeout_add_seconds(60, self._automation_tick)    # Automatisierung nach 3 Tagen wieder einschalten
         GLib.idle_add(lambda: (self.vm_poll(), False)[1])
         GLib.timeout_add_seconds(VM_POLL, lambda: (self.vm_poll(), True)[1])
@@ -325,14 +329,17 @@ class MainWindow(Gtk.ApplicationWindow):
         self.pxe_dialog = PxeDialog(self)
         self.pxe_dialog.connect("destroy", lambda _d: setattr(self, "pxe_dialog", None))
 
-    @staticmethod
-    def netboot_ready() -> tuple[bool, str]:
-        """Kann ein Gerät jetzt per Netzwerk starten? (bereit, Grund falls nicht)."""
-        if not pxe.read_state():
-            return False, "Netzwerkstart ist noch nicht eingerichtet – Zahnrad: Tools → Netzwerkstart (PXE)"
-        if not pxe.is_active():
-            return False, "Netzwerkstart ist ausgeschaltet – Zahnrad: Tools → Netzwerkstart (PXE)"
-        return True, ""
+    def netboot_ready(self) -> tuple[bool, str]:
+        """Kann ein Gerät jetzt per Netzwerk starten? (bereit, Grund falls nicht). B-032: aus dem zuletzt im
+        Hintergrund gelesenen Zustand – läuft bei jeder Aktualisierung der Geräteliste, darum kein systemctl hier."""
+        return self.netboot.ready()
+
+    def _on_netboot_status(self) -> None:
+        """Zustand des Netzwerkstarts hat sich geändert (Hintergrund-Abfrage): Anzeigen nachführen."""
+        self.netboot_changed()
+        self.update_device_rows()
+        if self.pxe_dialog is not None:
+            self.pxe_dialog.update()
 
     def netboot_changed(self) -> None:
         """Netzwerkstart ein-/ausgeschaltet oder Freigaben geändert: offene Gerätefenster nachführen."""
@@ -364,8 +371,12 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def sync_netboot(self, after=None) -> None:
         """Läuft der Netzwerkstart, die MAC-Freigabeliste des Dienstes auf den Stand der Geräte bringen.
-        after() danach (auch ohne Netzwerkstart) – z. B. eine VM erst einschalten, wenn die Startart gilt."""
-        if not pxe.is_active():
+        after() danach (auch ohne Netzwerkstart) – z. B. eine VM erst einschalten, wenn die Startart gilt.
+        B-032: ob der Dienst läuft, wird im Hintergrund frisch gelesen; danach geht es im Hauptthread weiter."""
+        self.netboot.refresh(then=lambda: self._sync_netboot(after))
+
+    def _sync_netboot(self, after=None) -> None:
+        if not self.netboot.active:
             if after:
                 after()
             return

@@ -15,7 +15,7 @@ Kategorie ein (mit ID), leert den Eingang und hält die Kurzübersicht aktuell.
 
 | Kategorie | Offen | In Arbeit | Zurückgestellt |
 |---|---|---|---|
-| 🐞 Bugs | 5 | 0 | 0 |
+| 🐞 Bugs | 4 | 0 | 0 |
 | 🔧 Änderungen | 10 | 0 | 0 |
 | 💡 Ideen | 21 | 0 | 1 |
 | 🧪 Tests am realen System | siehe [TESTS.md](TESTS.md) | | |
@@ -45,7 +45,6 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung | Gemeldet |
 |---|---|---|---|---|---|
-| B-032 | 🔴 | offen | Dominik | **Fenster friert beim Netzwerkstart-Vorbereiten ein; kein Absturzprotokoll.** Dominik 08.12.: Mit zwei Laptops (beide per VNC am selben Bildschirm `:0`, also dasselbe Tool) „Netzwerkstart“ → ISO vorbereiten auf dem einen → Fenster friert ein, auch auf dem anderen nichts mehr möglich; mehrere solche „Abstürze“. Journal: keine Fehlermeldung, das Tool schreibt keine Tracebacks; seit 24.11. rund 15 Neustarts. Vermutung (ungemessen): Hauptthread blockiert – z. B. Flut von `GLib.idle_add` aus `run_helper` (`stick_dialog.py`) oder Arbeit im Hauptthread (`pxe_dialog.update`, `netboot_changed`). Zusätzlich: Absturz- und Hänger-Protokoll (Tracebacks aller Threads, Hauptschleife > 10 s blockiert). Prompt [B-032](prompts/B-032-einfrieren-netzwerkstart.md) | 08.12.2026 |
 | B-023 | ⚪ | offen | Okuli | **Protokoll „Windows anpassen“ uneinheitlich, Startmenü meldet Hinweis trotz Paket.** VM-Test 25.11. (VM-Win11-clean, Direktinstallation, Vorlage Clean geändert, Pro Build 26200): Startmenü zeigt nur die Okula-Kacheln, `StartPins.ppkg` vom Tool installiert – trotzdem steht in der Zeile „Startmenü: Werbe-Kacheln entfernen“ und in „Wiederinstallation von Werbe-Apps sperren“ weiter der lange Pro-Hinweis (WhatsApp, LinkedIn, Adobe Express … von Hand lösen). Erwartet laut B-022: knappes „ok“, wenn das Paket greift. Zudem schreibt die erste Zeile (vor dem ersten Start, `winsetup.py`) „Startmenue“ und „ - “ statt Umlaut und „–“ und verweist auf eine „Zeile Startmenue beim ersten Start“, die es nicht gibt | 25.11. |
 | B-024 | ⚪ | offen | Okuli | **OneDrive entfernen meldet ok trotz Fehlercode.** Protokoll 25.11.: „OneDrive entfernen (OneDriveSetup /uninstall: -2147219813, Autostart entfernt: 2 Profile)“ mit Status ok. Rückgabewert prüfen (bekannter harmloser Code oder echter Fehler?) und entsprechend Hinweis statt ok melden | 25.11. |
 | B-013 | 🟡 | offen | Okuli | **Windows-Direktinstallation mit OEM-Schlüssel: Setup-Partition bleibt evtl. stehen.** Laut Microsoft Learn („Add a Custom Script to Windows Setup“) läuft `%WINDIR%\Setup\Scripts\SetupComplete.cmd` nicht, wenn Windows mit einem OEM-Schlüssel installiert wird (ausser Enterprise). Die Direktinstallation setzt den Schlüssel (hinterlegt oder aus dem BIOS, MSDM) in specialize als `ProductKey`; ist es ein OEM-Schlüssel, würde das Aufräumen (Setup-Partition „OKULASETUP“ löschen, C: vergrössern) ausbleiben. Hinweis des Agenten bei I-038 (12.11.), am realen System ungeprüft. Prüfen an einem Gerät mit Schlüssel im BIOS; falls bestätigt: Aufräumen zusätzlich anders auslösen (z. B. wie bei I-038 als RunSynchronous bzw. FirstLogonCommand) | 12.11. |
@@ -303,6 +302,26 @@ Gerätename = Name im Tool.
 ## ✅ Erledigt – Änderungsprotokoll
 
 Neueste zuoberst.
+
+### 08.12.2026
+- **B-032 – Fenster friert beim Netzwerkstart-Vorbereiten ein; Absturz- und Hänger-Protokoll** (Von: Dominik,
+  08.12.; Prompt [B-032](prompts/B-032-einfrieren-netzwerkstart.md)).
+  *Protokoll:* neues Modul `absturz.py` – `~/.local/state/okula-recovery/absturz.log` (unter sudo im Home von
+  `SUDO_USER`), `faulthandler`, `sys.excepthook`/`threading.excepthook` mit Zeitstempel, Version und Thread,
+  Hänger-Wächter (Hauptschleife > 10 s still → Stacks aller Threads, danach „wieder frei nach N s“), Rotation ab 1 MB
+  auf `absturz.log.1`; Hilfe *Probleme lösen*.
+  *Ursache (aus dem Code, ungemessen):* `MainWindow.netboot_ready` rief `pxe.read_state()` und `pxe.is_active()`
+  (`systemctl`-Prozess, ohne Timeout) direkt im GTK-Hauptthread auf – über `update_device_rows` →
+  `update_power_buttons` → `reboot_why` bei jedem Beacon, jedem Auftragsfortschritt und alle 5 s, sobald eine VM gewählt
+  bzw. ein VM-Gerätefenster offen ist; dazu `sync_netboot`, `pxe_dialog.update`, Gerätefenster. Während „Vorbereiten“
+  (ISO entpacken, initrd bauen) ist die Platte voll ausgelastet, jeder Prozessstart dauert lange → Hauptschleife dauernd
+  belegt. Neu: `pxestatus.NetbootStatus` liest im Hintergrund (nie zwei Abfragen gleichzeitig), die Oberfläche nur den
+  letzten Stand; `pxe.is_active` mit 10 s Timeout. *Vorsorglich:* `run_helper` drosselt die Ausgabe des Root-Helfers
+  (`helperlauf.Throttle`, höchstens ~10 Rückrufe/s, Logzeilen gesammelt) – beim Vorbereiten selbst kommen nur ~10
+  Zeilen (xorriso/mksquashfs/apt laufen mit `capture_output`), das war also nicht die Ursache. NAS-Status und VM-Abfrage
+  liefen schon im Hintergrund. Tests `tests/test_absturz.py`, `tests/test_helperlauf.py`, `tests/test_pxestatus.py`.
+  Kein neuer Agent-Stick. Prüfung [TESTS.md](TESTS.md) „B-032“; bleibt das Fenster trotzdem hängen, zeigt
+  `absturz.log` die Stelle.
 
 ### 26.11.2026
 - **I-043 – Ordner einfärben** (Von: Dominik, Cockpit-Idee ID-0003; Prompt

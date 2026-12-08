@@ -197,6 +197,23 @@ Registrierte Geräte können den Agent **übers Netzwerk** starten (am Gerät Bo
 
 **Technik:** UEFI: shim → grub → Kernel/initrd per TFTP; BIOS: pxelinux. Das initrd ist das des Live-ISO plus ein kleines Skript, das live-boot anweist, neben `filesystem.squashfs` auch den Agent-Teil per HTTP zu laden – danach läuft alles wie mit dem Stick. Dienste: `okula-pxe.service` (dnsmasq), `okula-pxe-http.service`; gesteuert über den bestehenden Root-Helfer (`okula-make-stick pxe …`).
 
+**Zustand in der Oberfläche (B-032):** Ob der Netzwerkstart vorbereitet (`state.json`) und eingeschaltet ist
+(`systemctl is-active okula-pxe.service`, mit 10 s Timeout), liest `pxestatus.NetbootStatus` im Hintergrund – beim
+Start des Tools einmal direkt, danach alle 5 s, beim Öffnen des Fensters *Netzwerkstart (PXE)*, nach jedem Vorgang
+darin und vor jedem Nachführen der Freigabeliste (`sync_netboot`). Nie zwei Abfragen gleichzeitig; eine Anfrage
+während einer laufenden Abfrage löst danach genau eine weitere aus. Die Oberfläche (`netboot_ready`, Knöpfe
+Neustart/Einschalten, Gerätefenster, PXE-Fenster) liest nur den zuletzt gelesenen Stand – früher lief `systemctl`
+bei jeder Aktualisierung der Geräteliste (jeder Beacon, jeder Auftragsfortschritt, alle 5 s) im GTK-Hauptthread,
+sobald eine VM gewählt oder ein VM-Gerätefenster offen war. `tests/test_pxestatus.py` prüft ausserdem, dass `ui.py`,
+`pxe_dialog.py` und `device_window.py` `pxe.is_active`/`pxe.read_state` nicht direkt aufrufen.
+
+**Ausgabe des Root-Helfers (B-032):** `stick_dialog.run_helper` (Netzwerkstart-Vorgänge, Freigabeliste) startet
+`helperlauf.run` in einem Thread. `helperlauf.Throttle` gibt die Ausgabe höchstens alle 0,1 s in **einem** Rückruf an
+den Hauptthread (`GLib.idle_add`, für späte Reste `GLib.timeout_add`): alle Logzeilen in Reihenfolge, vom Fortschritt
+nur der letzte Wert; vor `on_done` immer alles Ausstehende. DONE/ERROR, Exit-Code, `keep_stdin` und
+`HelperRun.cancel()` wie bisher. Die USB-Vorgänge laufen seit Ä-052 über `usbjobs.HelperProcess` (eigener Leser) und
+sind davon nicht betroffen.
+
 **Firewall auf dem Server:** eingehend UDP 67, 69 und 4011 (Proxy-DHCP, TFTP) sowie TCP 47813 (HTTP) freigeben (siehe [Firewall](#firewall)).
 
 **Voraussetzungen am Gerät:** Netzwerkkabel (kein WLAN), Netzwerkstart im BIOS aktiv. Liegen Router/VLANs zwischen Gerät und Server, braucht es eine DHCP-Weiterleitung (IP-Helper) zum Server. Die Geräte brauchen genug RAM für das Live-System (wie beim Stick, ca. 2 GB).

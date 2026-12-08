@@ -440,7 +440,10 @@ def read_state(base: Path = PXE_DIR) -> dict:
 
 
 def is_active() -> bool:
-    r = subprocess.run(["systemctl", "is-active", "--quiet", UNITS[0]], capture_output=True)
+    try:   # B-032: mit Timeout – ein hängendes systemctl darf weder Tool noch Helfer festhalten
+        r = subprocess.run(["systemctl", "is-active", "--quiet", UNITS[0]], capture_output=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
     return r.returncode == 0
 
 

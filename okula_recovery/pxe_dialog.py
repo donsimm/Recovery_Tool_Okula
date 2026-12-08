@@ -11,7 +11,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from okula_recovery import devices, isofetch, network, pxe  # noqa: E402
+from okula_recovery import devices, isofetch, network  # noqa: E402
 from okula_recovery.stick_dialog import helper_subcommand, run_helper  # noqa: E402
 from okula_recovery.uikit import scrolled  # noqa: E402
 
@@ -44,7 +44,7 @@ class PxeDialog(Gtk.Dialog):
         self.server = Gtk.ComboBoxText(hexpand=True)
         for iface in network.local_interfaces():
             self.server.append(str(iface.ip), f"{iface.ip}  ({iface.network})")
-        state = pxe.read_state()
+        state = main.netboot.state     # B-032: zuletzt im Hintergrund gelesen, keine Datei/systemctl hier
         if not self.server.set_active_id(state.get("server") or ""):
             self.server.set_active(0)
         self.server.connect("changed", lambda _c: self.update())
@@ -107,6 +107,11 @@ class PxeDialog(Gtk.Dialog):
         self.show_all()
         self.fill_devices()
         self.update()
+        self.main.netboot.refresh(then=self._refreshed)   # frisch lesen, danach Anzeige nachführen
+
+    def _refreshed(self) -> None:
+        if self.main.pxe_dialog is self:      # Fenster inzwischen geschlossen: nichts tun
+            self.update()
 
     # ---------- Anzeige ----------
 
@@ -133,8 +138,7 @@ class PxeDialog(Gtk.Dialog):
             row[0] = dev.netboot
 
     def update(self) -> None:
-        state = pxe.read_state()
-        active = pxe.is_active()
+        state, active = self.main.netboot.state, self.main.netboot.active   # B-032: ohne systemctl im Hauptthread
         server = self.server.get_active_id()
         if not state:
             text, cls = "● Noch nicht vorbereitet – Debian-Live-ISO wählen und „Vorbereiten“", "status-idle"
@@ -197,6 +201,7 @@ class PxeDialog(Gtk.Dialog):
             if ok and then:
                 then()
             self.update()
+            self.main.netboot.refresh(then=self._refreshed)   # Zustand nach dem Vorgang im Hintergrund nachlesen
             return False
 
         run_helper(cmd, stdin, self._progress, self._line, done)

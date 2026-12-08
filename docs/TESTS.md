@@ -1134,3 +1134,14 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stic
       gehört diesem Benutzer, auch unter sudo) mit „Tool gestartet (PID …)“ und der Version
 - [ ] Hänger erzeugt einen Eintrag: z. B. `kill -STOP <PID>` für 15 s, dann `kill -CONT <PID>` → zuerst
       „Hauptschleife hängt seit … s“ mit Stacks, danach „Hauptschleife wieder frei nach … s“
+- [ ] Mit zwei VNC-Sitzungen: eine VM in der Geräteliste wählen (und ein Gerätefenster einer VM offen lassen), dann
+      *Tools → Netzwerkstart (PXE) …* → *Vorbereiten*. Während der ganzen Vorbereitung (einige Minuten) bleibt das Fenster
+      in beiden Sitzungen bedienbar (Menüs, Geräteliste, Gerätefenster); Balken und Log im PXE-Fenster laufen weiter;
+      am Ende „Netzwerkstart vorbereitet“ und Status oben aktuell
+- [ ] Danach `absturz.log` ansehen: kein Eintrag „Hauptschleife hängt“. Steht doch einer drin → Datei an Okuli
+      (der Stack des Hauptthreads zeigt die Stelle)
+- [ ] *Einschalten* / *Ausschalten* im PXE-Fenster: Status oben und Schalter im Gerätefenster (Reiter *Netzwerk*)
+      folgen innert weniger Sekunden; Netzwerkstart ausserhalb des Tools ändern (`sudo systemctl stop okula-pxe`) →
+      Anzeige folgt innert ~5 s
+- [ ] Haken bei einem Gerät im PXE-Fenster setzen bzw. entfernen → Statuszeile „Netzwerkstart: … MAC-Adressen
+      freigeschaltet“ wie bisher

@@ -281,7 +281,8 @@ Der Stick ist dann nicht mehr nötig.
 <b>Einmal einrichten:</b>
 1.  <i>Tools → Netzwerkstart (PXE) …</i> öffnen.
 2.  Server-IP prüfen und die Debian-Live-ISO wählen. Fehlt sie, auf <i>Herunterladen</i> klicken.
-3.  Auf <i>Vorbereiten</i> klicken. Das dauert einige Minuten.
+3.  Auf <i>Vorbereiten</i> klicken. Das dauert einige Minuten. Das Tool bleibt währenddessen bedienbar.
+    Ob der Netzwerkstart ein- oder ausgeschaltet ist, prüft das Tool alle 5 Sekunden im Hintergrund.
 4.  Geräte freischalten: Haken setzen. Oder im Gerätefenster unter <i>Netzwerk</i> den Schalter
     „Netzwerkstart“ einschalten. Das Zahnrad daneben öffnet die Einstellungen.
 5.  Auf <i>Einschalten</i> klicken.
