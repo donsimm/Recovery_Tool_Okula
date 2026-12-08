@@ -94,6 +94,7 @@ Gerätename = Name im Tool.
 
 ## 📌 Entscheidungen
 
+- **Aufräumen Ä-054 (Dominik 08.12.2026, alles wie von Okuli empfohlen):** Agent-Sticks vor B-020 und Demo-Speicher vor Ä-041 gibt es nicht mehr → Altlast-Code entfernen; Grössen überall dezimal „12.3 GB“, ab 1000 GB „1.2 TB“; doppelte Dateinamen auf dem NAS bleiben wie sie sind; Auftragsnummern (B-/Ä-/I-/R-…) raus aus Kommentaren im Code, ausser wo sie die einzige Erklärung eines unüblichen Verhaltens sind; Code-Bezeichner Englisch, Texte Deutsch (`CLAUDE.md`); `pyflakes3` und `vulture` am Server installiert. Reihenfolge der Pakete laut [REVIEW-2026-12-08.md](REVIEW-2026-12-08.md).
 - **Vorlage geändert – alte gespeicherte Auswahlen (Ä-047, Umsetzungs-Agent 08.12.2026):** Auswahlen tragen ein
   Stand-Merkmal (`"stand"`); nur Auswahlen ohne Merkmal, die genau einer früheren Fassung der Vorlage entsprechen
   (`wintweaks.TEMPLATES_BEFORE`), werden auf die heutige Vorlage gehoben. Bewusst **nicht**: jede Auswahl gleich

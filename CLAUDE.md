@@ -22,6 +22,14 @@ Arbeitsbranch: `claude/blissful-goldberg-mo3xda` (einziger Branch). Sprache in C
   `tests/test_help.py` prüft das: Markup gültig, jeder Eintrag aus `MENU_LABELS` (ui.py) in der Hilfe,
   Querverweise „Kapitel <i>…</i>“ gültig, keine Anrede in Hilfe und Oberflächentexten.
 
+## Sauberer Code (Dominik 08.12.2026)
+
+- Bezeichner (Funktionen, Variablen, neue Module) Englisch; Texte, Meldungen, Hilfe und Kommentare Deutsch.
+- Kommentare sagen kurz **warum**, nicht was; keine Auftragsnummern (B-/Ä-/I-…) im Code – die Geschichte steht in
+  `docs/AENDERUNGEN.md` und git. Ausnahme: die Nummer ist die einzige Erklärung eines unüblichen Verhaltens.
+- Vor dem Commit: `pyflakes3 okula_recovery tests` ohne neue Meldungen; toter Code mit `vulture okula_recovery tests`
+  prüfen. Wiederverwenden statt kopieren (`uikit`, `run_async`, gemeinsame Helfer).
+
 ## Notizen, Bugs, Ideen – Ablauf
 
 1. **Zu Beginn jeder Sitzung** `docs/EINGANG.md` lesen. Stehen dort neue Einträge, diese einsortieren, bevor andere Arbeit beginnt.
