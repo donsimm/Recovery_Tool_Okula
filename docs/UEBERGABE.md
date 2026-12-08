@@ -1,57 +1,50 @@
-# Übergabe – 26.11.2026, ca. 15:00
+# Übergabe – 09.12.2026, ca. 00:15
 
 Sitzung „Okuli“ (Projektleitung). Nächste Sitzung: `CLAUDE.md` → `docs/PROJEKTLEITUNG.md` → diese Datei →
-`docs/EINGANG.md` → `~/okuli/UEBERGABE.md` → Dominik den Stand nennen.
+`docs/EINGANG.md` → Rückmeldungen der Projektübersicht übertragen (`~/.local/share/okula-recovery/projekt-rueckmeldungen.json`)
+→ `~/okuli/UEBERGABE.md` → Dominik den Stand nennen.
 
-## Stand (alles gepusht, Branch `claude/blissful-goldberg-mo3xda`, letzter Code-Commit 65bdd8d, Tests 987 OK)
+## Stand (alles gepusht, Branch `claude/blissful-goldberg-mo3xda`)
 
-Seit 25.11. umgesetzt und von Okuli abgenommen (Diff, Tests; Fenster-Tests mit `DISPLAY=:0`), **alles am realen
-System ungeprüft** – Abschnitte in TESTS.md:
-- B-027, B-028 (Review), **I-012 BitLocker** lesend entsperren (Root-Helfer `okula-bitlocker`).
-- **Ä-050** Info-Feld Software-Bibliothek, **I-042 Office** (Bibliothekstyp, Apps einzeln, XML je Auftrag),
-  **Ä-051** Ordner senden: Software wie Content, **Ä-053** „Alle“ ersetzt ganzen Ordner,
-  **Ä-052 + B-029** USB-Vorgänge nicht modal + Liste „USB-Vorgänge“, Abbrechen erzwungen, Seriennummer-Prüfung,
-  **B-030** `nas.rename_retry` (10 × 2 s).
-- Server: `git pull && sudo ./install.sh` (Root-Helfer geändert), **neuer Agent-Stick + Netzwerkstart** (dislocker,
-  einzelne Dateien senden). Dominik hat am 26.11. installiert (B-030-Meldung erschien).
-- Ausserhalb des Tools: `~/Downloads/Office installieren.cmd` (Doppelklick, fordert Admin an, installiert Office
-  aus dem Ordner daneben) – von Dominik noch nicht unter Windows getestet.
+Entscheid Dominik 08.12.: **zuerst Stabilität, dann sauberer Code, neue Funktionen später** (I-044 Raspberry Pi zurückgestellt).
+Erledigt und abgenommen 08./09.12. (Okuli: Diff, alle Tests, Fenster-Tests mit `DISPLAY=:0`):
+- **B-032** Einfrieren beim Netzwerkstart + Absturz-/Hänger-Protokoll `~/.local/state/okula-recovery/absturz.log`
+  – **am realen System geprüft** (Dominik: zwei Laptops per VNC, Netzwerkstart vorbereitet, Fenster bedienbar;
+  Okuli: Hänger-Test mit `kill -STOP`).
+- **Ä-048** Teil 1–3 (Agent, Windows-Skripte, Oberfläche/NAS im Hintergrund, Geräte-Erkennung, Software-Bibliothek
+  gesperrt während Übertragung), **B-023**, **B-024**, **B-033** (gleiche Werks-UUID nicht still zusammenführen),
+  **Ä-047** (Clean mit Sperrbildschirm aus) – am Gerät **ungeprüft**, Abschnitte in TESTS.md. Dominik hat am 08.12.
+  installiert (Stand bis Ä-048 Teil 2); neuer Agent-Stick wegen Ä-048 Teil 1 nötig.
+- **Ä-054 Prüfung auf sauberen Code:** Bericht `docs/REVIEW-2026-12-08.md` + Teilberichte `docs/review-2026-12-08/`,
+  15 Pakete. **Paket 1** (toter Code, −300 Zeilen) und **Paket 3** (Hilfetexte nach `help_text.py`) erledigt 09.12.
+  Entscheide Dominik in AENDERUNGEN „📌 Entscheidungen“ (08.12.), Regel „Sauberer Code“ in `CLAUDE.md`.
+- **Werkzeuge** (08.12., auf Wunsch Dominik): `pyflakes3`, `vulture` (apt), **graphify** (pipx, für dominik und
+  systemweit `/usr/local/bin/graphify` für die Agenten). Projekt-Skill/Hooks/Regel in `.claude/` und `CLAUDE.md`;
+  Graph `graphify-out/` lokal, **nicht in git** (`graphify update .`, ~10 s).
+- Agenten-Zusatz-Tools jetzt: `"Bash(python3 -m unittest:*),Bash(pyflakes3:*),Bash(vulture:*),Bash(graphify:*)"`.
 
-## B-030 – Ursache gefunden, Fix B-031 vorgeschlagen (Freigabe Dominik offen)
+## Läuft / als Nächstes
 
-- Office-Ordner (USB `/media/dominik/FF5B-1D10/Office`, 3,7 GB) laden scheiterte trotz B-030 (10 × 2 s).
-- **Ursache (von Okuli gemessen):** nach dem Durchsuchen des neuen Ordners hält der Linux-CIFS-Client einen
-  Verzeichnis-Zugriff offen, bis `dir_cache_timeout` abläuft (`/sys/module/cifs/parameters/dir_cache_timeout` = 30).
-  So lange verweigert das NAS das Umbenennen (EACCES). Echte Ladefunktion mit langer Wiederholung: **ok nach 35 s**.
-  Das NAS (Synology) ist nicht schuld; erste Vermutung (Indexierung/Virenscan) war falsch.
-- **Office ist geladen:** `Software-Bibliothek/office-16.0.20625.20142` (von Okuli über `software.load` mit
-  längerer Wartezeit erzeugt) – Dominik soll im Tool prüfen, ob als „Office“ mit Version erkannt.
-- **B-031 (Vorschlag, noch nicht freigegeben):** `nas.RENAME_ATTEMPTS`/`RENAME_PAUSE` auf bis zu ~90 s
-  (z. B. 30 × 3 s), Anzeige „Ordner wird fertiggestellt …“, Test anpassen. Klein, opus medium. Alternative
-  (nicht empfohlen): fstab-Option `nohandlecache` (bremst jeden NAS-Zugriff).
+1. **Agent AE-054-2 (Paket 2 Kommentare)** läuft seit 09.12. ~00:10 (Prompt `docs/prompts/AE-054-2-kommentare.md`).
+   Ergebnis in `~/.claude/agenten/auftraege.md`; abnehmen: `holen.sh . AE-054-2`, AST-Vergleich im Bericht prüfen,
+   Tests, pyflakes, ff-merge (sonst rebase, Doku-Konflikte beide Seiten behalten), pushen, aufräumen.
+2. Danach Pakete der Reihe nach (je ein Agent, nie zwei Pakete über dieselben Dateien parallel):
+   4 Konstanten → 6 Helfer Oberfläche → 5 Formate (Entscheid: dezimal „12.3 GB“, ab 1000 GB „1.2 TB“) → 7 Helfer
+   Tool/Stick → 8 Namen → 9 Tests ordnen → 10 Attribute vorbelegen → 11 `ui.py` aufteilen → 12/13 → 14 nur mit Gerätetest.
+   Limit beachten: Dominik wollte am 08.12. wegen 5-h-Limit erst um 23:35 starten – grosse Pakete mit frischem Limit.
+3. Am Gerät offen: Ä-048 Teil 1–3, B-033, Ä-047 (TESTS.md), B-013, B-004.
 
-## Als Nächstes
-
-1. **B-031** freigeben lassen und umsetzen (oben). Office ist schon geladen.
-2. **I-044 Raspberry Pi** (Extras → „Raspberry Pi …“, Schritt 1 SD-Karte; Netzwerk = Schritt 2). Dominik 26.11.:
-   Modelle 3B bis 5, Images speichern/wiederverwenden, Pi-OS-Abbilder bereitstellen, **beim Schreiben alle
-   Anpassungen** (wie Raspberry Pi Imager). Okulis Zusammenfassung zur Bestätigung offen: Format nur belegte
-   Bereiche + „Als .img exportieren“; Pi-OS-Abbilder in der OS-Bibliothek, Bereich „Raspberry Pi“.
-   Fakten (raspberrypi.com, abgerufen 26.11.2026): Trixie-Images (ab 24.11.2025) = cloud-init auf der Boot-Partition
-   (`user-data` mit `#cloud-config`: hostname, timezone, users/passwd-Hash, ssh_authorized_keys, `enable_ssh`,
-   `ssh_pwauth`, `rpi:`-Optionen; `network-config` Netplan v2, `wifis`, `renderer: NetworkManager`,
-   `regulatory-domain`; `meta-data`). Ältere: `ssh`-Datei, `userconf.txt` (`user:hash`, `openssl passwd -6`),
-   firstrun.sh; `wpa_supplicant.conf` ab Bookworm wirkungslos. cloud-init nur beim ersten Start → gespeicherte
-   Player-Images offline im ext4-rootfs anpassen. Pi 3B (ohne +) kein Netzwerkstart.
-   Gross → mit vollem 5-h-Limit starten (Reset 17:50).
-3. **I-043** Ordner einfärben. Kleines: Ausführungsrecht `packaging/okula-bitlocker`, BitLocker-Schlüssel beim
-   Zusammenführen, `ui.py:135`/`ui.py:4202` (bei Ä-048).
+## Entscheide dieser Sitzung (alle in AENDERUNGEN „📌 Entscheidungen“)
+- Stabilität vor neuen Funktionen; I-044 zurückgestellt (08.12.).
+- Ä-054: alte Sticks vor B-020 und Demo vor Ä-041 gibt es nicht mehr; Grössen dezimal einheitlich; NAS-Dateinamen
+  bleiben; keine Auftragsnummern in Code-Kommentaren; Code Englisch/Texte Deutsch; pyflakes3/vulture (08.12.).
+- Projektübersicht: Okuli überträgt die Rückmeldungen zu Beginn jeder Sitzung (PROJEKTLEITUNG.md).
 
 ## Learnings
-- Limit: drei Agenten (B-030 $1.6, Ä-053 $1.7, Ä-052 $8.3) ≈ 64 %. Grosse Bauten nur mit frischem Limit.
-- Parallele Agenten: Doku-Konflikte per Skript (beide Seiten behalten), danach Tabellenzeilen erledigter Einträge
-  von Hand entfernen und Kurzübersicht zählen (`grep -c "^| B-"` je Abschnitt).
-- Fenster-Tests laufen am Server mit `DISPLAY=:0 python3 -m unittest …` (Agenten können das nicht).
-- Fehler „nur beim Tool, nicht bei Probe“: die echte Funktion mit gemessener Wiederholung laufen lassen statt raten –
-  so wurde bei B-030 die 30-s-Sperre (CIFS `dir_cache_timeout`) sichtbar. Vermutungen erst nach Messung melden.
-- Geräte sind **Okulas Mietgeräte**, nicht Kundengeräte (Gedächtnis `okula-mietgeraete`).
+- Abstürze waren Einfrieren (Hauptthread): `absturz.log` zeigt bei Hängern den Stack – zuerst dort nachsehen.
+- Agenten-Limit: vier gleichzeitig verbrauchen das 5-h-Limit schnell; unterbrochene Agenten mit der `session_id`
+  als 4. Argument fortsetzen (`agent.sh … <session-id> …`), die Kopie bleibt erhalten.
+- Geplanter Start: `systemd-run --user --on-calendar=… agent.sh …` funktioniert (Auftragsdateien in
+  `~/.cache/okuli-auftraege/`); Ende mit Hintergrund-Warteschleife auf `systemctl --user is-active` abwarten.
+- Nach `git rebase` mit Doku-Konflikten immer `git checkout claude/blissful-goldberg-mo3xda` vor dem Merge (einmal
+  auf dem Agent-Branch committet).
