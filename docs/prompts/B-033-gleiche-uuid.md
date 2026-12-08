@@ -1,6 +1,6 @@
 # B-033 – Baugleiche Geräte mit gleicher Werks-UUID nicht still zusammenführen
 
-Status: freigegeben · erstellt 08.12.2026 von der Projektleitung · Freigabe: Dominik 08.12.
+Status: umgesetzt (Commit bd7e948) · erstellt 08.12.2026 von der Projektleitung · Freigabe: Dominik 08.12.
 
 ## Rolle und Einstieg
 
