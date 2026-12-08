@@ -351,6 +351,8 @@ Die Aufträge für das gewählte Gerät stehen zusätzlich im Menü <i>Tools</i>
     startet Windows“. Virtuelle Maschinen: auch ohne Agent, die Startreihenfolge stellt das Tool je Knopf ein
     (Kapitel <i>Virtuelle Maschinen</i>).
 •  <i>Herunterfahren</i>: Symbol rechts neben den Neustart-Knöpfen, mit Rückfrage.
+    Der Agent prüft unmittelbar vor dem Ausführen nochmals, ob ein Auftrag läuft: Startet in der Wartezeit ein
+    Auftrag, unterbleiben Neustart und Herunterfahren; die Spalte Status nennt kurz den Grund.
 •  <i>Inventar exportieren …</i>: Liste zu diesem Gerät (Kapitel <i>Inventar, Garantie, Windows 11</i>).
 
 <b>Ordner</b>

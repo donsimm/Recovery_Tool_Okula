@@ -285,7 +285,7 @@ class ClockTest(unittest.TestCase):
         with mock.patch.object(agent.wire, "recv_json", lambda _s: {"cmd": "unbekannt", "now": 1_800_000_000}), \
                 mock.patch.object(agent.wire, "send_json", lambda _s, msg: order.append(("send", msg))), \
                 mock.patch.object(agent, "sync_clock", lambda now: order.append(("clock", now))):
-            agent.handle_connection(ctx, None, ("192.0.2.1", 1))
+            agent.handle_connection(ctx, mock.Mock(), ("192.0.2.1", 1))
         self.assertEqual(order[0], ("clock", 1_800_000_000))
         self.assertEqual(order[1][1]["message"], "Unbekannter Befehl: unbekannt")
 

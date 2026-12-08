@@ -9,6 +9,7 @@ import argparse
 import ipaddress
 import json
 import os
+import re
 import shutil
 import socket
 import ssl
@@ -157,9 +158,35 @@ def power_action(action: str) -> None:
     subprocess.run(["systemctl", action], capture_output=True)
 
 
+def planned_power(action: str) -> bool:
+    """Geplanter Neustart/Herunterfahren (Timer): unmittelbar vorher nochmals prüfen, ob ein Auftrag läuft
+    (Ä-048, R-agent 3). Läuft einer, nichts tun – Meldung am Bildschirm und in der Status-Spalte des Tools."""
+    if disk_locks.busy():
+        what = "Herunterfahren" if action == "poweroff" else "Neustart"
+        text = f"{what} nicht ausgeführt – auf einer Disk läuft ein Auftrag"
+        log(f"{text}. Danach von Hand {'herunterfahren' if action == 'poweroff' else 'neu starten'}.", show=True)
+        job_state.set_notice(text, None)
+        return False
+    power_action(action)
+    return True
+
+
 # ---------- Steuerdienst (Tool → Agent) ----------
 
 KEY_FILE = "/etc/okula-agent.key"
+HANDSHAKE_TIMEOUT = 15      # s bis der TLS-Handshake steht (Ä-048, R-agent 2)
+MAX_CONNECTIONS = 32        # gleichzeitige Verbindungen zum Steuerdienst; darüber wird sofort geschlossen
+ACCEPT_RETRY = 0.5          # s Pause nach einem Fehler bei accept() (z. B. keine Dateideskriptoren frei)
+
+
+def on_disk(part: str, disk: str) -> bool:
+    """Gehört die Partition (bzw. Disk) part zur Disk disk? /dev/sda1 ja, /dev/sdaa1 nein (Ä-048)."""
+    if not part or not disk or not part.startswith(disk):
+        return False
+    rest = part[len(disk):]
+    return rest == "" or bool(re.fullmatch(r"p?\d+", rest))
+
+
 class DiskLocks:
     """Pro Disk höchstens ein Auftrag; verschiedene Disks (und Geräte) laufen parallel."""
 
@@ -232,6 +259,7 @@ class JobState:
         self.updated = 0.0
         self.bar: ConsoleBar | None = None
         self.bar_title = ""
+        self.screen_lock = threading.RLock()   # Ä-048 (R-agent 8): notice/end_notice aus mehreren Verbindungen
 
     def update(self, job: int, kind: str, fraction: float | None) -> None:
         with self.lock:
@@ -264,20 +292,22 @@ class JobState:
     def notice(self, title: str, fraction: float | None, label: str, result: str = "") -> None:
         if not console:
             return
-        if self.bar is None or self.bar_title != title:
-            self.end_notice("")
-            self.bar = ConsoleBar(console, title)
-            self.bar_title = title
-        if result:
-            self.end_notice(result)
-        elif fraction is not None:
-            self.bar(fraction, label, 0)
+        with self.screen_lock:
+            if self.bar is None or self.bar_title != title:
+                self.end_notice("")
+                self.bar = ConsoleBar(console, title)
+                self.bar_title = title
+            if result:
+                self.end_notice(result)
+            elif fraction is not None:
+                self.bar(fraction, label, 0)
 
     def end_notice(self, result: str) -> None:
-        if self.bar is not None:
-            self.bar.finish(f"» {result}" if result else "")
-            self.bar = None
-            self.bar_title = ""
+        with self.screen_lock:
+            if self.bar is not None:
+                self.bar.finish(f"» {result}" if result else "")
+                self.bar = None
+                self.bar_title = ""
 
 
 job_state = JobState()
@@ -377,7 +407,7 @@ def run_job(tls, addr, req: dict, kind: str) -> None:
         else:
             log("Neustart in 15 s – Agent-Stick stecken lassen: das Gerät startet einmalig von der Disk "
                 "(BootNext). Stick abziehen, sobald die Installation läuft.", show=True)
-            threading.Timer(15, power_action, args=("reboot",)).start()
+            threading.Timer(15, planned_power, args=("reboot",)).start()
 
 
 def run_hwtest(tls, addr, req: dict) -> None:
@@ -487,6 +517,7 @@ def load_key(path: str) -> bytes | None:
 def handle_connection(ctx: ssl.SSLContext, conn: socket.socket, addr) -> None:
     tls = None
     try:
+        conn.settimeout(HANDSHAKE_TIMEOUT)      # Ä-048 (R-agent 2): wer nichts sendet, hält keinen Thread fest
         with ctx.wrap_socket(conn, server_side=True) as tls:
             tls.settimeout(900)
             req = wire.recv_json(tls)
@@ -510,7 +541,7 @@ def handle_connection(ctx: ssl.SSLContext, conn: socket.socket, addr) -> None:
                         else:
                             parts = [str(s.get("part") or "") for s in req.get("sources") or []] + \
                                 [str(req.get("part") or "")]
-                            if any(p and any(p.startswith(b) for b in busy) for p in parts):
+                            if any(on_disk(p, b) for p in parts for b in busy):
                                 raise imaging.ImagingError("Auf dieser Disk läuft gerade ein Auftrag")
                             reply = ({"type": "entries", "entries": filebackup.browse(
                                 str(req.get("part")), str(req.get("path") or ""), bitlocker=keys)}
@@ -611,7 +642,7 @@ def handle_connection(ctx: ssl.SSLContext, conn: socket.socket, addr) -> None:
                     wire.send_json(tls, {"type": "ok"})
                     what = "heruntergefahren" if action == "poweroff" else "neu gestartet"
                     log(f"Maschine wird in {delay} s {what} (Tool {addr[0]})", show=True)
-                    threading.Timer(delay, power_action, args=(action,)).start()
+                    threading.Timer(delay, planned_power, args=(action,)).start()
             else:
                 wire.send_json(tls, {"type": "error", "message": f"Unbekannter Befehl: {cmd}"})
     except ssl.SSLError:
@@ -635,9 +666,47 @@ def serve_control(key: bytes, port: int, host: str = "") -> None:
         log(f"Steuerdienst kann TCP {port} nicht öffnen: {e}")
         return
     log(f"Steuerdienst bereit (TCP {port})")
-    while True:
-        conn, addr = server.accept()
-        threading.Thread(target=handle_connection, args=(ctx, conn, addr), daemon=True).start()
+    accept_loop(server, ctx)
+
+
+def accept_loop(server: socket.socket, ctx: ssl.SSLContext, stop: threading.Event | None = None) -> None:
+    """Verbindungen annehmen, je eine in eigenem Thread (Ä-048, R-agent 2): Fehler bei accept() beenden den
+    Steuerdienst nicht, höchstens MAX_CONNECTIONS gleichzeitig – weitere werden sofort geschlossen."""
+    slots = threading.BoundedSemaphore(MAX_CONNECTIONS)
+    full_logged = False
+
+    def run(conn, addr) -> None:
+        try:
+            handle_connection(ctx, conn, addr)
+        finally:
+            try:
+                conn.close()
+            except OSError:
+                pass
+            slots.release()
+
+    while not (stop and stop.is_set()):
+        try:
+            conn, addr = server.accept()
+        except OSError as e:
+            if stop and stop.is_set():
+                return
+            log(f"Steuerdienst: Verbindung nicht angenommen ({e})")
+            time.sleep(ACCEPT_RETRY)
+            continue
+        if not slots.acquire(blocking=False):
+            if not full_logged:
+                log(f"Steuerdienst: mehr als {MAX_CONNECTIONS} Verbindungen gleichzeitig – weitere werden geschlossen")
+                full_logged = True
+            conn.close()
+            continue
+        full_logged = False
+        try:
+            threading.Thread(target=run, args=(conn, addr), daemon=True).start()
+        except RuntimeError as e:          # kein Thread mehr möglich
+            slots.release()
+            conn.close()
+            log(f"Steuerdienst: Verbindung von {addr[0]} geschlossen ({e})")
 
 
 def broadcast_targets() -> list[str]:

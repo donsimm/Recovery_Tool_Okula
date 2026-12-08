@@ -210,7 +210,7 @@ class CheckAfterWriteTest(unittest.TestCase):
         self.where = Path(self.tmp.name) / "windows"
         self.mounts = []
         self.patches = [mock.patch.object(wininstall, "_flush", lambda part: None),
-                        mock.patch.object(wininstall, "_umount", lambda where: None)]
+                        mock.patch.object(wininstall, "_umount", lambda where, log=None: True)]
         for p in self.patches:
             p.start()
 
@@ -279,7 +279,7 @@ class InstallFlowTest(unittest.TestCase):
             mock.patch.object(wininstall, "_mkstage", lambda part: rec(("mkstage", part))),
             mock.patch.object(wininstall, "_mkntfs", lambda part, label: rec(("mkntfs", part, label))),
             mock.patch.object(wininstall, "_mount", mount),
-            mock.patch.object(wininstall, "_umount", lambda where: None),
+            mock.patch.object(wininstall, "_umount", lambda where, log=None: True),
             mock.patch.object(wininstall, "_split", lambda *a: rec(("split",))),
             mock.patch.object(wininstall.wire, "send_json", lambda sock, msg: self.sent.append(msg)),
             mock.patch.object(wininstall.wire, "recv_json", lambda sock: self.messages.pop(0)),

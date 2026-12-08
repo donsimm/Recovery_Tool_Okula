@@ -302,7 +302,13 @@ def deliver(sock, req: dict, log: Callable[[str], None] = print, report: Report 
                 old = stage / f"{STAGE_PREFIX}alt-{len(item.parts)}-{secrets.token_hex(3)}"
                 if final.exists():
                     final.rename(old)
-                (stage / item).rename(final)
+                try:
+                    (stage / item).rename(final)
+                except OSError:
+                    # Ä-048 (R-agent 4): alten Stand zurück, bevor der Zwischenordner weggeräumt wird
+                    if old.exists() and not final.exists():
+                        old.rename(final)
+                    raise
                 shutil.rmtree(old, ignore_errors=True)
             subprocess.run(["sync"])
         finally:
@@ -830,8 +836,8 @@ def tweak_offline(root: Path, spec, run: Callable | None = None, now: float | No
 
     spec (vom Tool, nur für gewählte Optionen): {"start_pins": <JSON für ConfigureStartPins>, "widgets": True,
     "lock_screen_off": True, "consumer_off": True} (B-021: die beiden letzten).
-    Ergebnis für die Antwort: {"offline": {...}} bzw. {"offline_error": Grund} (Hive dann unverändert, nichts
-    umbenannt, keine Marke – das Startskript macht es wie bisher) bzw. {} ohne Auftrag."""
+    Ergebnis für die Antwort: {"offline": {...}} bzw. {"offline_error": Grund} (keine Marke – das Startskript macht
+    es wie bisher; Fehler beim Hive: Hive unverändert, nichts umbenannt) bzw. {} ohne Auftrag."""
     spec = spec if isinstance(spec, dict) else {}
     pins = spec.get("start_pins")
     widgets = bool(spec.get("widgets"))
@@ -861,28 +867,29 @@ def tweak_offline(root: Path, spec, run: Callable | None = None, now: float | No
             changes[CLOUD_KEY] = [("DisableWindowsConsumerFeatures", *reg_dword(1))]
         if changes:
             set_hive_values(root, changes, run=run)
+        out: dict = {"build": build}
+        edition = windows_edition(root)
+        if edition:
+            out["edition"] = edition                      # B-021: für ehrliche Hinweise im Tool (Pro/Home)
+        if widgets:
+            out["widgets"] = True
+        if lock:
+            out["lock_screen_off"] = True
+        if consumer:
+            out["consumer_off"] = True
+        if pins:
+            out["start"] = "set" if start else "old"       # old: vor 24H2 – nur das Startskript (MDM-Bridge)
+        if start:
+            # Ä-048 (R-agent 5): auch das Umbenennen und die Marke im try – ohne Marke holt es das Startskript nach
+            stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(now))
+            count, hints = reset_start_layouts(root, stamp)
+            out.update(profiles=count, stamp=stamp)
+            if hints:            # nicht alles umbenannt: keine Marke – das Startskript versucht es nochmals
+                out["hints"] = hints
+            else:
+                _write_file(folder / START_MARKER, f"stamp={stamp}\r\nprofiles={count}\r\n".encode("ascii"))
     except Exception as e:       # nie den Auftrag abbrechen – das Startskript liegt schon und setzt es selbst
         return {"offline_error": str(e) if isinstance(e, ImagingError) else f"{type(e).__name__}: {e}"}
-    out: dict = {"build": build}
-    edition = windows_edition(root)
-    if edition:
-        out["edition"] = edition                          # B-021: für ehrliche Hinweise im Tool (Pro/Home)
-    if widgets:
-        out["widgets"] = True
-    if lock:
-        out["lock_screen_off"] = True
-    if consumer:
-        out["consumer_off"] = True
-    if pins:
-        out["start"] = "set" if start else "old"           # old: vor 24H2 – nur das Startskript (MDM-Bridge)
-    if start:
-        stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(now))
-        count, hints = reset_start_layouts(root, stamp)
-        out.update(profiles=count, stamp=stamp)
-        if hints:                # nicht alles umbenannt: keine Marke – das Startskript versucht es nochmals
-            out["hints"] = hints
-        else:
-            _write_file(folder / START_MARKER, f"stamp={stamp}\r\nprofiles={count}\r\n".encode("ascii"))
     return {"offline": out}
 
 

@@ -45,8 +45,9 @@ def layout(disk_size: int, setup_size: int, min_disk: int) -> str:
     win_mib = disk_size // MIB - 1 - ESP_MIB - MSR_MIB - setup_mib - 2  # Start bei 1 MiB, GPT-Kopie am Ende
     if win_mib < MIN_WIN_MIB:
         raise ImagingError("Zieldisk zu klein für Windows und die Setup-Dateien")
+    # Ä-048 (R-agent 9): Start in MiB statt Sektoren – 2048 Sektoren wären auf 4Kn-Disks 8 MiB
     return (f"label: gpt\n"
-            f'start=2048, size={ESP_MIB}MiB, type={GPT_ESP}, name="EFI system partition"\n'
+            f'start=1MiB, size={ESP_MIB}MiB, type={GPT_ESP}, name="EFI system partition"\n'
             f'size={MSR_MIB}MiB, type={GPT_MSR}, name="Microsoft reserved partition"\n'
             f'size={win_mib}MiB, type={GPT_DATA}, name="Windows"\n'
             f'type={GPT_DATA}, name="Okula Setup"\n')
@@ -55,7 +56,8 @@ def layout(disk_size: int, setup_size: int, min_disk: int) -> str:
 def _run(cmd: list[str], input: str | None = None) -> str:
     r = subprocess.run(cmd, input=input, capture_output=True, text=True)
     if r.returncode != 0:
-        raise ImagingError(f"{os.path.basename(cmd[0])}: {(r.stderr or r.stdout).strip().splitlines()[-1:]}")
+        lines = (r.stderr or r.stdout).strip().splitlines() or ["fehlgeschlagen"]
+        raise ImagingError(f"{os.path.basename(cmd[0])}: {lines[-1]}")
     return r.stdout
 
 
@@ -79,8 +81,13 @@ def _mount(part: str, where: Path, ntfs: bool = False, ro: bool = False) -> None
     _run(["ntfs-3g", *opts, part, str(where)] if ntfs else ["mount", *opts, part, str(where)])
 
 
-def _umount(where: Path) -> None:
-    subprocess.run(["umount", str(where)], capture_output=True)
+def _umount(where: Path, log: Callable[[str], None] = print) -> bool:
+    """Aushängen; scheitert es (z. B. Prozess schreibt noch), wird es protokolliert (Ä-048, R-agent 1)."""
+    r = subprocess.run(["umount", str(where)], capture_output=True, text=True)
+    if r.returncode != 0:
+        log(f"Aushängen von {where} fehlgeschlagen: {(r.stderr or r.stdout).strip() or r.returncode}")
+        return False
+    return True
 
 
 # ---------- B-014: alte Strukturen löschen, Geschriebenes direkt von der Disk prüfen ----------
@@ -325,12 +332,21 @@ def _split(wim: Path, dest: Path, size_mb: int, total: int, progress: Callable[[
 
     t = threading.Thread(target=drain, daemon=True)
     t.start()
-    while proc.poll() is None:
-        written = sum(p.stat().st_size for p in dest.parent.glob(dest.stem + "*.swm"))
-        progress(min(1.0, written / max(total, 1)))
-        time.sleep(1)
-    t.join()
-    proc.stdout.close()
+    try:
+        while proc.poll() is None:
+            written = sum(p.stat().st_size for p in dest.parent.glob(dest.stem + "*.swm"))
+            try:
+                progress(min(1.0, written / max(total, 1)))
+            except OSError as e:     # Tool weg (Abbruch, Verbindung verloren): nicht ohne Gegenstelle weiterschreiben
+                raise ImagingError(f"Verbindung zum Tool unterbrochen – Aufteilen abgebrochen ({e})") from e
+            time.sleep(1)
+    finally:
+        # Ä-048 (R-agent 1): bei Abbruch wimlib-imagex beenden – sonst schreibt es nach Freigabe der Disk weiter
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()
+        t.join()
+        proc.stdout.close()
     if proc.returncode != 0:
         msg = tail[0].decode(errors="replace").replace("\r", "\n").strip().splitlines() if tail else []
         raise ImagingError(f"wimlib-imagex split: {msg[-1] if msg else proc.returncode}")
@@ -416,22 +432,23 @@ def install(sock, req: dict, log: Callable[[str], None] = print, report: Report 
             p.write_text(text, encoding="utf-8")
         subprocess.run(["sync"])
     finally:
-        _umount(setup_dir)
+        _umount(setup_dir, log)
         if split:
-            _umount(stage_dir)
+            _umount(stage_dir, log)
 
     report(0.98, "Windows-Partition", received)
     marker = str(req.get("target_marker") or "okula.target")
+    marker_path = _safe(win_dir, marker)         # Ä-048 (R-agent 6): kein absoluter Pfad, kein „..“
     if split:  # Zwischenablage (ext4) weg, bevor NTFS darauf kommt
         log("Alte Daten auf der Windows-Partition werden gelöscht …")
         _wipe(win)
     _mkntfs(win, WIN_LABEL)
     _mount(win, win_dir, ntfs=True)
     try:
-        (win_dir / marker).write_text("Okula Recovery Tool\n")
+        marker_path.write_text("Okula Recovery Tool\n")
     finally:
         subprocess.run(["sync"])
-        _umount(win_dir)
+        _umount(win_dir, log)
     log("Windows-Partition wird geprüft …")
     check_windows_partition(win, marker, win_dir)  # Fehler → Abbruch ohne BootNext und ohne Neustart
     entry = set_bootnext(disk, 4, str(req.get("boot_label") or "Okula Windows-Installation"))
@@ -518,7 +535,7 @@ def bootprep(sock, req: dict, log: Callable[[str], None] = print, report: Report
         subprocess.run(["sync"])
     finally:
         for d in dirs.values():
-            _umount(d)
+            _umount(d, log)
     entry = set_bootnext(disk, int(boot.get("part") or 1), str(boot.get("label") or "Okula Installation"))
     log(f"Installation vorbereitet, nächster Start: Boot{entry}")
     report(1.0, "bereit", received)
