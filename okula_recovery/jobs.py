@@ -41,6 +41,7 @@ class Job:
     phase_fraction: float = 0.0    # Fortschritt innerhalb des Schritts
     phase_started: float = 0.0     # time.monotonic() beim Start des Schritts
     source: str = ""               # gelesenes Image/ISO/Backup auf dem NAS (B-026: währenddessen gesperrt)
+    uses: list[str] = field(default_factory=list)   # weitere gelesene Pfade (Ä-048: Programme der Software-Bibliothek)
     rebased: tuple[float, float] | None = None  # (Zeit, Fortschritt) bei geänderter Bandbreite: Restzeit ab da
 
     @property
@@ -123,9 +124,20 @@ def customize_problems(results: list[dict], windows: bool = False) -> list[str]:
     return out
 
 
-def busy_message(what: str, job: Job) -> str:
-    """B-026: Meldung, wenn Löschen/Verschieben gesperrt ist."""
-    return f"{what} wird gerade von „{job.title}“ verwendet – erst nach Ende löschen/verschieben."
+def busy_message(what: str, job: Job, device: str = "", action: str = "löschen/verschieben") -> str:
+    """B-026: Meldung, wenn Löschen/Verschieben gesperrt ist; device: Name des Geräts des Auftrags (Ä-048)."""
+    where = f" auf „{device}“" if device else ""
+    return f"{what} wird gerade von „{job.title}“{where} verwendet – erst nach Ende {action}."
+
+
+def busy_check(jm: "JobManager", device_name: Callable[[str], str] = lambda _id: "",
+               action: str = "löschen oder ändern") -> Callable[[str | Path, str], str]:
+    """Ä-048: Prüfung für die Software-Bibliothek (software.Busy): Meldung „… wird gerade von „<Auftrag>“ auf
+    „<Gerät>“ verwendet …“, wenn ein laufender Auftrag den Pfad liest, sonst „“."""
+    def check(path: str | Path, what: str) -> str:
+        job = jm.in_use(path)
+        return busy_message(what, job, device_name(job.device_id), action) if job is not None else ""
+    return check
 
 
 def eta_text(seconds: float | None) -> str:
@@ -188,7 +200,13 @@ class JobManager:
     def busy_paths(self) -> list[tuple[str, Job]]:
         """B-026: (gelesener Pfad, Auftrag) aller laufenden Aufträge, die eine Datei/einen Ordner vom NAS lesen."""
         with self.lock:
-            return [(_norm(j.source), j) for j in self.jobs if j.running and j.source]
+            return [(_norm(p), j) for j in self.jobs if j.running for p in ([j.source] if j.source else []) + j.uses]
+
+    def use(self, job: Job, *paths: str | Path) -> None:
+        """Ä-048: Der Auftrag liest zusätzlich diese Pfade (Programme der Software-Bibliothek) – gesperrt bis zum
+        Ende des Auftrags wie job.source."""
+        with self.lock:
+            job.uses.extend(str(p) for p in paths if p and str(p) not in job.uses)
 
     def in_use(self, *paths: str | Path) -> Job | None:
         """B-026: Laufender Auftrag, der einen der Pfade liest – auch eine Datei *in* einem der Ordner bzw. der
@@ -326,10 +344,14 @@ SOFTWARE_LATER = ("Wird beim ersten Windows-Start als SYSTEM still installiert (
                   "Ersteinrichtung). Protokoll am Gerät: C:\\Windows\\Temp\\okula-software.log")
 
 
-def software_plan(nas_root: str, names: list[str], log: Callable[[str], None]):
-    """Gewählte Programme → software.Plan; Zeilen fürs Log. Nichts installierbar → Fehler."""
+def software_plan(nas_root: str, names: list[str], log: Callable[[str], None],
+                  use: Callable[..., None] | None = None):
+    """Gewählte Programme → software.Plan; Zeilen fürs Log. Nichts installierbar → Fehler.
+    use (Ä-048): erhält die Ordner der übertragenen Programme (JobManager.use – gesperrt bis zum Auftragsende)."""
     from okula_recovery import software
     plan = software.plan(nas_root, names)
+    if use is not None:
+        use(*(e.path for e in plan.entries))
     log(f"Software ({len(plan.entries)} Programm(e), {nas.format_size(plan.bytes)}):")
     for line in plan.lines():
         log("  · " + line)
@@ -418,11 +440,12 @@ def offline_lines(requested: dict | None, result: dict) -> list[str]:
 
 def send_software(ip: str, key: bytes, port: int, disk: str, nas_root: str, names: list[str], device: str,
                   log: Callable[[str], None], progress: Callable[[float], None], cancel: threading.Event,
-                  later: str = SOFTWARE_LATER):
+                  later: str = SOFTWARE_LATER, use: Callable[..., None] | None = None):
     """Software installieren (I-020) nach dem Zurückspielen, in der Automatisierung bzw. an einem Gerät mit
-    Windows (Ä-044): Installer und Skript ans Gerät; gibt (Plan, Antwort des Agents) zurück."""
+    Windows (Ä-044): Installer und Skript ans Gerät; gibt (Plan, Antwort des Agents) zurück. use: siehe
+    software_plan (Ä-048)."""
     from okula_recovery import software
-    plan = software_plan(nas_root, names, log)
+    plan = software_plan(nas_root, names, log, use)
     script = software.build_script(plan.entries, device)
     result = agentclient.software(ip, key, disk, plan.names, plan.files, plan.bytes, script,
                                   lambda ev: progress(ev.get("fraction", 0)) if ev.get("phase") == "data" else None,
@@ -445,12 +468,13 @@ def software_work(ip: str, key: bytes, port: int, disk: str, nas_root: str, name
     from okula_recovery import software
 
     def work(job: Job, jm: JobManager) -> str:
+        jm.use(job, *software.entry_paths(nas_root, names))        # Ä-048: ab Start gesperrt
         try:
             jm.progress(job, 0.0, "Software wird übertragen")
             plan, result = send_software(ip, key, port, disk, nas_root, list(names), device,
                                          lambda line: jm.log(job, line),
                                          lambda f: jm.progress(job, f, "Software wird übertragen"), job.cancel,
-                                         SOFTWARE_NEXT)
+                                         SOFTWARE_NEXT, lambda *p: jm.use(job, *p))
             if result.get("shared"):
                 jm.log(job, "  Ein weiteres Okula-Startskript (Windows anpassen) steht noch aus – beide laufen beim "
                             "nächsten Start, das letzte stellt die Gruppenrichtlinie wieder her")
@@ -512,6 +536,9 @@ def restore_work(ip: str, key: bytes, port: int, image: str, target: str, source
 
         current = {"path": image, "disk": source_disk}
         problems: list[str] = []
+        if software and software.get("names"):          # Ä-048: Programme ab Start gesperrt
+            from okula_recovery import software as softlib
+            jm.use(job, *softlib.entry_paths(software["nas_root"], software["names"]))
         try:
             if adapt:
                 from okula_recovery import shrink
@@ -550,7 +577,7 @@ def restore_work(ip: str, key: bytes, port: int, image: str, target: str, source
                     send_software(ip, key, port, target, software["nas_root"], list(software["names"]),
                                   software.get("device", ""), lambda line: jm.log(job, line),
                                   lambda f: jm.progress(job, 1.0, "Software wird übertragen", "Software", f),
-                                  job.cancel)
+                                  job.cancel, use=lambda *p: jm.use(job, *p))
                 except Exception as e:
                     raise agentclient.AgentError(f"Zurückgespielt, aber Software nicht übertragen: {e}") from None
             if tweak:                       # Ä-046: nach der Software (scripts.ini: Software zuerst)
@@ -579,6 +606,9 @@ class _StepProgress:
 
     def log(self, job: Job, line: str) -> None:
         self.jm.log(job, line)
+
+    def use(self, job: Job, *paths: str | Path) -> None:
+        self.jm.use(job, *paths)
 
     def progress(self, job: Job, fraction: float, detail: str, phase: str = "", phase_fraction: float = 0.0) -> None:
         self.jm.progress(job, fraction, detail, self.step + (f" · {phase}" if phase else ""), phase_fraction)
@@ -700,7 +730,10 @@ def install_work(ip: str, key: bytes, port: int, iso: str, index: int, opts, dis
         try:
             soft = None
             if software and software.get("names"):
-                soft = software_plan(software["nas_root"], list(software["names"]), lambda line: jm.log(job, line))
+                from okula_recovery import software as softlib
+                jm.use(job, *softlib.entry_paths(software["nas_root"], software["names"]))     # Ä-048
+                soft = software_plan(software["nas_root"], list(software["names"]), lambda line: jm.log(job, line),
+                                     lambda *p: jm.use(job, *p))
             jm.log(job, "Windows-Medium auf dem NAS wird gelesen")
             device = (software or {}).get("device", "") or (tweak or {}).get("device", "")
             plan = winsetup.plan(iso, index, opts, soft, device, tweak)

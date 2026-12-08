@@ -1018,7 +1018,9 @@ class MainWindow(Gtk.ApplicationWindow):
         job = self.jobs.in_use(*paths)
         if job is None:
             return False
-        confirm_error(parent or self, jobs.busy_message(what, job))
+        store = getattr(self, "store", None)                    # Ä-048: mit Gerät des Auftrags
+        dev = store.devices.get(job.device_id) if store is not None else None
+        confirm_error(parent or self, jobs.busy_message(what, job, dev.name if dev is not None else ""))
         return True
 
     def on_new_archive_folder(self, _btn) -> None:

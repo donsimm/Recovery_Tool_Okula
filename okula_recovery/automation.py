@@ -601,6 +601,9 @@ def automation_work(ip: str, key: bytes, port: int, dev, s: Settings, nas_root: 
         try:
             if not nas_root:
                 raise AutomationError("NAS nicht verbunden")
+            if s.install_software:                  # Ä-048: Programme ab Start gegen Löschen/Ändern gesperrt
+                from okula_recovery import software
+                jm.use(job, *software.entry_paths(nas_root, s.install_software))
             image = image_path(nas_root, s.image)
             if not image.exists():
                 raise AutomationError(f"Image nicht gefunden: {s.image}")
@@ -744,7 +747,8 @@ def automation_work(ip: str, key: bytes, port: int, dev, s: Settings, nas_root: 
                 from okula_recovery import software
                 plan, _result = jobs.send_software(ip, key, port, target, nas_root, s.install_software, dev.name,
                                                    lambda line: jm.log(job, line),
-                                                   lambda f: step(2, f, "Software wird übertragen"), job.cancel)
+                                                   lambda f: step(2, f, "Software wird übertragen"), job.cancel,
+                                                   use=lambda *p: jm.use(job, *p))
                 error["software"] = software.history_text(plan.entries)
             # Windows anpassen (Ä-046): nach der Software, Startskript und Offline-Teil wie „Windows anpassen“
             if s.tweak:

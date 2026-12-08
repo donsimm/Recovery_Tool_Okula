@@ -1092,15 +1092,45 @@ def find(entries: list[Entry], name: str) -> Entry | None:
     return next((e for e in entries if e.name == name), None)
 
 
+def entry_paths(nas_root: str | Path, names: list[str]) -> list[Path]:
+    """Ä-048: Ordner der gewählten Einträge (Auswahl wie in plan, Office mit „|…“) – für JobManager.use, ohne das
+    NAS zu lesen."""
+    base = library_dir(nas_root)
+    out = []
+    for choice in names:
+        name = split_choice(choice)[0]
+        if name and len(PurePosixPath(name).parts) == 1 and not name.startswith("."):
+            out.append(base / name)
+    return out
+
+
+class BusyError(SoftwareError):
+    """Ä-048: Ein laufender Auftrag überträgt das Programm gerade – nicht löschen oder ändern."""
+
+
+# busy(Ordner des Eintrags, „„Name““) → Meldung, wenn ein laufender Auftrag ihn liest, sonst „“ (Oberfläche: Aufträge)
+Busy = Callable[[Path, str], str]
+
+
+def _check_free(entry_path: Path, label: str, busy: Busy | None) -> None:
+    message = busy(entry_path, f"„{label}“") if busy is not None else ""
+    if message:
+        raise BusyError(message)
+
+
 def update(nas_root: str | Path, name: str, *, program: str | None = None, version: str | None = None,
            args: str | None = None, exit_codes: str | list[int] | None = None, mode: str | None = None,
-           installer: str | None = None, publisher: str | None = None, info: str | None = None) -> Entry:
+           installer: str | None = None, publisher: str | None = None, info: str | None = None,
+           busy: Busy | None = None) -> Entry:
     """Beschreibung von Hand ändern (Extras → Software-Bibliothek …) und speichern. Nur die Info (Ä-050) gilt
-    nicht als „von Hand geändert“ – „Neu erkennen“ behält sie ohnehin."""
+    nicht als „von Hand geändert“ – „Neu erkennen“ behält sie ohnehin. busy (Ä-048): überträgt ein laufender
+    Auftrag das Programm, ist nur die Info änderbar (BusyError)."""
     entries = scan(nas_root)
     entry = find(entries, name)
     if entry is None:
         raise SoftwareError(f"„{name}“ liegt nicht (mehr) in der Software-Bibliothek")
+    if any(v is not None for v in (program, version, args, exit_codes, mode, installer, publisher)):
+        _check_free(entry.path, entry.label, busy)
     meta = dict(entry.meta)
     if installer is not None and entry.is_dir:
         if installer and installer not in entry.candidates:
@@ -1149,16 +1179,17 @@ class EditedError(SoftwareError):
 KEEP_ON_REDETECT = ("key", "source", "content_sha256", "loaded_from", "loaded", "info")
 
 
-def redetect(nas_root: str | Path, name: str, overwrite_edited: bool = False) -> Entry:
+def redetect(nas_root: str | Path, name: str, overwrite_edited: bool = False, busy: Busy | None = None) -> Entry:
     """„Neu erkennen“ (Ä-043): Erkennung erneut auf den Installer eines Eintrags anwenden – Typ, Parameter,
     Rückgabewerte, Art, Name, Version, Hersteller wie beim Laden. Ordner, Schlüssel (gespeicherte Auswahlen),
     Installer im Ordner und Herkunft bleiben. Von Hand geänderte Angaben („edited“) nur mit overwrite_edited,
     sonst EditedError. Findet die Erkennung keine Parameter, übernimmt der Eintrag sie wie beim Laden von einer
-    anderen Version desselben Programms (_adopt)."""
+    anderen Version desselben Programms (_adopt). busy (Ä-048): überträgt ein Auftrag das Programm → BusyError."""
     entries = scan(nas_root)
     entry = find(entries, name)
     if entry is None:
         raise SoftwareError(f"„{name}“ liegt nicht (mehr) in der Software-Bibliothek")
+    _check_free(entry.path, entry.label, busy)
     if entry.meta.get("edited") and not overwrite_edited:
         raise EditedError(f"„{entry.label}“ wurde von Hand geändert")
     source_name = Path(entry.loaded_from).name if entry.loaded_from else \
@@ -1346,13 +1377,15 @@ def load(nas_root: str | Path, source: str | Path | Source, progress: Callable[[
     return LoadResult(Entry(name, src.is_dir, path, size, meta, candidates))
 
 
-def delete(nas_root: str | Path, name: str) -> None:
-    """Eintrag samt Dateien aus der Bibliothek löschen (erst umbenennen, dann löschen – nie halb sichtbar)."""
+def delete(nas_root: str | Path, name: str, busy: Busy | None = None, label: str = "") -> None:
+    """Eintrag samt Dateien aus der Bibliothek löschen (erst umbenennen, dann löschen – nie halb sichtbar).
+    busy (Ä-048): überträgt ein laufender Auftrag das Programm → BusyError, nichts gelöscht."""
     base = library_dir(nas_root)
     p = PurePosixPath(name)
     if not name or len(p.parts) != 1 or name.startswith(".") or name in (".", ".."):
         raise SoftwareError(f"Ungültiger Eintrag: {name}")
     path = base / name
+    _check_free(path, label or name, busy)
     if path.is_symlink() or not path.is_dir():
         raise SoftwareError(f"„{name}“ liegt nicht (mehr) in der Software-Bibliothek")
     trash = base / f".{uuid.uuid4().hex[:12]}.geloescht{PARTIAL}"

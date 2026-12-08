@@ -15,7 +15,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GLib, GObject, Gtk, Pango  # noqa: E402
 
-from okula_recovery import nas, software  # noqa: E402
+from okula_recovery import jobs, nas, software  # noqa: E402
 from okula_recovery.uikit import confirm, confirm_error, run_async, scrolled  # noqa: E402
 from okula_recovery.usbtools import rate_text  # noqa: E402
 
@@ -274,6 +274,20 @@ class SoftwareInstallDialog(Gtk.Dialog):
         return software.summary(self.chooser.selected_entries())
 
 
+def library_busy(parent) -> software.Busy | None:
+    """Ä-048: Prüfung „wird gerade von <Auftrag> auf <Gerät> verwendet“ aus den Aufträgen des Hauptfensters
+    (parent.jobs, Gerätenamen aus parent.store); ohne Aufträge None."""
+    jm = getattr(parent, "jobs", None)
+    if jm is None:
+        return None
+    store = getattr(parent, "store", None)
+
+    def device_name(dev_id: str) -> str:
+        dev = store.devices.get(dev_id) if store is not None else None
+        return dev.name if dev is not None else ""
+    return jobs.busy_check(jm, device_name)
+
+
 class SoftwareLibraryWindow(Gtk.Window):
     """Extras → „Software-Bibliothek …“ (Ä-041): oben laden (Datei, Ordner, Ziehen und Ablegen), darunter die Liste
     mit den Angaben – Programm, Version, Hersteller, Parameter und Rückgabewerte direkt in der Zeile bearbeitbar, Art
@@ -299,6 +313,7 @@ class SoftwareLibraryWindow(Gtk.Window):
         self.closing = False
         self.select_after = ""
         self.message = ""              # Meldung, die nach dem nächsten Neulesen vor der Zählung stehen bleibt
+        self.busy = library_busy(parent)   # Ä-048: Programm in einem laufenden Auftrag → nicht löschen/ändern
         self.connect("delete-event", self._on_delete)
         self.connect("destroy", lambda _w: setattr(self, "closing", True))
 
@@ -546,7 +561,14 @@ class SoftwareLibraryWindow(Gtk.Window):
             if isinstance(result, Exception):
                 confirm_error(self, str(result), "Nicht gespeichert")
             self.reload(select=name)
-        run_async(lambda: software.update(self.root, name, **values), done)
+        run_async(lambda: software.update(self.root, name, busy=self.busy, **values), done)
+
+    def _blocked(self, entry: software.Entry) -> bool:
+        """Ä-048: Überträgt ein laufender Auftrag das Programm? Dann Meldung, True = nichts tun."""
+        message = self.busy(entry.path, f"„{entry.label}“") if self.busy is not None else ""
+        if message:
+            confirm_error(self, message, "Wird gerade verwendet")
+        return bool(message)
 
     def on_edit(self, page: int = 0) -> None:
         entry = self._selected_entry()
@@ -555,7 +577,7 @@ class SoftwareLibraryWindow(Gtk.Window):
         dlg = SoftwareEditDialog(self, entry, page)
         while dlg.run() == Gtk.ResponseType.OK:
             try:
-                software.update(self.root, entry.name, **dlg.values())
+                software.update(self.root, entry.name, busy=self.busy, **dlg.values())
             except (software.SoftwareError, OSError) as e:
                 confirm_error(dlg, str(e), "Nicht gespeichert")
                 continue
@@ -566,7 +588,7 @@ class SoftwareLibraryWindow(Gtk.Window):
     def on_redetect(self) -> None:
         """„Neu erkennen“ (Ä-043): von Hand geänderte Angaben erst nach Rückfrage überschreiben."""
         entry = self._selected_entry()
-        if entry is None or self.running:
+        if entry is None or self.running or self._blocked(entry):
             return
         overwrite = bool(entry.meta.get("edited"))
         if overwrite and not confirm(
@@ -584,11 +606,11 @@ class SoftwareLibraryWindow(Gtk.Window):
             self.reload(select=result.name,
                         message=f"„{result.label}“ neu erkannt: {result.kind_label}, {result.status}")
         self.status.set_text("Wird neu erkannt …")
-        run_async(lambda: software.redetect(self.root, entry.name, overwrite_edited=overwrite), done)
+        run_async(lambda: software.redetect(self.root, entry.name, overwrite_edited=overwrite, busy=self.busy), done)
 
     def on_delete(self) -> None:
         entry = self._selected_entry()
-        if entry is None or self.running:
+        if entry is None or self.running or self._blocked(entry):
             return
         if not confirm(self, f"„{entry.label}“ aus der Software-Bibliothek löschen?",
                        f"Der Eintrag „{entry.name}“ mit allen Dateien ({nas.format_size(entry.size)}) wird aus der "
@@ -603,7 +625,7 @@ class SoftwareLibraryWindow(Gtk.Window):
             else:
                 self.reload(message=f"„{entry.label}“ gelöscht")
         self.status.set_text("Wird gelöscht …")
-        run_async(lambda: software.delete(self.root, entry.name), done)
+        run_async(lambda: software.delete(self.root, entry.name, self.busy, entry.label), done)   # nochmals (Rückfrage)
 
     # ---------- Laden ----------
 

@@ -251,7 +251,8 @@ class FakeTweakAgent:
 
 
 def stub_jm(lines):
-    return SimpleNamespace(log=lambda _j, line: lines.append(line), progress=lambda *a, **k: None)
+    return SimpleNamespace(log=lambda _j, line: lines.append(line), progress=lambda *a, **k: None,
+                           use=lambda *a: None)     # Ä-048: Programme der Software-Bibliothek sperren
 
 
 class RestoreTest(unittest.TestCase):

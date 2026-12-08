@@ -1051,6 +1051,10 @@ Hersteller, Installer und Status des markierten Eintrags, bei „Parameter fehlt
     anwenden – z. B. für Einträge, die vor einer neueren Version des Tools geladen wurden. Wurden Angaben von Hand
     geändert, fragt das Tool vorher, ob sie überschrieben werden sollen.
 •  <i>Löschen</i> (oder Taste Entf): Eintrag mit allen Dateien nach Rückfrage entfernen.
+•  Während ein Auftrag ein Programm überträgt (Software installieren, Image zurückspielen oder OS installieren mit
+    Software, Automatisierung), lässt es sich nicht löschen, neu erkennen oder ändern (Name, Version, Parameter,
+    Installer) – auch nicht im Reiter <i>Dateien</i>. Es erscheint die Meldung „… wird gerade von ‚Auftrag‘ auf
+    ‚Gerät‘ verwendet – erst nach Ende löschen oder ändern“. Die <i>Info</i> lässt sich trotzdem ändern.
 Läuft das Demo-Gerät, zeigt das Fenster die Bibliothek im Demo-Speicher (Kapitel <i>Demo-Gerät</i>).
 
 <b>Status</b>
@@ -1539,7 +1543,7 @@ Alle Aktionen über Rechtsklick.
 <b>Während eines Auftrags gesperrt</b>
 Liest ein laufender Auftrag ein Image oder eine ISO (Zurückspielen, Zwilling, Installation, Automatisierung)
 oder ein Backup, lässt es sich nicht löschen, umbenennen oder verschieben – auch nicht der Ordner, in dem es liegt.
-Es erscheint die Meldung „… wird gerade von ‚Auftrag‘ verwendet – erst nach Ende löschen/verschieben“.
+Es erscheint die Meldung „… wird gerade von ‚Auftrag‘ auf ‚Gerät‘ verwendet – erst nach Ende löschen/verschieben“.
 <i>Alte Demo-Images vom NAS löschen …</i> überspringt solche Images.
 
 <b>Aktualisieren</b>
