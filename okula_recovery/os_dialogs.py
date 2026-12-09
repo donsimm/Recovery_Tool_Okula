@@ -17,7 +17,7 @@ from gi.repository import GLib, Gtk, Pango  # noqa: E402
 from okula_recovery import isostick, nas, oslib, stick, win11, winsetup, winunattend  # noqa: E402
 from okula_recovery.stick_dialog import (UsbJobMixin, ident_args, iso_stick_command, result_status,  # noqa: E402
                                          show_stick_result)
-from okula_recovery.uikit import append_log, confirm, confirm_error, scrolled  # noqa: E402
+from okula_recovery.uikit import append_log, confirm, confirm_error, run_async, scrolled  # noqa: E402
 
 MODE_LABELS = {
     "windows": "Windows-Installation (FAT32, UEFI mit Secure Boot und BIOS)",
@@ -216,14 +216,7 @@ class IsoDetailsDialog(Gtk.Dialog):
                 last[0] = time.monotonic()
                 GLib.idle_add(self._progress, done, total)
 
-        def work():
-            try:
-                result = oslib.checksums(path, progress, cancel)
-            except Exception as e:
-                result = e
-            GLib.idle_add(self._done, result)
-
-        threading.Thread(target=work, daemon=True).start()
+        run_async(lambda: oslib.checksums(path, progress, cancel), self._done)
 
     def _progress(self, done: int, total: int) -> bool:
         self.bar.set_fraction(done / total if total else 1)
@@ -756,15 +749,7 @@ class InstallDialog(Gtk.Dialog):
         from okula_recovery import agentclient  # Kreisimport vermeiden
         agent = self.agent
         key = agentclient.load_or_create_key()
-
-        def work():
-            try:
-                result = agentclient.get_info(agent.ip, key, agent.control_port)
-            except Exception as e:
-                result = e
-            GLib.idle_add(self._on_disks, result)
-
-        threading.Thread(target=work, daemon=True).start()
+        run_async(lambda: agentclient.get_info(agent.ip, key, agent.control_port), self._on_disks)
 
     def _on_disks(self, result) -> bool:
         if isinstance(result, Exception):

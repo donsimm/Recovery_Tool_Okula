@@ -14,7 +14,7 @@ from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 from okula_recovery import agentclient, helperlauf, isofetch, network, stick  # noqa: E402
 from okula_recovery.helperlauf import HelperRun  # noqa: E402
-from okula_recovery.uikit import append_log, confirm, confirm_error, info  # noqa: E402
+from okula_recovery.uikit import append_log, confirm, confirm_error, info, run_async  # noqa: E402
 
 HELPER = "/usr/local/sbin/okula-make-stick"
 UNPLUG_HINT = "Stick erst abziehen, wenn „Stick fertig“ erscheint."
@@ -425,14 +425,8 @@ class StickDialog(UsbJobMixin, Gtk.Dialog):
         def progress(frac: float, msg: str) -> None:
             GLib.idle_add(self._on_progress, frac, msg)
 
-        def work():
-            try:
-                path = isofetch.fetch(progress)
-                GLib.idle_add(self._on_downloaded, path, None)
-            except Exception as e:  # Netzwerk, Prüfsumme, Speicherplatz
-                GLib.idle_add(self._on_downloaded, None, e)
-
-        threading.Thread(target=work, daemon=True).start()
+        run_async(lambda: isofetch.fetch(progress),
+                  lambda r: self._on_downloaded(None, r) if isinstance(r, Exception) else self._on_downloaded(r, None))
 
     def _on_progress(self, frac: float, msg: str) -> bool:
         self.progress.set_fraction(max(0.0, min(1.0, frac)))

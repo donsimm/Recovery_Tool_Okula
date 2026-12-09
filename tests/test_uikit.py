@@ -1,15 +1,18 @@
-"""Gemeinsame GTK-Hilfen (uikit): Menüeintrag, Hinweis, Maskierung, Log anhängen."""
+"""Gemeinsame GTK-Hilfen (uikit): Menüeintrag, Hinweis, Maskierung, Log anhängen, Hintergrundarbeit."""
 
+import threading
 import unittest
+from unittest import mock
 
 try:
     import gi
     gi.require_version("Gtk", "3.0")
     from gi.repository import Gtk
     from okula_recovery import uikit
+    HAVE_UIKIT = True
     HAVE_GTK = Gtk.init_check()[0]
 except (ImportError, ValueError):
-    HAVE_GTK = False
+    HAVE_UIKIT = HAVE_GTK = False
 
 
 @unittest.skipUnless(HAVE_GTK, "braucht PyGObject (GTK 3) und einen Bildschirm")
@@ -47,6 +50,31 @@ class UikitHelpersTest(unittest.TestCase):
         lines = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False).splitlines()
         self.assertEqual(lines[0], "eins")
         self.assertRegex(lines[1], r"^\d\d:\d\d:\d\d zwei$")
+
+
+@unittest.skipUnless(HAVE_UIKIT, "braucht PyGObject (GTK 3)")
+class RunAsyncTest(unittest.TestCase):
+    def run_async_result(self, work):
+        """Rückgabe an done – idle_add ersetzt, damit ohne GTK-Hauptschleife geprüft werden kann."""
+        got, ready = [], threading.Event()
+
+        def idle_add(func, *args):
+            got.append((func, args))
+            ready.set()
+
+        with mock.patch.object(uikit, "GLib", mock.Mock(idle_add=idle_add)):
+            uikit.run_async(work, "done")
+            self.assertTrue(ready.wait(5))
+        self.assertEqual(len(got), 1)
+        self.assertEqual(got[0][0], "done")
+        return got[0][1][0]
+
+    def test_run_async_result(self):
+        self.assertEqual(self.run_async_result(lambda: ("a", 1)), ("a", 1))
+
+    def test_run_async_error_goes_to_done(self):
+        result = self.run_async_result(lambda: 1 / 0)
+        self.assertIsInstance(result, ZeroDivisionError)
 
 
 if __name__ == "__main__":

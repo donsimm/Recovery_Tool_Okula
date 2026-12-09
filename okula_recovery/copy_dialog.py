@@ -13,6 +13,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
 from okula_recovery import clonezilla, nasfiles  # noqa: E402
+from okula_recovery.uikit import run_async  # noqa: E402
 from okula_recovery.usbtools import rate_text  # noqa: E402
 
 
@@ -62,15 +63,9 @@ class CopyDialog(Gtk.Dialog):
         self.get_content_area().add(box)
         self.show_all()
         self.started = time.monotonic()
-        threading.Thread(target=self._work, daemon=True).start()
-
-    def _work(self) -> None:
-        try:
-            result = nasfiles.copy_in(self.root, self.rel, self.plan,
-                                      lambda d, t, f: GLib.idle_add(self._progress, d, t, f), self.cancel)
-        except Exception as e:  # Fehler anzeigen statt still zu sterben
-            result = e
-        GLib.idle_add(self._finished, result)
+        run_async(lambda: nasfiles.copy_in(self.root, self.rel, self.plan,
+                                           lambda d, t, f: GLib.idle_add(self._progress, d, t, f), self.cancel),
+                  self._finished)
 
     def _progress(self, done: int, total: int, current: str) -> bool:
         frac = done / total if total else 1.0

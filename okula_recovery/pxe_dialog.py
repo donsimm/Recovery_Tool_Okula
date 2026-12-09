@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import threading
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -13,7 +12,7 @@ from gi.repository import GLib, Gtk  # noqa: E402
 
 from okula_recovery import devices, isofetch, network  # noqa: E402
 from okula_recovery.stick_dialog import helper_subcommand, run_helper  # noqa: E402
-from okula_recovery.uikit import append_log, scrolled  # noqa: E402
+from okula_recovery.uikit import append_log, run_async, scrolled  # noqa: E402
 
 if TYPE_CHECKING:
     from okula_recovery.ui import MainWindow
@@ -224,14 +223,8 @@ class PxeDialog(Gtk.Dialog):
         self.update()
         self._log(f"Debian-Live-ISO wird geladen von {isofetch.BASE_URL}")
 
-        def work():
-            try:
-                path = isofetch.fetch(lambda f, m: GLib.idle_add(self._progress, f, m))
-                GLib.idle_add(self._downloaded, path, None)
-            except Exception as e:  # Netzwerk, Prüfsumme, Speicherplatz
-                GLib.idle_add(self._downloaded, None, e)
-
-        threading.Thread(target=work, daemon=True).start()
+        run_async(lambda: isofetch.fetch(lambda f, m: GLib.idle_add(self._progress, f, m)),
+                  lambda r: self._downloaded(None, r) if isinstance(r, Exception) else self._downloaded(r, None))
 
     def _downloaded(self, path, error) -> bool:
         self.busy = False

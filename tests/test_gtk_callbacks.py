@@ -9,12 +9,16 @@ PACKAGE = Path(__file__).resolve().parent.parent / "okula_recovery"
 
 
 def _returns_truthy(func: ast.FunctionDef) -> bool:
-    for node in ast.walk(func):
-        if isinstance(node, (ast.FunctionDef, ast.Lambda)) and node is not func:
+    # verschachtelte Funktionen (z. B. work() für run_async) nicht mitzählen – ihr return gilt nicht für func
+    todo = list(ast.iter_child_nodes(func))
+    while todo:
+        node = todo.pop()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
             continue
         if isinstance(node, ast.Return) and node.value is not None:
             if not (isinstance(node.value, ast.Constant) and not node.value.value):
                 return True
+        todo.extend(ast.iter_child_nodes(node))
     return False
 
 
@@ -28,14 +32,18 @@ class IdleCallbackTest(unittest.TestCase):
                 if isinstance(node, ast.FunctionDef):
                     methods.setdefault(node.name, node)
             for node in ast.walk(tree):
-                if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                        and node.func.attr == "idle_add" and node.args):
+                if not isinstance(node, ast.Call):
                     continue
-                target = node.args[0]
+                called = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", None)
+                # run_async gibt done über idle_add an den GTK-Thread weiter
+                pos = {"idle_add": 0, "run_async": 1}.get(called)
+                if pos is None or len(node.args) <= pos:
+                    continue
+                target = node.args[pos]
                 name = target.attr if isinstance(target, ast.Attribute) else getattr(target, "id", None)
                 func = methods.get(name) if name else None
                 if func is not None and _returns_truthy(func):
-                    problems.append(f"{path.name}:{node.lineno} idle_add({name}) – {name} gibt True zurück")
+                    problems.append(f"{path.name}:{node.lineno} {called}({name}) – {name} gibt True zurück")
         self.assertEqual(problems, [])
 
 

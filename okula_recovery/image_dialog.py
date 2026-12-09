@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import os
-import threading
 from typing import Callable
 
 import gi
@@ -13,7 +12,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
 from okula_recovery import agentclient, discovery, imaging, nas  # noqa: E402
-from okula_recovery.uikit import append_log  # noqa: E402
+from okula_recovery.uikit import append_log, run_async  # noqa: E402
 
 
 def method_label(part: dict) -> str:
@@ -124,14 +123,7 @@ class ImageDialog(Gtk.Dialog):
     def _load_info(self) -> None:
         agent, key = self.agent, self.key
 
-        def work():
-            try:
-                result = agentclient.get_info(agent.ip, key, agent.control_port)
-            except Exception as e:  # Netzwerk, Schlüssel, Protokoll
-                result = e
-            GLib.idle_add(self._on_info, result)
-
-        threading.Thread(target=work, daemon=True).start()
+        run_async(lambda: agentclient.get_info(agent.ip, key, agent.control_port), self._on_info)
 
     def _on_info(self, result) -> bool:
         if isinstance(result, Exception):

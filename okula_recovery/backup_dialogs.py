@@ -6,7 +6,6 @@ from __future__ import annotations
 import json
 import logging
 import shutil
-import threading
 from pathlib import Path
 from typing import Callable
 
@@ -16,19 +15,9 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
 from okula_recovery import agentclient, backups, bitlocker_keys, nas  # noqa: E402
-from okula_recovery.uikit import scrolled  # noqa: E402
+from okula_recovery.uikit import run_async, scrolled  # noqa: E402
 
 PLACEHOLDER = "…"
-
-
-def _bg(work, done) -> None:
-    def run():
-        try:
-            result = work()
-        except Exception as e:  # Agent, Netzwerk, NAS – im Dialog anzeigen
-            result = e
-        GLib.idle_add(done, result)
-    threading.Thread(target=run, daemon=True).start()
 
 
 def _check_column(view: Gtk.TreeView, store, col: int, toggled) -> None:
@@ -109,7 +98,7 @@ class BackupDialog(Gtk.Dialog):
         self.get_content_area().add(box)
         self.show_all()
         self.bl_box.hide()
-        _bg(self._load_profiles, self._on_profiles)
+        run_async(self._load_profiles, self._on_profiles)
 
     # ---------- BitLocker ----------
 
@@ -192,7 +181,7 @@ class BackupDialog(Gtk.Dialog):
                     note = "; ".join(n for n in (note, f"Schlüssel nicht gespeichert: {e}") if n)
             return profiles, used, note
 
-        _bg(work, self._on_profiles)
+        run_async(work, self._on_profiles)
 
     # ---------- Aufbau ----------
 
@@ -336,8 +325,8 @@ class BackupDialog(Gtk.Dialog):
             return False
 
         keys = self._keys_for([part])
-        _bg(lambda: backups.browse(self.agent.ip, self.key, self.agent.control_port, part, rel, bitlocker=keys),
-            done)
+        run_async(lambda: backups.browse(self.agent.ip, self.key, self.agent.control_port, part, rel,
+                                         bitlocker=keys), done)
 
     def _toggle_profile(self, _cell, path) -> None:
         it = self.p_store.get_iter(path)
@@ -415,8 +404,8 @@ class BackupDialog(Gtk.Dialog):
         self.btn_estimate.set_sensitive(False)
         self.estimate_label.set_text("Dateien auf dem Gerät werden gezählt …")
         keys = self._keys_for(s["part"] for s in sources)
-        _bg(lambda: backups.estimate(self.agent.ip, self.key, self.agent.control_port, sources, bitlocker=keys),
-            self._on_estimate)
+        run_async(lambda: backups.estimate(self.agent.ip, self.key, self.agent.control_port, sources,
+                                           bitlocker=keys), self._on_estimate)
 
     def _on_estimate(self, result) -> bool:
         self.btn_estimate.set_sensitive(True)
@@ -535,7 +524,7 @@ class RestoreFilesDialog(Gtk.Dialog):
         self.map_combos: list[tuple[str, Gtk.ComboBoxText, Gtk.Entry | None]] = []
         if agent is not None:
             self.status.set_text("Partitionen und Benutzer des Geräts werden gelesen …")
-            _bg(lambda: backups.get_profiles(agent.ip, self.key, agent.control_port), self._on_targets)
+            run_async(lambda: backups.get_profiles(agent.ip, self.key, agent.control_port), self._on_targets)
         self._update()
 
     def _groups(self) -> list[tuple[str, int, int]]:
