@@ -16,7 +16,7 @@ Kategorie ein (mit ID), leert den Eingang und hält die Kurzübersicht aktuell.
 | Kategorie | Offen | In Arbeit | Zurückgestellt |
 |---|---|---|---|
 | 🐞 Bugs | 3 | 0 | 0 |
-| 🔧 Änderungen | 10 | 0 | 0 |
+| 🔧 Änderungen | 9 | 0 | 0 |
 | 💡 Ideen | 21 | 0 | 1 |
 | 🧪 Tests am realen System | siehe [TESTS.md](TESTS.md) | | |
 
@@ -53,7 +53,6 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung | Gemeldet |
 |---|---|---|---|---|---|
-| Ä-056 | 🟡 | offen | Dominik | **Direktinstallation: Energiesparen während der Einrichtung aus.** HP ProBook 4 G1i 09.12.: Während der unbeaufsichtigten Installation ging der Bildschirm aus, das Gerät wachte nicht mehr auf (schwarz, nicht im Netz), mehrmals; nur Einschaltknopf half, mit dauernd bewegter Maus lief es durch. Der Benutzer meldet am Gerät dasselbe beim Neustart (vermutlich Aufwachen aus Modern Standby, BIOS/Treiber HP). Vorschlag: zu Beginn der Einrichtung (specialize bzw. erster Befehl) `powercfg /change monitor-timeout-ac 0`, `standby-timeout-ac 0` (auch -dc), am Ende der Einrichtung Windows-Standard wiederherstellen – ausser die Vorlage setzt „Bildschirm und Standby nie“ (Windows anpassen, Betrieb, TECHNIK.md), dann bleibt es so. Nachtrag 09.12. 16:00: Nach BIOS-Update (HP) keine Hänger mehr beim Neustart – Ursache war das Gerät; Ä-056 bleibt als Schutz für andere Geräte. Prüfen an VM. | 09.12.2026 |
 | Ä-055 | 🟡 | offen | Dominik | **Datei-Backup: Warnung bei Ordnern im OneDrive.** HP ProBook 09.12.: Desktop, Dokumente und Bilder von „Daniel Jost“ waren per OneDrive (Known Folder Move) nach `OneDrive - Okula AG` umgeleitet; das Backup mit Standard-Kategorien sicherte nur 11 Dateien. Vorschlag: Ist Desktop/Dokumente/Bilder umgeleitet (Ordner fehlt oder leer, `OneDrive - *` vorhanden) und „OneDrive (lokale Kopie)“ nicht angehakt → deutlicher Hinweis im Dialog vor dem Start; dazu Hinweis, dass nur lokal vorhandene Dateien gesichert werden (nur-Cloud-Dateien nicht) und OneDrive vorher „Alles aktuell“ sein sollte. | 09.12.2026 |
 | Ä-049 | ⚪ | offen | Okuli (Review) | **`ui.py` (4457 Zeilen) aufteilen** – erster Schritt als Mixins (`ui_const`, `ui_storage`, `ui_devices`, `ui_vm`, `ui_actions`), `win.xxx` bleibt stabil; Vorschlag [REVIEW-2026-11-25.md](REVIEW-2026-11-25.md) R-ui. Teil von Ä-005 (dort Version 0.1.0 überholt: steht auf 0.2.0, Tag v0.2.0 gesetzt 25.11.) | 25.11. |
 | Ä-003 | 🟡 | offen | Claude | **Images und Backups auf dem NAS verschlüsseln:** Sie enthalten Personendaten (revDSG Art. 8, Datensicherheit). Minimum: SMB3-Verschlüsselung (`mount.cifs … seal`). Besser: Verschlüsselung im Datenstrom (z. B. `age` nach `zstd`), Schlüssel root-lesbar und zusätzlich auf Papier | 31.10. (Analyse) |
@@ -315,6 +314,13 @@ Gerätename = Name im Tool.
 Neueste zuoberst.
 
 ### 09.12.2026
+- **Ä-056 – Energiesparen während der Einrichtung aus** (Von: Dominik, HP ProBook 09.12.; Prompt
+  [AE-056](prompts/AE-056-energiesparen-einrichtung.md); Agent opus, $2.28). Direktinstallation: `okula-energie.cmd`
+  (`C:\ProgramData\Okula`) merkt zuerst in specialize Bildschirm- und Standby-Zeit (Netz/Akku) des aktiven Plans und
+  setzt sie auf 0; `SetupComplete.cmd` bzw. bei OEM-Schlüssel das Skript „Windows anpassen“ setzt sie vor den
+  Einstellungen zurück (`power_never` gilt danach); Protokoll `C:\Windows\Temp\okula-aufraeumen.log`. Nicht beim
+  Zurückspielen/Boot-Stick. Lücke: OEM-Schlüssel ohne „Windows anpassen“ setzt nicht zurück (wie B-013). Kein neuer
+  Agent-Stick. Okuli: Diff, 1189 Tests mit Bildschirm. An der VM ungeprüft (TESTS.md „Ä-056“).
 - **Ä-054 Paket 5 – Gemeinsame Formate** (Von: Okuli, 09.12.; Prompt [AE-054-5](prompts/AE-054-5-formate.md); Agent opus,
   $2.37). Neues Modul `fmt.py` (ohne GTK, auch auf dem Stick: `AGENT_MODULES`, Dominik einverstanden 09.12.) für Grössen und Zeitpunkte. Grössen
   überall dezimal mit einer Nachkommastelle („12.3 GB“, ab 1000 GB „1.2 TB“; vorher teils binär „KiB/GiB“).

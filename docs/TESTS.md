@@ -17,7 +17,7 @@ bestätigt.
 - [x] Einstellungen vom alten Server importiert (NAS-Passwort und ggf. Garantie-Schlüssel Dell/HP einmal neu eingeben) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [x] **Agent-Stick neu erstellen** (neuer Agent mit Anpassen, Ordner senden, Countdown) – alte Sticks können das nicht – ✔ 10.11.
 - [x] Netzwerkstart: Tools → Netzwerkstart (PXE) → **Vorbereiten**, dann Einschalten – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
-- [ ] Firewall: `sudo nft list ruleset` – leer = nichts zu tun
+- [x] Firewall: `sudo nft list ruleset` – leer = nichts zu tun – ✔ 09.12. (Okuli: nicht leer, aber nur Tailscale/Docker-Regeln, alle Ketten `policy accept` – nichts zu tun)
 
 ## Bereits geprüft
 
