@@ -7,7 +7,7 @@ Pagefile, Ruhezustand, Papierkorb, Temp-Ordner und Caches werden übersprungen, 
 Zurückschreiben hängt die Zielpartition schreibend ein (NTFS über ntfs-3g – Windows muss vollständig
 heruntergefahren sein, ohne Schnellstart/Ruhezustand).
 
-BitLocker (I-012): Mit dem Wiederherstellungsschlüssel ({"<partition>": "<schlüssel>"} in der Anfrage) wird eine
+BitLocker: Mit dem Wiederherstellungsschlüssel ({"<partition>": "<schlüssel>"} in der Anfrage) wird eine
 BitLocker-Partition nur lesend geöffnet – `dislocker -r` stellt das entschlüsselte Volume als Datei in einem
 FUSE-Ordner bereit, die Datei wird mit den Schreibschutz-Optionen (`ro,loop`) eingehängt. Schreibend nie.
 Der Schlüssel erscheint in keiner Meldung und keinem Log.

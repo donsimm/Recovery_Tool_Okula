@@ -339,7 +339,7 @@ class OsFolder:
     rel: str
     folders: list["OsFolder"] = field(default_factory=list)
     isos: list[IsoInfo] = field(default_factory=list)
-    color: str | None = None        # Farbe des Ordners (folder_colors, I-043)
+    color: str | None = None        # Farbe des Ordners (folder_colors)
 
     def count(self) -> int:
         return len(self.isos) + sum(f.count() for f in self.folders)
@@ -583,7 +583,7 @@ def add_iso(root: str | Path, source: str | Path, dest_rel: str | None, progress
             fout.flush()
             os.fsync(fout.fileno())
         os.utime(partial, (source.stat().st_atime, source.stat().st_mtime))
-        nas.rename_retry(partial, target, what="die ISO", again="nochmals hochladen")   # B-030
+        nas.rename_retry(partial, target, what="die ISO", again="nochmals hochladen")   # SMB hält Dateien kurz offen
     except BaseException:
         partial.unlink(missing_ok=True)
         raise

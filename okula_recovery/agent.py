@@ -159,8 +159,8 @@ def power_action(action: str) -> None:
 
 
 def planned_power(action: str) -> bool:
-    """Geplanter Neustart/Herunterfahren (Timer): unmittelbar vorher nochmals prüfen, ob ein Auftrag läuft
-    (Ä-048, R-agent 3). Läuft einer, nichts tun – Meldung am Bildschirm und in der Status-Spalte des Tools."""
+    """Geplanter Neustart/Herunterfahren (Timer): unmittelbar vorher nochmals prüfen, ob ein Auftrag läuft.
+    Läuft einer, nichts tun – Meldung am Bildschirm und in der Status-Spalte des Tools."""
     if disk_locks.busy():
         what = "Herunterfahren" if action == "poweroff" else "Neustart"
         text = f"{what} nicht ausgeführt – auf einer Disk läuft ein Auftrag"
@@ -174,13 +174,13 @@ def planned_power(action: str) -> bool:
 # ---------- Steuerdienst (Tool → Agent) ----------
 
 KEY_FILE = "/etc/okula-agent.key"
-HANDSHAKE_TIMEOUT = 15      # s bis der TLS-Handshake steht (Ä-048, R-agent 2)
+HANDSHAKE_TIMEOUT = 15      # s bis der TLS-Handshake steht
 MAX_CONNECTIONS = 32        # gleichzeitige Verbindungen zum Steuerdienst; darüber wird sofort geschlossen
 ACCEPT_RETRY = 0.5          # s Pause nach einem Fehler bei accept() (z. B. keine Dateideskriptoren frei)
 
 
 def on_disk(part: str, disk: str) -> bool:
-    """Gehört die Partition (bzw. Disk) part zur Disk disk? /dev/sda1 ja, /dev/sdaa1 nein (Ä-048)."""
+    """Gehört die Partition (bzw. Disk) part zur Disk disk? /dev/sda1 ja, /dev/sdaa1 nein."""
     if not part or not disk or not part.startswith(disk):
         return False
     rest = part[len(disk):]
@@ -259,7 +259,7 @@ class JobState:
         self.updated = 0.0
         self.bar: ConsoleBar | None = None
         self.bar_title = ""
-        self.screen_lock = threading.RLock()   # Ä-048 (R-agent 8): notice/end_notice aus mehreren Verbindungen
+        self.screen_lock = threading.RLock()   # notice/end_notice aus mehreren Verbindungen
 
     def update(self, job: int, kind: str, fraction: float | None) -> None:
         with self.lock:
@@ -377,7 +377,7 @@ def run_job(tls, addr, req: dict, kind: str) -> None:
         ok = True
         log(f"{label} auf {disk} fertig", show=not bar)
     except (imaging.ImagingError, OSError) as e:
-        msg = filebackup.scrub(str(e), *filebackup.bitlocker_keys(req.get("bitlocker")).values())  # I-012
+        msg = filebackup.scrub(str(e), *filebackup.bitlocker_keys(req.get("bitlocker")).values())
         log(f"{label} auf {disk} fehlgeschlagen: {msg}", show=not bar)
         wire.send_json(tls, {"type": "error", "message": msg})
     finally:
@@ -411,7 +411,7 @@ def run_job(tls, addr, req: dict, kind: str) -> None:
 
 
 def run_hwtest(tls, addr, req: dict) -> None:
-    """Hardware-Test (I-023): nur lesend; die gewählten Disks sind währenddessen für Aufträge gesperrt."""
+    """Hardware-Test: nur lesend; die gewählten Disks sind währenddessen für Aufträge gesperrt."""
     import select
     known = {d["path"]: d for d in imaging.list_disks()}
     disks = [known[p] for p in req.get("disks") or [] if p in known]
@@ -473,14 +473,11 @@ def run_hwtest(tls, addr, req: dict) -> None:
             disk_locks.release(p)
 
 
-# ---------- B-021: Uhr nach dem Server stellen ----------
+# ---------- Uhr nach dem Server stellen ----------
 #
-# Befund 24.11.2026: Zeitstempel des Agents 1 h vor (start2.bin.okula-… 17:02 statt 16:02). Ursache: Windows führt
-# die Hardware-Uhr (RTC) in Ortszeit, der Kernel des Live-Systems liest sie beim Start als UTC; die Zeitzone
-# Europe/Zurich (Startparameter timezone=) rechnet dann nochmals +1 h (Winter) bzw. +2 h (Sommer) dazu. Einen
-# Zeitserver hat der Agent nicht. Abhilfe: Jede Anfrage des Tools trägt die Uhrzeit des Servers („now“, wire.send_json);
-# weicht die Uhr des Agents mehr als CLOCK_TOLERANCE ab, stellt er die Systemuhr (clock_settime). Die Hardware-Uhr
-# bleibt unverändert – kein hwclock --systohc, und ohne NTP-Synchronisation schreibt der Kernel die RTC nicht zurück.
+# Windows führt die Hardware-Uhr in Ortszeit, der Agent liest sie als UTC und hat keinen Zeitserver – seine Zeitstempel
+# lägen sonst 1–2 h daneben. Darum stellt er die Systemuhr nach „now“ aus jeder Anfrage des Tools, die Hardware-Uhr
+# bleibt unverändert (Befund: docs/TECHNIK.md).
 CLOCK_TOLERANCE = 5.0           # s – Laufzeit der Anfrage und kleine Gangunterschiede nicht korrigieren
 CLOCK_MIN = 1_700_000_000       # 14.11.2023 – kleiner: keine gültige Server-Uhr
 CLOCK_MAX = 4_102_444_800       # 1.1.2100
@@ -517,11 +514,11 @@ def load_key(path: str) -> bytes | None:
 def handle_connection(ctx: ssl.SSLContext, conn: socket.socket, addr) -> None:
     tls = None
     try:
-        conn.settimeout(HANDSHAKE_TIMEOUT)      # Ä-048 (R-agent 2): wer nichts sendet, hält keinen Thread fest
+        conn.settimeout(HANDSHAKE_TIMEOUT)      # wer nichts sendet, hält keinen Thread fest
         with ctx.wrap_socket(conn, server_side=True) as tls:
             tls.settimeout(900)
             req = wire.recv_json(tls)
-            sync_clock(req.get("now"))                 # B-021: vor dem Auftrag (Zeitstempel, Umbenennen, Marke)
+            sync_clock(req.get("now"))                 # vor dem Auftrag (Zeitstempel, Umbenennen, Marke)
             cmd = req.get("cmd")
             if cmd == "info":
                 wire.send_json(tls, {"type": "info", "hostname": socket.gethostname(), "version": __version__,
@@ -533,7 +530,7 @@ def handle_connection(ctx: ssl.SSLContext, conn: socket.socket, addr) -> None:
             elif cmd in ("profiles", "browse", "estimate"):
                 # kurze Abfragen fürs Backup; hängen Partitionen lesend ein – nicht auf Disks mit Auftrag
                 busy = set(disk_locks.active())
-                keys = filebackup.bitlocker_keys(req.get("bitlocker"))     # I-012: nur lesend, nie ins Log
+                keys = filebackup.bitlocker_keys(req.get("bitlocker"))     # nur lesend, nie ins Log
                 try:
                     with inspect_lock:
                         if cmd == "profiles":
@@ -605,7 +602,7 @@ def handle_connection(ctx: ssl.SSLContext, conn: socket.socket, addr) -> None:
                     reply = {"type": "error", "message": str(e)}
                 wire.send_json(tls, reply)
             elif cmd == "bootnext":
-                # Ä-045: Startziel nur für den nächsten Start (Windows bzw. wieder der Agent); startet nicht neu
+                # Startziel nur für den nächsten Start (Windows bzw. wieder der Agent); startet nicht neu
                 try:
                     reply = {"type": "bootnext", **wininstall.set_boot_next(str(req.get("target") or ""))}
                     if reply.get("set"):
@@ -616,7 +613,7 @@ def handle_connection(ctx: ssl.SSLContext, conn: socket.socket, addr) -> None:
             elif cmd == "hwtest":
                 run_hwtest(tls, addr, req)
             elif cmd == "bios":
-                # BIOS-Einstellungen lesen (I-032) – nur lesen, ändert nichts
+                # BIOS-Einstellungen lesen – nur lesen, ändert nichts
                 try:
                     reply = {"type": "bios", "data": biosread.read()}
                 except (biosread.BiosError, OSError) as e:
@@ -670,7 +667,7 @@ def serve_control(key: bytes, port: int, host: str = "") -> None:
 
 
 def accept_loop(server: socket.socket, ctx: ssl.SSLContext, stop: threading.Event | None = None) -> None:
-    """Verbindungen annehmen, je eine in eigenem Thread (Ä-048, R-agent 2): Fehler bei accept() beenden den
+    """Verbindungen annehmen, je eine in eigenem Thread: Fehler bei accept() beenden den
     Steuerdienst nicht, höchstens MAX_CONNECTIONS gleichzeitig – weitere werden sofort geschlossen."""
     slots = threading.BoundedSemaphore(MAX_CONNECTIONS)
     full_logged = False

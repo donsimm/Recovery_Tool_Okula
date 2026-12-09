@@ -1,8 +1,8 @@
-"""Software installieren (I-020) aus der Software-Bibliothek des Tools (Ä-041) – ohne GTK.
+"""Software installieren aus der Software-Bibliothek des Tools – ohne GTK.
 
 Ablage auf dem NAS im eigenen Ordner neben „Verteilen“ (gesichert, für alle Tool-Rechner gleich):
     Software-Bibliothek/<key>-<version>/      ein Eintrag (Name = Auswahl, z. B. „vlc-3.0.24“)
-        .okula.json                           Beschreibung (Format „okula-software“ wie I-020)
+        .okula.json                           Beschreibung (Format „okula-software“)
         <Installer> bzw. Inhalt des geladenen Ordners
     Software-Bibliothek/.<…>.partial/         während des Ladens – ein Abbruch hinterlässt nichts Halbes
 Einträge entstehen nur über „Ins Tool laden …“ (ein Installer, INSTALLER_EXT) bzw. „Ordner laden …“ (Installer, der seine Dateien
@@ -10,15 +10,15 @@ daneben braucht, z. B. YSUSB_V213_Win/setup.exe): Kopie in die Bibliothek, danac
 (SHA-256) wird nicht doppelt abgelegt. Sammelordner (z. B. „System Tools“) lassen sich als „nur kopieren“ markieren:
 der Ordner landet auf dem öffentlichen Desktop unter Software\\<Eintrag>, installiert wird nichts.
 
-Der Ordner Verteilen/Software gehört nur noch zu *Ordner senden*; der Katalog liest und schreibt ihn nicht.
-Die Beschreibungen „.<Name>.okula.json“, die I-020 dort angelegt hat, räumt cleanup_distribute weg.
+Der Ordner Verteilen/Software gehört zu *Ordner senden*; der Katalog liest und schreibt ihn nicht. Alte
+Beschreibungen „.<Name>.okula.json“ dort räumt cleanup_distribute weg.
 
 Beschreibung: Programmname, Version, Hersteller, Installer-Typ, Parameter für die stille Installation, erwartete
 Rückgabewerte, Art (installieren, nur kopieren, nur von Hand), Installer (relativ), Grösse und SHA-256 des
 Installers, dazu SHA-256 des ganzen Inhalts (Doppel erkennen) und woher der Eintrag geladen wurde. Dazu ein freier
-Text „info“ der Techniker (Ä-050, max. MAX_INFO Zeichen) – bleibt bei „Neu erkennen“, geht an die neue Version.
+Text „info“ der Techniker (max. MAX_INFO Zeichen) – bleibt bei „Neu erkennen“, geht an die neue Version.
 
-Erkennung ohne Ausführen (Ä-043; Leser in installerinfo.py, Typen in KINDS, Quellen in docs/TECHNIK.md):
+Erkennung ohne Ausführen (Leser in installerinfo.py, Typen in KINDS, Quellen in docs/TECHNIK.md):
 - MSI/MSP (Compound File), MSU (Cabinet), MSIX/APPX (ZIP) – an Endung und Kopf
 - Windows-Programme: Kennungen im Kopf, im Manifest und in den angehängten Daten (NSIS, Inno Setup, Qt Installer
   Framework, InstallShield, WiX Burn, Advanced Installer, InstallBuilder, SFX-Archive …)
@@ -27,7 +27,7 @@ Erkennung ohne Ausführen (Ä-043; Leser in installerinfo.py, Typen in KINDS, Qu
 - sonst „Parameter fehlt“ mit Hinweis (erkannter Typ bzw. unbekannt, was zu tun ist) – nicht wählbar, bis
   Parameter hinterlegt sind. „Neu erkennen“ (redetect) wendet die Erkennung auf schon geladene Einträge an.
 
-Office (I-042): setup.exe des Office Deployment Tool (office_detect) mit Office\\Data\\<Version> (Quelle A, ohne
+Office: setup.exe des Office Deployment Tool (office_detect) mit Office\\Data\\<Version> (Quelle A, ohne
 Internet) bzw. allein (Quelle B, Download am Gerät). Produkt und Apps wählt der Auftrag (OfficeOptions, gespeichert
 als „<Eintrag>|<Produkt>:<Apps>“); das Skript schreibt die Konfiguration (office_config_xml) neben setup.exe und ruft
 „setup.exe /configure“. Kein Schlüssel – der Mieter meldet sich mit seinem Microsoft-365-Konto an.
@@ -59,15 +59,15 @@ from okula_recovery import distribute, installerinfo, nas
 LIBRARY_DIR = "Software-Bibliothek"   # auf dem NAS neben „Verteilen“
 LIB_META = ".okula.json"              # Beschreibung im Ordner des Eintrags
 PARTIAL = ".partial"
-SOFTWARE_DIR = "Software"             # Verteilen/Software – nur noch für Ordner senden (Aufräumen von I-020)
+SOFTWARE_DIR = "Software"             # Verteilen/Software – nur Ordner senden und Aufräumen
 META_SUFFIX = ".okula.json"
 META_FORMAT = "okula-software"
 META_VERSION = 1
-APPX_EXT = (".msix", ".msixbundle", ".appx", ".appxbundle")     # App-Pakete (Ä-043)
+APPX_EXT = (".msix", ".msixbundle", ".appx", ".appxbundle")     # App-Pakete
 INSTALLER_EXT = (".exe", ".msi", ".msp", ".msu") + APPX_EXT
 HEAD_BYTES = 8 * 1024 * 1024          # Kennungen stehen im Programmteil vor den gepackten Daten
 MAX_ARGS = 1000
-MAX_INFO = 2000                       # Zeichen im freien Text „Info“ (Ä-050)
+MAX_INFO = 2000                       # Zeichen im freien Text „Info“
 DEFAULT_EXIT_CODES = (0, 3010)
 MSI_EXIT_CODES = (0, 1641, 3010)      # Windows Installer: 1641/3010 = Neustart eingeleitet bzw. nötig
 
@@ -86,10 +86,9 @@ IFW_TARGET = "<Zielordner>"
 IFW_ARGS = f'install --root "{IFW_TARGET}" --accept-licenses --accept-messages --default-answer --confirm-command'
 
 # Installer-Typ → (Anzeige, Parameter für die stille Installation, erfolgreiche Rückgabewerte, Hinweis bei
-# „Parameter fehlt“). Quellen: docs/TECHNIK.md („Software installieren“, Tabelle). „Quelle nicht abgerufen“ =
-# Angabe aus dem Gedächtnis des Umsetzungs-Agenten (Ä-043, 18.11.2026), nicht neu in der Herstellerdoku
-# nachgelesen. Typen ohne belegbare Parameter bleiben „Parameter fehlt“ und nennen den vermuteten Parameter im
-# Hinweis – ein falscher Parameter liesse den Installer am Gerät auf eine Eingabe warten (Abbruch nach 60 min).
+# „Parameter fehlt“). Quellen: docs/TECHNIK.md („Software installieren“, Tabelle); „Quelle nicht abgerufen“ = nicht
+# in der Herstellerdoku nachgelesen. Typen ohne belegbare Parameter bleiben „Parameter fehlt“ und nennen den
+# vermuteten Parameter im Hinweis – ein falscher Parameter liesse den Installer am Gerät auf eine Eingabe warten.
 KINDS: dict[str, tuple[str, str, tuple[int, ...], str]] = {
     # Microsoft Learn „msiexec“, „Standard Installer Command-Line Options“ (Quelle nicht abgerufen)
     "msi": ("MSI (Windows Installer)", "/qn /norestart", MSI_EXIT_CODES, ""),
@@ -114,7 +113,7 @@ KINDS: dict[str, tuple[str, str, tuple[int, ...], str]] = {
     "wix": ("WiX Burn", "/quiet /norestart", MSI_EXIT_CODES, ""),
     # Microsoft-Bootstrapper (VC++ Redistributable, .NET-Runtime) sind Burn-Pakete; 1638 = neuere Version schon da
     "msburn": ("Microsoft-Bootstrapper (Burn)", "/install /quiet /norestart", (0, 1638, 1641, 3010), ""),
-    # I-041: virtio-win-guest-tools.exe (Fedora virtio-win, Red Hat) ist ein Burn-Paket: Treiber + qemu-ga;
+    # virtio-win-guest-tools.exe (Fedora virtio-win, Red Hat) ist ein Burn-Paket: Treiber + qemu-ga;
     # 3010 = Neustart nötig (Treiber), 1638 = andere Version schon da (Quelle nicht abgerufen)
     "virtio": ("virtio-win-Gasttools (Burn)", "/install /quiet /norestart", (0, 1638, 1641, 3010), ""),
     "squirrel": ("Squirrel", "", DEFAULT_EXIT_CODES, ""),
@@ -151,13 +150,12 @@ KINDS: dict[str, tuple[str, str, tuple[int, ...], str]] = {
                  "selbst still läuft; " + SFX_HINT),
     "7zsfx": ("7-Zip-SFX (selbstentpackend)", "", DEFAULT_EXIT_CODES, SFX_HINT),
     "winrar": ("WinRAR-SFX (selbstentpackend)", "", DEFAULT_EXIT_CODES, SFX_HINT),
-    # I-042: Office Deployment Tool (setup.exe, Microsoft Learn „Overview of the Office Deployment Tool“, abgerufen
-    # 26.11.2026) – die Konfiguration (OFFICE_XML) erzeugt das Tool je Auftrag (office_config_xml), 0 = ok
+    # Office Deployment Tool (setup.exe) – die Konfiguration (OFFICE_XML) erzeugt das Tool je Auftrag (office_config_xml), 0 = ok
     "office": ("Office (Microsoft 365 Apps)", '/configure "{ordner}\\okula-office.xml"', (0,), ""),
     "": ("unbekannt", "", DEFAULT_EXIT_CODES, UNKNOWN_HINT),
 }
 
-# ---------- Office (Microsoft 365 Apps, Click-to-Run) – I-042 ----------
+# ---------- Office (Microsoft 365 Apps, Click-to-Run) ----------
 # Quelle A: mit „setup.exe /download“ geladener Ordner (setup.exe, download.xml, Office\Data\<Version>\…) →
 # Installation ohne Internet (SourcePath = Ordner am Gerät). Quelle B: nur setup.exe → das Gerät lädt Office beim
 # Installieren aus dem Internet (kein SourcePath). Aktiviert wird nie im Tool (Anmeldung des Mieters).
@@ -181,7 +179,7 @@ OFFICE_ACTIVATION = "Aktivierung: Mieter meldet sich mit seinem Microsoft-365-Ko
 OFFICE_OFFLINE = "Office lädt aus dem Internet – Gerät war offline"
 OFFICE_VERSION_RE = re.compile(r"\d+\.\d+\.\d+\.\d+")
 # Kennungen des ODT-setup.exe in der Versionsinfo (neben „Microsoft“ als Hersteller): Click-to-Run allein gilt, die
-# übrigen nur zusammen mit „Office“. Nicht aus einer Quelle, am echten ODT zu prüfen (docs/TESTS.md „I-042“).
+# übrigen nur zusammen mit „Office“. Nicht aus einer Quelle, am echten ODT zu prüfen (docs/TESTS.md).
 OFFICE_C2R_MARKS = ("click-to-run", "clicktorun")
 OFFICE_TOOL_MARKS = ("deployment tool", "bootstrapper")
 # Typen mit sicherem Namen und Version aus der Datei selbst (gehen dem Datei-/Ordnernamen vor)
@@ -340,7 +338,7 @@ def _detect_pe(blob: installerinfo.Blob, head: bytes, filename: str = "") -> dic
         overlay = blob.read(pe.image_end, 1 << 16) if pe.image_end else b""
         sections = pe.names
     if not any(k in vi for k in VERSION_KEYS):
-        vi.update(version_info(head))            # ohne Ressourcenverzeichnis: Suche im Kopf (wie bis Ä-041)
+        vi.update(version_info(head))            # ohne Ressourcenverzeichnis: Suche im Kopf
     marks = head + b"\0" + manifest.encode("utf-8", errors="replace") + b"\0" + overlay
     meta = {"program": vi.get("ProductName") or vi.get("FileDescription") or "", "version": _pe_version(vi),
             "publisher": vi.get("CompanyName", "")}
@@ -348,7 +346,7 @@ def _detect_pe(blob: installerinfo.Blob, head: bytes, filename: str = "") -> dic
     original = (vi.get("OriginalFilename", "") + " " + vi.get("InternalName", "")).lower()
 
     if ".wixburn" in sections:
-        # I-041: Gasttools für Test-VMs (Fedora virtio-win, Red Hat) – Burn-Paket mit Treibern und qemu-ga
+        # Gasttools für Test-VMs (Fedora virtio-win, Red Hat) – Burn-Paket mit Treibern und qemu-ga
         if "red hat" in company or "virtio-win" in (meta["program"] + " " + filename).lower():
             return _result("virtio", **meta)
         return _result("msburn" if "microsoft" in company else "wix", **meta)
@@ -490,7 +488,7 @@ def _odt_xml_beside(folder: Path) -> bool:
 
 
 def office_detect(installer: Path) -> dict | None:
-    """I-042: Ist installer das setup.exe des Office Deployment Tool? {versions, source} bzw. None.
+    """Ist installer das setup.exe des Office Deployment Tool? {versions, source} bzw. None.
 
     Nur sicher erkannt: Datei „setup.exe“, Hersteller Microsoft in der Versionsinfo und entweder „Click-to-Run“ in
     der Versionsinfo oder „Office“ zusammen mit Office\\Data\\<Version>, einer ODT-Konfiguration daneben bzw.
@@ -574,7 +572,7 @@ def ensure_library(nas_root: str | Path) -> Path:
 
 
 def software_dir(nas_root: str | Path) -> Path:
-    """Verteilen/Software – nur für Ordner senden; hier nur noch zum Aufräumen der I-020-Beschreibungen."""
+    """Verteilen/Software – gehört zu Ordner senden; hier nur zum Aufräumen alter Beschreibungen."""
     return distribute.root(nas_root) / SOFTWARE_DIR
 
 
@@ -612,13 +610,13 @@ def sha256(path: Path) -> str:
 
 
 def to_int32(code: int) -> int:
-    """Rückgabewert wie ihn PowerShell liefert (Process.ExitCode ist Int32): 3221225477 → -1073741819 (Ä-048)."""
+    """Rückgabewert wie ihn PowerShell liefert (Process.ExitCode ist Int32): 3221225477 → -1073741819."""
     return code - 2**32 if code >= 2**31 else code
 
 
 def parse_exit_codes(text: str) -> list[int]:
     """„0, 3010“ → [0, 3010]; Fehler bei anderem als Zahlen. Werte ab 2³¹ (z. B. 0xC0000005 als 3221225477)
-    werden als Int32 gespeichert, sonst passt der Vergleich im Skript nie (R-win 5)."""
+    werden als Int32 gespeichert, sonst passt der Vergleich im Skript nie."""
     codes = []
     for part in re.split(r"[\s,;]+", text.strip()):
         if not part:
@@ -641,7 +639,7 @@ def check_args(args: str) -> str:
 
 
 def check_info(text: str) -> str:
-    """Freier Text „Info“ (Ä-050): Zeilenumbrüche vereinheitlichen, Steuerzeichen ausser Zeilenumbruch und Tab
+    """Freier Text „Info“: Zeilenumbrüche vereinheitlichen, Steuerzeichen ausser Zeilenumbruch und Tab
     entfernen, Leerraum am Anfang und Ende weg; Fehler über MAX_INFO Zeichen."""
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     text = "".join(c for c in text if c in "\n\t" or ord(c) >= 32).strip()
@@ -663,7 +661,7 @@ CHOICE_SEP = "|"           # „<Eintrag>|<Produkt>:<App,App>“ – „|“ ist
 
 @dataclass(frozen=True)
 class OfficeOptions:
-    """I-042: Optionen je Auftrag – Produkt und gewählte Apps (ExcludeApp-IDs, OFFICE_APPS)."""
+    """Office-Optionen je Auftrag – Produkt und gewählte Apps (ExcludeApp-IDs, OFFICE_APPS)."""
     product: str = OFFICE_PRODUCTS[0][0]
     apps: tuple[str, ...] = OFFICE_DEFAULT_APPS
 
@@ -743,7 +741,7 @@ class Entry:
     size: int                        # Bytes (alle Dateien ohne Beschreibung)
     meta: dict = field(default_factory=dict)
     candidates: list[str] = field(default_factory=list)   # mögliche Installer (relativ zum Eintrag)
-    office: OfficeOptions | None = field(default=None, compare=False)   # I-042: Optionen des Auftrags (resolve)
+    office: OfficeOptions | None = field(default=None, compare=False)   # Office-Optionen des Auftrags (resolve)
 
     @property
     def program(self) -> str:
@@ -755,12 +753,12 @@ class Entry:
 
     @property
     def publisher(self) -> str:
-        """Hersteller (Ä-043) – aus Versionsinfo, MSI, Qt IFW, App-Paket oder von Hand."""
+        """Hersteller – aus Versionsinfo, MSI, Qt IFW, App-Paket oder von Hand."""
         return str(self.meta.get("publisher") or "")
 
     @property
     def info(self) -> str:
-        """Freier Text der Techniker (Ä-050), z. B. „Lizenz im Tresor“ – nicht zu verwechseln mit note."""
+        """Freier Text der Techniker, z. B. „Lizenz im Tresor“ – nicht zu verwechseln mit note."""
         return str(self.meta.get("info") or "")
 
     @property
@@ -798,7 +796,7 @@ class Entry:
 
     @property
     def is_office(self) -> bool:
-        """Office (Microsoft 365 Apps, I-042) zum Installieren – Optionen je Auftrag (OfficeOptions)."""
+        """Office (Microsoft 365 Apps) zum Installieren – Optionen je Auftrag (OfficeOptions)."""
         return self.kind == OFFICE and self.mode == INSTALL
 
     @property
@@ -969,7 +967,7 @@ def _apply_detection(meta: dict, installer: Path) -> None:
 
 
 def _apply_office(meta: dict, office: dict, installer: Path) -> None:
-    """I-042: Office-Eintrag – Programm „Microsoft 365 Apps“, Version aus Office\\Data\\<Version> (Quelle A, sonst
+    """Office-Eintrag – Programm „Microsoft 365 Apps“, Version aus Office\\Data\\<Version> (Quelle A, sonst
     leer), Parameter fest (/configure mit der je Auftrag erzeugten Konfiguration) → sofort „bereit“."""
     label, args, codes, _hint = KINDS[OFFICE]
     versions = list(office["versions"])
@@ -999,7 +997,7 @@ ADOPT_FIELDS = ("kind", "args", "exit_codes", "mode", "note")   # „info“ eig
 
 
 def _adopt(meta: dict, name: str, others: dict[str, dict], candidates: list[str]) -> None:
-    """Neue Version: Parameter der vorigen Beschreibung mit gleichem Programmnamen übernehmen. Die Info (Ä-050)
+    """Neue Version: Parameter der vorigen Beschreibung mit gleichem Programmnamen übernehmen. Die Info
     kommt auch dann mit, wenn die vorige Version keine Parameter hat (von der neuesten mit Info)."""
     key = meta.get("key") or ""
     prog = name_key(str(meta.get("program") or ""))
@@ -1010,7 +1008,7 @@ def _adopt(meta: dict, name: str, others: dict[str, dict], candidates: list[str]
         same = (key and other.get("key") == key) or (prog and name_key(str(other.get("program") or "")) == prog)
         useful = other.get("mode") in (COPY, MANUAL) or str(other.get("args") or "").strip()
         if OFFICE in (meta.get("kind"), other.get("kind")):
-            useful = False            # I-042: Office hat feste Parameter – nichts übernehmen (Info schon)
+            useful = False            # Office hat feste Parameter – nichts übernehmen (Info schon)
         order = (_version_tuple(str(other.get("program_version") or "")), other_name, other)
         if same and useful:
             matches.append(order)
@@ -1066,7 +1064,7 @@ def find(entries: list[Entry], name: str) -> Entry | None:
 
 
 def entry_paths(nas_root: str | Path, names: list[str]) -> list[Path]:
-    """Ä-048: Ordner der gewählten Einträge (Auswahl wie in plan, Office mit „|…“) – für JobManager.use, ohne das
+    """Ordner der gewählten Einträge (Auswahl wie in plan, Office mit „|…“) – für JobManager.use, ohne das
     NAS zu lesen."""
     base = library_dir(nas_root)
     out = []
@@ -1078,7 +1076,7 @@ def entry_paths(nas_root: str | Path, names: list[str]) -> list[Path]:
 
 
 class BusyError(SoftwareError):
-    """Ä-048: Ein laufender Auftrag überträgt das Programm gerade – nicht löschen oder ändern."""
+    """Ein laufender Auftrag überträgt das Programm gerade – nicht löschen oder ändern."""
 
 
 # busy(Ordner des Eintrags, „„Name““) → Meldung, wenn ein laufender Auftrag ihn liest, sonst „“ (Oberfläche: Aufträge)
@@ -1095,8 +1093,8 @@ def update(nas_root: str | Path, name: str, *, program: str | None = None, versi
            args: str | None = None, exit_codes: str | list[int] | None = None, mode: str | None = None,
            installer: str | None = None, publisher: str | None = None, info: str | None = None,
            busy: Busy | None = None) -> Entry:
-    """Beschreibung von Hand ändern (Extras → Software-Bibliothek …) und speichern. Nur die Info (Ä-050) gilt
-    nicht als „von Hand geändert“ – „Neu erkennen“ behält sie ohnehin. busy (Ä-048): überträgt ein laufender
+    """Beschreibung von Hand ändern (Extras → Software-Bibliothek …) und speichern. Nur die Info gilt
+    nicht als „von Hand geändert“ – „Neu erkennen“ behält sie ohnehin. busy: überträgt ein laufender
     Auftrag das Programm, ist nur die Info änderbar (BusyError)."""
     entries = scan(nas_root)
     entry = find(entries, name)
@@ -1153,11 +1151,11 @@ KEEP_ON_REDETECT = ("key", "source", "content_sha256", "loaded_from", "loaded", 
 
 
 def redetect(nas_root: str | Path, name: str, overwrite_edited: bool = False, busy: Busy | None = None) -> Entry:
-    """„Neu erkennen“ (Ä-043): Erkennung erneut auf den Installer eines Eintrags anwenden – Typ, Parameter,
+    """„Neu erkennen“: Erkennung erneut auf den Installer eines Eintrags anwenden – Typ, Parameter,
     Rückgabewerte, Art, Name, Version, Hersteller wie beim Laden. Ordner, Schlüssel (gespeicherte Auswahlen),
     Installer im Ordner und Herkunft bleiben. Von Hand geänderte Angaben („edited“) nur mit overwrite_edited,
     sonst EditedError. Findet die Erkennung keine Parameter, übernimmt der Eintrag sie wie beim Laden von einer
-    anderen Version desselben Programms (_adopt). busy (Ä-048): überträgt ein Auftrag das Programm → BusyError."""
+    anderen Version desselben Programms (_adopt). busy: überträgt ein Auftrag das Programm → BusyError."""
     entries = scan(nas_root)
     entry = find(entries, name)
     if entry is None:
@@ -1173,7 +1171,7 @@ def redetect(nas_root: str | Path, name: str, overwrite_edited: bool = False, bu
         if k in entry.meta:
             meta[k] = entry.meta[k]
     if meta.get("kind") == OFFICE:
-        meta["key"] = OFFICE_KEY      # I-042: neue Office-Version löst diese ab (resolve über den Schlüssel)
+        meta["key"] = OFFICE_KEY      # neue Office-Version löst diese ab (resolve über den Schlüssel)
     if meta.get("mode") == INSTALL and not str(meta.get("args") or "").strip():
         _adopt(meta, entry.name, {e.name: e.meta for e in entries}, entry.candidates)
     meta["redetected"] = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -1183,7 +1181,7 @@ def redetect(nas_root: str | Path, name: str, overwrite_edited: bool = False, bu
     return entry
 
 
-# ---------- Bibliothek: laden, löschen, aufräumen (Ä-041) ----------
+# ---------- Bibliothek: laden, löschen, aufräumen ----------
 
 COPY_CHUNK = 8 * 1024 * 1024
 SPACE_RESERVE = 1024**3
@@ -1286,7 +1284,7 @@ def _entry_name(base: Path, meta: dict, source_name: str) -> str:
 def load(nas_root: str | Path, source: str | Path | Source, progress: Callable[[int, int, str], None] | None = None,
          cancel: threading.Event | None = None, installer: str | None = None) -> LoadResult:
     """Datei bzw. Ordner in die Bibliothek kopieren (zuerst als .partial – ein Abbruch hinterlässt nichts), dabei
-    SHA-256 bilden. Gleicher Inhalt schon da → nichts ablegen (duplicate). Danach Erkennung wie I-020 und
+    SHA-256 bilden. Gleicher Inhalt schon da → nichts ablegen (duplicate). Danach Erkennung und
     Übernahme der Parameter einer vorigen Version (_adopt). installer: im Ordner gewählter Installer."""
     src = source if isinstance(source, Source) else inspect(source, nas_root)
     progress = progress or (lambda *_a: None)
@@ -1340,7 +1338,7 @@ def load(nas_root: str | Path, source: str | Path | Source, progress: Callable[[
         name = _entry_name(base, meta, src.path.name)
         if not _write_meta(partial, meta):
             raise SoftwareError("Beschreibung konnte nicht gespeichert werden (Ordner auf dem NAS schreibgeschützt?)")
-        nas.rename_retry(partial, base / name, again="nochmals laden",   # B-030: SMB hält Dateien noch kurz offen
+        nas.rename_retry(partial, base / name, again="nochmals laden",   # SMB hält Dateien noch kurz offen
                          on_wait=lambda: progress(src.bytes, src.bytes, nas.FINISHING))
     except BaseException:
         shutil.rmtree(partial, ignore_errors=True)
@@ -1352,7 +1350,7 @@ def load(nas_root: str | Path, source: str | Path | Source, progress: Callable[[
 
 def delete(nas_root: str | Path, name: str, busy: Busy | None = None, label: str = "") -> None:
     """Eintrag samt Dateien aus der Bibliothek löschen (erst umbenennen, dann löschen – nie halb sichtbar).
-    busy (Ä-048): überträgt ein laufender Auftrag das Programm → BusyError, nichts gelöscht."""
+    busy: überträgt ein laufender Auftrag das Programm → BusyError, nichts gelöscht."""
     base = library_dir(nas_root)
     p = PurePosixPath(name)
     if not name or len(p.parts) != 1 or name.startswith(".") or name in (".", ".."):
@@ -1387,8 +1385,8 @@ def cleanup_partial(nas_root: str | Path, older_than: float = 24 * 3600) -> int:
 
 
 def cleanup_distribute(nas_root: str | Path) -> list[str]:
-    """Ä-041: In Verteilen/Software die von I-020 angelegten Beschreibungen „.<Name>.okula.json“ (Format
-    okula-software) löschen – nur diese, sonst nichts. Gibt die gelöschten Dateinamen zurück."""
+    """In Verteilen/Software die alten Beschreibungen „.<Name>.okula.json“ (Format okula-software, aus der Zeit
+    vor der Bibliothek) löschen – nur diese, sonst nichts. Gibt die gelöschten Dateinamen zurück."""
     folder = software_dir(nas_root)
     removed = []
     try:
@@ -1435,7 +1433,7 @@ class Plan:
 
 
 def office_line(e: Entry) -> str:
-    """„Apps for business: Word, Excel, … · lokal (ohne Internet)“ – Log des Auftrags (I-042)."""
+    """„Apps for business: Word, Excel, … · lokal (ohne Internet)“ – Log des Auftrags."""
     source = "lokal (ohne Internet)" if e.office_local else "lädt beim Installieren aus dem Internet"
     return f"{e.office_options.summary} · {source}"
 
@@ -1447,7 +1445,7 @@ def _size(n: int) -> str:
 
 def resolve(entries: list[Entry], names: list[str]) -> tuple[list[Entry], list[str], list[tuple[str, str]]]:
     """Gespeicherte Auswahl (z. B. Automatisierung) → Einträge. Fehlt ein Name, gilt die neueste Version mit
-    gleichem Programmnamen (die alte Datei wurde durch eine neue ersetzt). Office (I-042): die Optionen aus der
+    gleichem Programmnamen (die alte Datei wurde durch eine neue ersetzt). Office: die Optionen aus der
     Auswahl („<Eintrag>|<Produkt>:<Apps>“) hängen am zurückgegebenen Eintrag (Kopie), ohne Optionen Vorauswahl."""
     chosen, missing, renamed = [], [], []
     by_name = {e.name: e for e in entries}
@@ -1511,7 +1509,7 @@ def history_text(entries: list[Entry]) -> str:
 
 # ---------- Installationsskript (PowerShell 5.1, läuft beim ersten Windows-Start als SYSTEM) ----------
 #
-# Startmechanismus wie „Windows anpassen“ (I-039): einmaliges Startskript der lokalen Gruppenrichtlinie
+# Startmechanismus wie „Windows anpassen“: einmaliges Startskript der lokalen Gruppenrichtlinie
 # (deploy.install_startup_script). Windows bricht Startskripte nach 10 Minuten ab (Richtlinie „Maximale Wartezeit
 # für Gruppenrichtlinienskripts“, Standard 600 s). Darum installiert nicht das Startskript selbst, sondern eine
 # einmalige geplante Aufgabe als SYSTEM, die es anlegt und startet (Ausführungszeit bis 12 h, läuft unabhängig vom
@@ -1521,7 +1519,7 @@ def history_text(entries: list[Entry]) -> str:
 
 TASK_NAME = "Okula Software installieren"
 START_WAIT = 540            # s – unter den 600 s, nach denen Windows Startskripte abbricht
-# B-019: Die 600 s (MaxGPOScriptWait) gelten für alle Startskripte zusammen. Steht danach noch ein anderes
+# Die 600 s (MaxGPOScriptWait) gelten für alle Startskripte zusammen. Steht danach noch ein anderes
 # Okula-Startskript aus (Windows anpassen, ~90 s), wartet Software höchstens so lange – die Aufgabe läuft weiter.
 SHARED_WAIT = 180
 PROGRAM_TIMEOUT = 60        # min je Programm (wartet ein Installer auf eine Eingabe, hängt sonst alles)
@@ -1783,7 +1781,7 @@ def script_kind(e: Entry) -> str:
     if e.mode == COPY:
         return "copy"
     if e.is_office:
-        return "office"              # I-042: setup.exe /configure mit der Konfiguration des Auftrags
+        return "office"              # setup.exe /configure mit der Konfiguration des Auftrags
     low = e.installer.lower()
     if low.endswith(APPX_EXT):
         return "msix"
@@ -1800,7 +1798,7 @@ def program_line(e: Entry) -> str:
     codes = ", ".join(str(c) for c in e.exit_codes)
     extra = ""
     if kind == "office":
-        # I-042: Konfiguration am Gerät neben setup.exe ({ordner} = Ordner des Eintrags = SourcePath bei Quelle A)
+        # Konfiguration am Gerät neben setup.exe ({ordner} = Ordner des Eintrags = SourcePath bei Quelle A)
         opts = e.office_options
         xml = office_config_xml(opts, "{ordner}" if e.office_local else None).replace("\n", "")
         source = "lokal (ohne Internet)" if e.office_local else "lädt aus dem Internet"
@@ -1851,7 +1849,7 @@ BOM = "﻿"
 def startup_files(scripts: list[tuple[str, str, str]]) -> dict[str, str]:
     """Startskripte für ein frisch aufgespieltes Windows (ohne lokale Gruppenrichtlinie) – Texte für die
     Setup-Partition (Agent schreibt UTF-8; scripts.ini/gpt.ini nur ASCII, .ps1 mit BOM für PowerShell 5.1).
-    scripts: [(Name, Text der .cmd, PowerShell-Skript)] in dieser Reihenfolge in scripts.ini (Ä-046: Software vor
+    scripts: [(Name, Text der .cmd, PowerShell-Skript)] in dieser Reihenfolge in scripts.ini (Software vor
     Windows anpassen)."""
     from okula_recovery import deploy
     start = f"{SETUP_GP}/Machine/Scripts/Startup"

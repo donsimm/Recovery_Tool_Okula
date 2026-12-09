@@ -28,9 +28,9 @@ GPT_ESP = "C12A7328-F81F-11D2-BA4B-00A0C93EC93B"
 GPT_MSR = "E3C9E316-0B5C-4DB8-817D-F92DF00215AE"
 GPT_DATA = "EBD0A0A2-B9E5-4433-87C0-68B6B72699C7"
 SETUP_LABEL = "OKULASETUP"
-WIN_LABEL = "OKULAWIN"                   # install.cmd sucht danach, wenn die Markierung fehlt (B-014)
+WIN_LABEL = "OKULAWIN"                   # install.cmd sucht danach, wenn die Markierung fehlt
 MIN_WIN_MIB = 20 * 1024                  # Platz für Windows selbst
-WIPE_HEAD, WIPE_TAIL = 16 * MIB, MIB     # B-014: Bootsektor/$MFT am Anfang, Backup-Bootsektor im letzten Sektor
+WIPE_HEAD, WIPE_TAIL = 16 * MIB, MIB     # Bootsektor/$MFT am Anfang, Backup-Bootsektor im letzten Sektor
 WRITE_CHECK_FAILED = "Schreiben auf die Disk wird nicht übernommen – Disk prüfen"
 
 Report = Callable[[float, str, int], None]
@@ -45,7 +45,7 @@ def layout(disk_size: int, setup_size: int, min_disk: int) -> str:
     win_mib = disk_size // MIB - 1 - ESP_MIB - MSR_MIB - setup_mib - 2  # Start bei 1 MiB, GPT-Kopie am Ende
     if win_mib < MIN_WIN_MIB:
         raise ImagingError("Zieldisk zu klein für Windows und die Setup-Dateien")
-    # Ä-048 (R-agent 9): Start in MiB statt Sektoren – 2048 Sektoren wären auf 4Kn-Disks 8 MiB
+    # Start in MiB statt Sektoren – 2048 Sektoren wären auf 4Kn-Disks 8 MiB
     return (f"label: gpt\n"
             f'start=1MiB, size={ESP_MIB}MiB, type={GPT_ESP}, name="EFI system partition"\n'
             f'size={MSR_MIB}MiB, type={GPT_MSR}, name="Microsoft reserved partition"\n'
@@ -71,7 +71,7 @@ def _mkntfs(part: str, label: str) -> None:
 
 
 def _mkstage(part: str) -> None:
-    # nodiscard: kein TRIM über die ganze Partition direkt vor dem Schreiben (B-014, ältere SSDs)
+    # nodiscard: kein TRIM über die ganze Partition direkt vor dem Schreiben (ältere SSDs)
     _run(["mkfs.ext4", "-q", "-F", "-E", "nodiscard", "-L", "OKULASTAGE", part])
 
 
@@ -82,7 +82,7 @@ def _mount(part: str, where: Path, ntfs: bool = False, ro: bool = False) -> None
 
 
 def _umount(where: Path, log: Callable[[str], None] = print) -> bool:
-    """Aushängen; scheitert es (z. B. Prozess schreibt noch), wird es protokolliert (Ä-048, R-agent 1)."""
+    """Aushängen; scheitert es (z. B. Prozess schreibt noch), wird es protokolliert."""
     r = subprocess.run(["umount", str(where)], capture_output=True, text=True)
     if r.returncode != 0:
         log(f"Aushängen von {where} fehlgeschlagen: {(r.stderr or r.stdout).strip() or r.returncode}")
@@ -90,7 +90,7 @@ def _umount(where: Path, log: Callable[[str], None] = print) -> bool:
     return True
 
 
-# ---------- B-014: alte Strukturen löschen, Geschriebenes direkt von der Disk prüfen ----------
+# ---------- Alte Strukturen löschen, Geschriebenes direkt von der Disk prüfen ----------
 
 def zero_ranges(size: int, head: int = WIPE_HEAD, tail: int = WIPE_TAIL) -> list[tuple[int, int]]:
     """(Start, Länge) der zu löschenden Bereiche; Ende auf 4 KiB ausgerichtet (O_DIRECT, 4K-Sektoren)."""
@@ -134,7 +134,7 @@ def zero_ends(path: str, head: int = WIPE_HEAD, tail: int = WIPE_TAIL) -> None:
 
 
 def _wipe(part: str) -> None:
-    """Signaturen löschen (wipefs) und Anfang/Ende nullen – vor dem Formatieren (B-014)."""
+    """Signaturen löschen (wipefs) und Anfang/Ende nullen – vor dem Formatieren."""
     _run(["wipefs", "-a", "-q", part])
     zero_ends(part)
 
@@ -242,7 +242,7 @@ def set_netfirst(on: bool, saved: list[str] | None = None) -> dict:
     return result
 
 
-# ---------- Ä-045: Startziel für den nächsten Start (Neustart in Windows / in den Agent) ----------
+# ---------- Startziel für den nächsten Start (Neustart in Windows / in den Agent) ----------
 # BootNext gilt laut UEFI-Spezifikation (Abschnitt 3.1.2) einmal und vor BootOrder; BootCurrent ist der Eintrag, von
 # dem das laufende System (hier der Agent) gestartet wurde. Windows legt mit bcdboot einen Firmware-Eintrag
 # „Windows Boot Manager“ auf \EFI\Microsoft\Boot\bootmgfw.efi an (Microsoft Learn, BCDBoot Command-Line Options).
@@ -341,7 +341,7 @@ def _split(wim: Path, dest: Path, size_mb: int, total: int, progress: Callable[[
                 raise ImagingError(f"Verbindung zum Tool unterbrochen – Aufteilen abgebrochen ({e})") from e
             time.sleep(1)
     finally:
-        # Ä-048 (R-agent 1): bei Abbruch wimlib-imagex beenden – sonst schreibt es nach Freigabe der Disk weiter
+        # bei Abbruch wimlib-imagex beenden – sonst schreibt es nach Freigabe der Disk weiter
         if proc.poll() is None:
             proc.kill()
         proc.wait()
@@ -374,7 +374,7 @@ def install(sock, req: dict, log: Callable[[str], None] = print, report: Report 
     parts = [imaging.partition_device(disk, n) for n in (1, 2, 3, 4)]
     imaging._wait_for(parts)
     esp, _msr, win, setup = parts
-    # B-014: Gleiche Startsektoren wie vorher → altes NTFS (Bootsektor, Backup am Ende) läge sonst noch darunter
+    # Gleiche Startsektoren wie vorher → altes NTFS (Bootsektor, Backup am Ende) läge sonst noch darunter
     log("Alte Daten auf den neuen Partitionen werden gelöscht (Anfang und Ende) …")
     for part in parts:
         _wipe(part)
@@ -438,7 +438,7 @@ def install(sock, req: dict, log: Callable[[str], None] = print, report: Report 
 
     report(0.98, "Windows-Partition", received)
     marker = str(req.get("target_marker") or "okula.target")
-    marker_path = _safe(win_dir, marker)         # Ä-048 (R-agent 6): kein absoluter Pfad, kein „..“
+    marker_path = _safe(win_dir, marker)         # kein absoluter Pfad, kein „..“
     if split:  # Zwischenablage (ext4) weg, bevor NTFS darauf kommt
         log("Alte Daten auf der Windows-Partition werden gelöscht …")
         _wipe(win)

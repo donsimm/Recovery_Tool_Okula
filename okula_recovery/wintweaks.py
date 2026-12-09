@@ -1,15 +1,15 @@
-"""Windows anpassen (I-039): Optionen, Vorlagen und das PowerShell-Skript – ohne GTK.
+"""Windows anpassen: Optionen, Vorlagen und das PowerShell-Skript – ohne GTK.
 
 Das Tool erzeugt hier ein Skript für Windows PowerShell 5.1 (Windows 10 22H2, Windows 11) und schickt es an den
 Agent; der legt es als einmaliges Startskript der lokalen Gruppenrichtlinie ab (deploy.install_startup_script).
-Windows wartet bei der Anmeldung nicht auf Startskripte (B-020) – was vor der ersten Anmeldung wirken muss
-(Startmenü, Widgets, B-021: Sperrbildschirm, Microsoft-Benutzererfahrungen), schreibt der Agent darum zusätzlich
+Windows wartet bei der Anmeldung nicht auf Startskripte – was vor der ersten Anmeldung wirken muss
+(Startmenü, Widgets, Sperrbildschirm, Microsoft-Benutzererfahrungen), schreibt der Agent darum zusätzlich
 gleich offline (offline_request → deploy.tweak_offline).
 Beim nächsten Windows-Start läuft das Skript als SYSTEM (evtl. parallel zur Anmeldung):
 1. Skript löschen, Startmechanismus zurückbauen (gpt.ini/scripts.ini von vorher, Einträge unter
    HKLM\\…\\Group Policy\\Scripts) – so läuft es nie ein zweites Mal, auch nicht nach einem Fehler.
 2. Jede gewählte Option als eigener Baustein (try/catch): Fehler wird protokolliert, der nächste Baustein läuft.
-   Store-Apps zuletzt (dauert am längsten), danach ggf. der Nachlauf (Ä-042: geplante Aufgabe, die nach der ersten
+   Store-Apps zuletzt (dauert am längsten), danach ggf. der Nachlauf (geplante Aufgabe, die nach der ersten
    Anmeldung nachgeladene Apps nochmals entfernt und sich danach selbst löscht).
 Protokoll: C:\\Windows\\Temp\\okula-windows-anpassen.log – das Passwort der automatischen Anmeldung steht nie darin.
 """
@@ -33,7 +33,7 @@ GROUPS = ("Apps", "Windows-Programme", "Updates", "Betrieb", "Datenschutz", "Exp
 WIN_GROUP = "Windows-Programme"
 WIN_HEADING = "Entfernen (Standard aus, in keiner Vorlage):"
 AUTOLOGON = "autologon"
-LATER = "later_cleanup"           # Nachlauf (Ä-042) – Baustein entsteht in build_script aus den gewählten Apps
+LATER = "later_cleanup"           # Nachlauf – Baustein entsteht in build_script aus den gewählten Apps
 START_CLEAN = "start_clean"
 LOCKSCREEN = "lockscreen_off"
 NO_REINSTALL = "no_reinstall"
@@ -42,7 +42,7 @@ SERVICES_HEADING = "Abschalten (stoppen, Starttyp „Deaktiviert“):"
 PASSWORD_HINT = ("Das Passwort liegt nach dem Umsetzen im Klartext in der Registrierung (Winlogon) – wie bei der "
                  "automatischen Anmeldung von Windows üblich.")
 
-# Nachlauf (Ä-042): geplante Aufgabe und Skript – nur ASCII (Aufgabenname, Pfad, Befehlszeile)
+# Nachlauf: geplante Aufgabe und Skript – nur ASCII (Aufgabenname, Pfad, Befehlszeile)
 LATER_TASK = "Okula Windows anpassen Nachlauf"
 LATER_FILE = "okula-windows-anpassen-nachlauf.ps1"     # unter %ProgramData%\Okula
 LATER_DELAY_MIN = 30                                    # Minuten nach der Anmeldung
@@ -57,7 +57,7 @@ PROTECTED_ALWAYS = (
     "*VCLibs*", "*NET.Native*", "Microsoft.NET.*", "*UI.Xaml*", "*WindowsAppRuntime*",
     "*NVIDIA*", "*Realtek*", "*Intel*", "AdvancedMicroDevices*", "*Dolby*", "*Synaptics*", "*Waves*",
 )
-# Windows-Programme (Ergänzung Ä-042): nur über die ausdrücklichen Häkchen der Gruppe „Windows-Programme“
+# Windows-Programme: nur über die ausdrücklichen Häkchen der Gruppe „Windows-Programme“
 # entfernbar, nie über andere Optionen oder Vorlagen
 PROTECTED_WINDOWS = (
     "Microsoft.WindowsCalculator", "Microsoft.WindowsNotepad", "Microsoft.Paint", "Microsoft.Windows.Photos",
@@ -65,18 +65,11 @@ PROTECTED_WINDOWS = (
 )
 PROTECTED = PROTECTED_ALWAYS + PROTECTED_WINDOWS          # im Skript $OkulaKeep
 
-# Startmenü Windows 11 (Ä-042, B-017): Richtlinie ConfigureStartPins – Kacheln in dieser Reihenfolge; fehlt eine App,
-# zeigt Windows die Kachel erst, wenn sie installiert ist (Microsoft Learn, „Customize the Start layout“).
-# IDs Edge, Explorer, Einstellungen, Fotos, Paint, Terminal aus dem Beispiel von Microsoft Learn. Schreibweise
-# „packagedAppId“ wie in den JSON-Beispielen von Microsoft Learn und in der Ausgabe von Export-StartLayout (die
-# Tabellen dort schreiben „packagedAppID“).
-# Ab Windows 11 24H2 (Build 26100, KB5062660) als Gruppenrichtlinie laut StartMenu.admx: ConfigureStartPins = 1
-# (DWORD) und ConfigureStartPinsJSON = Pfad zur JSON-Datei (REG_EXPAND_SZ). Die Datei bleibt liegen (Nachlauf und
-# Software installieren löschen %ProgramData%\Okula nur, wenn der Ordner leer ist). START_PINS_FILE, START_GPO_BUILD,
-# START_LAYOUT_DIR und START_MARKER stehen in deploy.py (der Agent schreibt dasselbe offline, B-020).
-# B-018: START_LAYOUT_DIR = Ordner der gespeicherten Startmenü-Anheftungen je Profil (start2.bin, ältere start.bin).
-# Bei bestehenden Profilen hat start2.bin Vorrang vor der Richtlinie – START_CLEAN benennt sie ab Build 26100 einmalig
-# um (B-020: schon offline durch den Agent, dann liegt die Marke START_MARKER und das Skript überspringt es).
+# Startmenü Windows 11: Richtlinie ConfigureStartPins – Kacheln in dieser Reihenfolge; fehlt eine App, zeigt Windows
+# die Kachel erst, wenn sie installiert ist. Quellen, Registrierungswerte und Schreibweise „packagedAppId“: docs/TECHNIK.md.
+# START_PINS_FILE, START_GPO_BUILD, START_LAYOUT_DIR und START_MARKER stehen in deploy.py, weil der Agent dasselbe
+# offline schreibt. Bei bestehenden Profilen hat start2.bin Vorrang vor der Richtlinie – START_CLEAN benennt sie ab
+# Build 26100 einmalig um (hat es der Agent offline schon getan, liegt START_MARKER und das Skript überspringt es).
 START_PINS = (
     ("Edge", {"desktopAppLink": "%ALLUSERSPROFILE%\\Microsoft\\Windows\\Start Menu\\Programs\\Microsoft Edge.lnk"}),
     ("Explorer", {"desktopAppLink": "%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\File Explorer.lnk"}),
@@ -98,20 +91,16 @@ def start_pins_json() -> str:
     return json.dumps({"applyOnce": True, "pinnedList": [pin for _n, pin in START_PINS]}, separators=(",", ":"))
 
 
-# B-022: Die Gruppenrichtlinie „Configure Start Pins“ kam mit KB5062660 – laut Support-Artikel unter „Gradual rollout“
-# (stufenweise freigeschaltet). Befund 25.11.2026: Auf einem frisch installierten Windows 11 Pro 25H2 (26200.8037) wirkte
-# sie gar nicht (Standard-Startmenü), auf einer länger betriebenen VM schon. Darum kein „ok“ ohne Wirkung: Hinweis in
-# Protokoll, Log des Auftrags, Tooltip und Hilfe.
+# Microsoft schaltet die Richtlinie stufenweise frei (Befund: docs/TECHNIK.md) – darum kein „ok“ ohne sichere Wirkung,
+# sondern dieser Hinweis in Protokoll, Log des Auftrags, Tooltip und Hilfe.
 START_GPO_HINT = ("Microsoft schaltet die Gruppenrichtlinie „Configure Start Pins“ stufenweise frei (KB5062660) – auf "
                   "frisch installierten Geräten greift sie evtl. nicht, dann bleibt das Standard-Startmenü (Kacheln "
                   "von Hand lösen bzw. anheften)")
 
-# B-022: Bereitstellungspaket (Provisioning Package) mit Policies/Start/ConfigureStartPins – laut Microsoft Learn
-# („Customize the Start layout“, Reiter PPKG) der Weg ohne Geräteverwaltung über die Policy CSP (Pro ab Windows 11
-# 21H2), unabhängig von der Gruppenrichtlinie. Erzeugen lässt es sich nur mit Windows Configuration Designer (Windows,
-# Format nicht dokumentiert) aus START_PPKG_XML; das fertige Paket liegt als START_PPKG_FILE daneben, zusammen mit
-# START_PPKG_SOURCE (= start_pins_json() beim Erzeugen). Nur wenn beide da sind und die Liste noch stimmt, gibt das Tool
-# das Paket mit (start_pins_ppkg) – sonst Gruppenrichtlinie allein mit Hinweis. Anleitung: docs/TECHNIK.md.
+# Bereitstellungspaket mit Policies/Start/ConfigureStartPins wirkt über die Policy CSP unabhängig von der
+# Gruppenrichtlinie. Es entsteht nur in Windows Configuration Designer aus START_PPKG_XML und liegt als START_PPKG_FILE
+# mit START_PPKG_SOURCE (= start_pins_json() beim Erzeugen) daneben; mitgegeben wird es nur, wenn beide da sind und die
+# Liste noch stimmt (start_pins_ppkg). Anleitung: docs/TECHNIK.md.
 ASSETS_DIR = Path(__file__).resolve().parent / "assets" / "startpins"
 START_PPKG_XML = "customizations.xml"
 START_PPKG_FILE = "StartPins.ppkg"
@@ -120,9 +109,9 @@ START_PPKG_ID = "{5c0f6a2e-8b1d-4f3a-9d6e-0b7a4c2e1f53}"     # fest – dasselbe
 START_PPKG_GUID = START_PPKG_ID.strip("{}")                   # wie Get-ProvisioningPackage sie ohne Klammern vergleicht
 START_PPKG_LOGS = "okula-startpins-ppkg"                     # Protokolle von Install-ProvisioningPackage (Windows\Temp)
 PPKG_LINE = "$ppkg = ''"                # im Baustein START_CLEAN; build_script setzt das Paket (Base64) ein, falls da
-# B-023: im Baustein NO_REINSTALL – $true, wenn dasselbe Skript (Baustein START_CLEAN, läuft später) das Paket installiert
+# im Baustein NO_REINSTALL – $true, wenn dasselbe Skript (Baustein START_CLEAN, läuft später) das Paket installiert
 PPKG_PLANNED_LINE = "$ppkgPlanned = $false"
-# B-023: Marke der Setup-Umgebung (install.cmd, Direktinstallation) unter %ProgramData%\Okula – welche Richtlinien vor
+# Marke der Setup-Umgebung (install.cmd, Direktinstallation) unter %ProgramData%\Okula – welche Richtlinien vor
 # dem ersten Start gesetzt sind; das Skript schreibt daraus die Zeile „Vor dem ersten Start gesetzt“ (mit Umlauten)
 SETUP_MARKER = "setup-offline.ok"
 
@@ -188,7 +177,7 @@ def _app(key: str, label: str, *patterns: str) -> Option:
 
 
 def _win(key: str, label: str, apps: tuple[str, ...] = (), caps: tuple[str, ...] = (), tooltip: str = "") -> Option:
-    """Windows-Programm (Ergänzung Ä-042): Store-App(s) mit -Explicit (nur $OkulaKeepAlways gilt) und/oder
+    """Windows-Programm: Store-App(s) mit -Explicit (nur $OkulaKeepAlways gilt) und/oder
     Windows-Funktion(en) per Remove-WindowsCapability."""
     lines = []
     if apps:
@@ -231,7 +220,7 @@ OPTIONS: tuple[Option, ...] = (
     _app("apps_help", "Feedback-Hub/Tipps/Hilfe", "Microsoft.WindowsFeedbackHub", "Microsoft.Getstarted",
          "Microsoft.GetHelp"),
     _app("apps_store", "Microsoft Store", "Microsoft.WindowsStore", "Microsoft.StorePurchaseApp"),
-    # Ä-042: weitere Apps (Windows 11)
+    # weitere Apps (Windows 11)
     _app("apps_outlook", "Outlook (neu)/Mail und Kalender", "Microsoft.OutlookForWindows",
          "microsoft.windowscommunicationsapps"),
     _app("apps_teams", "Teams", "MSTeams", "MicrosoftTeams"),
@@ -247,8 +236,8 @@ OPTIONS: tuple[Option, ...] = (
     _app("apps_powerautomate", "Power Automate", "Microsoft.PowerAutomateDesktop"),
     _app("apps_devhome", "Dev Home", "Microsoft.Windows.DevHome"),
     _app("apps_copilot", "Copilot", "Microsoft.Copilot", "Microsoft.Windows.Ai.Copilot.Provider"),
-    # B-017: zusätzlich Richtlinie „Widgets zulassen“ = 0 (Policy CSP NewsAndInterests/AllowNewsAndInterests, Pro ab
-    # Windows 11 21H2) – Wetter und Widgets verschwinden aus der Taskleiste, auch wenn das Paket bleibt
+    # zusätzlich Richtlinie „Widgets zulassen“ = 0 – Wetter und Widgets verschwinden aus der Taskleiste, auch wenn das
+    # Paket bleibt
     Option("apps_widgets", "Apps", "Widgets", f"""
 Set-OkulaReg '{POL}\\Dsh' 'AllowNewsAndInterests' 0
 try {{ $r = {_apps("MicrosoftWindows.Client.WebExperience")} }}
@@ -265,9 +254,8 @@ catch {{ throw ('Richtlinie „Widgets zulassen“ aus; ' + $_.Exception.Message
            tooltip=f"Geplante Aufgabe: {LATER_DELAY_MIN} min nach der ersten Anmeldung werden die gewählten "
                    "Store-Apps ein zweites Mal entfernt (Windows lädt Werbe-Apps erst nach der Anmeldung nach). "
                    "Die Aufgabe entfernt sich danach selbst."),
-    # B-021: DisableWindowsConsumerFeatures setzt der Agent zusätzlich schon beim Senden (offline_request) – laut
-    # Policy CSP Experience/AllowWindowsConsumerFeatures „Post-OOBE app install and redirect tiles“, nur Enterprise und
-    # Education. Für Pro und Home nennt Microsoft Learn keinen Weg gegen die Werbe-Platzhalter im Startmenü.
+    # DisableWindowsConsumerFeatures setzt der Agent zusätzlich schon beim Senden (offline_request); die Richtlinie
+    # wirkt nur bei Enterprise und Education, für Pro und Home gibt es keinen Weg gegen die Werbe-Platzhalter.
     Option(NO_REINSTALL, "Apps", "Wiederinstallation von Werbe-Apps sperren", f"""
 Set-OkulaReg '{POL}\\Windows\\CloudContent' 'DisableWindowsConsumerFeatures' 1
 $users = Invoke-OkulaAllUsers {{
@@ -336,7 +324,7 @@ if ($codes) {{
 }}
 $text"""),
     Option("cortana", "Apps", "Cortana aus", f"Set-OkulaReg '{POL}\\Windows\\Windows Search' 'AllowCortana' 0"),
-    # Windows-Programme (Ergänzung Ä-042) – Standard aus, in keiner Vorlage. Store-Apps und Windows-Funktionen
+    # Windows-Programme – Standard aus, in keiner Vorlage. Store-Apps und Windows-Funktionen
     # (Features on Demand, Microsoft Learn „Available features on demand“); unter Windows 10 sind Editor, Paint und
     # Snipping Tool teils noch Windows-Funktionen statt Store-Apps
     _win("win_calc", "Rechner", ("Microsoft.WindowsCalculator",)),
@@ -394,10 +382,8 @@ foreach ($a in 'monitor-timeout-ac', 'monitor-timeout-dc', 'standby-timeout-ac',
            "Invoke-OkulaNative 'powercfg.exe' @('/hibernate', 'off') | Out-Null"),
     Option("fastboot_off", "Betrieb", "Schnellstart aus",
            "Set-OkulaReg 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power' 'HiberbootEnabled' 0"),
-    # B-021: Richtlinie „Do not display the lock screen“ (Policy CSP ADMX_ControlPanelDisplay/
-    # CPL_Personalization_NoLockScreen: Pro, Enterprise, Education ab Windows 11 21H2 bzw. Windows 10 2004 mit
-    # KB5005101; Home nicht aufgeführt). Der Agent setzt sie schon beim Senden (offline_request) – sonst erschiene der
-    # Sperrbildschirm beim ersten Start noch.
+    # Richtlinie „Do not display the lock screen“ (laut Microsoft nicht für Home). Der Agent setzt sie schon beim
+    # Senden (offline_request) – sonst erschiene der Sperrbildschirm beim ersten Start noch.
     Option(LOCKSCREEN, "Betrieb", "Sperrbildschirm aus", f"""
 Set-OkulaReg '{POL}\\Windows\\Personalization' 'NoLockScreen' 1
 $edition = [string](Get-ItemProperty -LiteralPath 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion' `
@@ -653,15 +639,15 @@ TEMPLATES: dict[str, frozenset[str]] = {
                            "telemetry", "adid_off", "location_off", "wer_off", "bing_search_off",
                            "show_ext", "show_hidden", "explorer_thispc", "desktop_icons", "taskbar_clean",
                            START_CLEAN, LATER, "svc_xbox", "svc_remotereg"}),
-    # Ä-042: Windows 11 ohne Werbung – Store und Kamera bleiben (lassen sich dazu wählen), Updates, Betrieb (ausser
-    # Tipps und Sperrbildschirm), Explorer-Ansicht, Dienste und Anmeldung bleiben unverändert
-    # Ä-047: Sperrbildschirm aus (Windows Spotlight zeigt dort Werbung und Tipps)
+    # Windows 11 ohne Werbung – Store und Kamera bleiben (lassen sich dazu wählen), Updates, Betrieb (ausser
+    # Tipps und Sperrbildschirm), Explorer-Ansicht, Dienste und Anmeldung bleiben unverändert; Sperrbildschirm aus,
+    # weil Windows Spotlight dort Werbung und Tipps zeigt
     "Clean": frozenset(set(APP_KEYS) - {"apps_camera", "apps_store"}
                        | {LATER, "no_reinstall", "onedrive", "cortana", START_CLEAN, "tips_off", LOCKSCREEN,
                           "telemetry", "adid_off", "wer_off", "bing_search_off"}),
 }
 # Frühere Fassungen der Vorlagen – eine gespeicherte, damals unveränderte Auswahl gilt als die heutige Vorlage
-# (siehe clean_choice). Ä-047: Clean bis 08.12.2026 ohne Sperrbildschirm.
+# (siehe clean_choice). Clean bis 08.12.2026 ohne Sperrbildschirm.
 TEMPLATES_BEFORE: dict[str, tuple[frozenset[str], ...]] = {
     "Clean": (TEMPLATES["Clean"] - {LOCKSCREEN},),
 }
@@ -771,11 +757,10 @@ $secret = $null
 """
 
 
-# Rückbau des Startmechanismus – gemeinsam mit „Software installieren“ (I-020, software.py). Stehen mehrere
+# Rückbau des Startmechanismus – gemeinsam mit „Software installieren“ (software.py). Stehen mehrere
 # Okula-Startskripte gleichzeitig aus, legt erst das letzte (keine andere okula-*.cmd mehr im Startup-Ordner)
-# gpt.ini/scripts.ini von vorher zurück. B-020: Die Skripte laufen u. U. gleichzeitig (Befund 24.11.: Windows
-# anpassen und Software starteten in derselben Sekunde) – darum alles unter der Sperre RESTORE_LOCK; „schon
-# aufgeräumt“ bzw. „nicht vorhanden“, weil das andere Skript schneller war, ist kein Fehler.
+# gpt.ini/scripts.ini von vorher zurück. Die Skripte können in derselben Sekunde starten – darum alles unter der
+# Sperre RESTORE_LOCK; „schon aufgeräumt“ bzw. „nicht vorhanden“, weil das andere Skript schneller war, ist kein Fehler.
 RESTORE_LOCK = "Global\\OkulaStartRestore"
 RESTORE_LOCK_WAIT = 120          # s
 RESTORE_START = r"""function Update-OkulaGpNumbers([string]$Path) {
@@ -968,8 +953,8 @@ Invoke-OkulaStep 'Startskript und Gruppenrichtlinie aufräumen' {
 }
 """
 
-# B-022: Datum und Zeit, wie cmd sie mit %DATE% %TIME% ins Protokoll schreibt (install.cmd, SetupComplete.cmd) –
-# deutsch (Tag.Monat.Jahr, Befund „25.11.2026  8:28:45,79“) bzw. US-Englisch (Wochentag Monat/Tag/Jahr). Gruppen:
+# Datum und Zeit, wie cmd sie mit %DATE% %TIME% ins Protokoll schreibt (install.cmd, SetupComplete.cmd) –
+# deutsch („25.11.2026  8:28:45,79“) bzw. US-Englisch (Wochentag Monat/Tag/Jahr). Gruppen:
 # 1, 2 = Tag/Monat bzw. Monat/Tag, 3 = Jahr, 4–6 = Zeit, 7 = Rest. Im Skript ConvertTo-OkulaLogLine (nur ASCII, kein ').
 LOG_DATE_DE = r"^\s*(\d{1,2})\.(\d{1,2})\.(\d{4}) +(\d{1,2}):(\d{2}):(\d{2})(?:[.,]\d+)? +(.*)$"
 LOG_DATE_US = r"^\s*[A-Za-z]{2,3} (\d{1,2})/(\d{1,2})/(\d{4}) +(\d{1,2}):(\d{2}):(\d{2})(?:[.,]\d+)? +(.*)$"
@@ -1240,7 +1225,7 @@ function Remove-OkulaCapabilities([string[]]$Patterns) {
 }
 """
 
-# Nachlauf (Ä-042): eigenes Skript unter %ProgramData%\Okula, läuft als geplante Aufgabe (SYSTEM) nach der ersten
+# Nachlauf: eigenes Skript unter %ProgramData%\Okula, läuft als geplante Aufgabe (SYSTEM) nach der ersten
 # Anmeldung, entfernt die gewählten Store-Apps nochmals und danach Aufgabe und Datei – auch nach einem Fehler.
 LATER_HEADER = r"""# Okula Recovery Tool – Windows anpassen, Nachlauf (Ä-042)
 # Erstellt: __CREATED__ · Gerät: __DEVICE__
@@ -1274,7 +1259,7 @@ LATER_FOOTER = r"""} finally {
 }
 """
 
-# Nachlauf (B-019): Startmenü der Profile nachholen, die beim Startskript angemeldet waren – nur, wenn der Benutzer
+# Nachlauf: Startmenü der Profile nachholen, die beim Startskript angemeldet waren – nur, wenn der Benutzer
 # jetzt abgemeldet ist (sonst würde die laufende Shell start2.bin wieder mit dem alten Layout schreiben)
 LATER_START = r"""if ($StartSids) {
     Invoke-OkulaStep 'Startmenü nachholen (beim Startskript angemeldete Konten)' {
@@ -1309,7 +1294,7 @@ LATER_START = r"""if ($StartSids) {
     }
 }"""
 
-# Baustein im Startskript: Nachlauf-Skript ablegen und Aufgabe anlegen. B-019: Ist schon jemand angemeldet (Startskript
+# Baustein im Startskript: Nachlauf-Skript ablegen und Aufgabe anlegen. Ist schon jemand angemeldet (Startskript
 # lief nach der Anmeldung), kommt zum Anmelde-Auslöser ein einmaliger Zeit-Auslöser „jetzt + __DELAY__ min“ dazu –
 # sonst liefe der Nachlauf erst bei der nächsten Anmeldung.
 LATER_BODY = r"""$folder = Join-Path $env:ProgramData 'Okula'
@@ -1378,14 +1363,14 @@ def _step(o: Option, body: str) -> str:
 
 
 def build_later_script(selected, device: str = "", created: float | None = None) -> str:
-    """Nachlauf-Skript (Ä-042): die gewählten Store-Apps nochmals entfernen, danach Aufgabe und Datei löschen.
-    B-019: mit START_CLEAN zuerst das Startmenü der beim Startskript angemeldeten Profile (-StartSids) nachholen."""
+    """Nachlauf-Skript: die gewählten Store-Apps nochmals entfernen, danach Aufgabe und Datei löschen.
+    Mit START_CLEAN zuerst das Startmenü der beim Startskript angemeldeten Profile (-StartSids) nachholen."""
     stamp = time.strftime("%d.%m.%Y %H:%M", time.localtime(created if created is not None else time.time()))
     safe_device = re.sub(r"[^\w .-]", "", device)[:60] or "–"
     head = _fill(LATER_HEADER, CREATED=stamp, DEVICE=safe_device, DELAY=str(LATER_DELAY_MIN), LOG=LOG_PATH,
                  NAME=TWEAK_NAME, TASK=LATER_TASK)
     steps = [_step(o, o.body) for o in OPTIONS if o.key in selected and o.key in APP_KEYS]
-    if START_CLEAN in selected:            # B-019: zuerst (schnell), nur mit -StartSids
+    if START_CLEAN in selected:            # zuerst (schnell), nur mit -StartSids
         steps.insert(0, LATER_START.replace("__LAYOUT__", START_LAYOUT_DIR))
     return head + _indent("\n".join(steps)) + "\n" + LATER_FOOTER
 
@@ -1400,7 +1385,7 @@ def later_body(selected, device: str = "", created: float | None = None) -> str:
 
 
 def start_clean_body(ppkg: bytes | None = None) -> str:
-    """Baustein START_CLEAN – B-022: mit dem Bereitstellungspaket (Base64), falls eines zur Liste passt."""
+    """Baustein START_CLEAN – mit dem Bereitstellungspaket (Base64), falls eines zur Liste passt."""
     data = start_pins_ppkg() if ppkg is None else ppkg
     body = BY_KEY[START_CLEAN].body
     if not data:
@@ -1409,23 +1394,23 @@ def start_clean_body(ppkg: bytes | None = None) -> str:
 
 
 def no_reinstall_body(ppkg_planned: bool) -> str:
-    """Baustein NO_REINSTALL – B-023: weiss, ob der Baustein Startmenü im selben Lauf das Bereitstellungspaket
+    """Baustein NO_REINSTALL – weiss, ob der Baustein Startmenü im selben Lauf das Bereitstellungspaket
     installiert (dann kein Hinweis zu den Startmenü-Platzhaltern)."""
     body = BY_KEY[NO_REINSTALL].body
     return body.replace(PPKG_PLANNED_LINE, "$ppkgPlanned = $true", 1) if ppkg_planned else body
 
 
 def offline_request(selected) -> dict:
-    """B-020: Teil für den Agent, der vor der ersten Anmeldung wirken muss – nur für die gewählten Optionen. Der
+    """Teil für den Agent, der vor der ersten Anmeldung wirken muss – nur für die gewählten Optionen. Der
     Agent schreibt ihn offline (deploy.tweak_offline; Startmenü erst ab Build 26100, aus dem Hive gelesen)."""
     out: dict = {}
     if START_CLEAN in selected:
         out["start_pins"] = start_pins_json()
     if "apps_widgets" in selected:
         out["widgets"] = True
-    if LOCKSCREEN in selected:              # B-021: Sperrbildschirm erscheint sonst beim ersten Start
+    if LOCKSCREEN in selected:              # Sperrbildschirm erscheint sonst beim ersten Start
         out["lock_screen_off"] = True
-    if NO_REINSTALL in selected:            # B-021: Werbe-Apps/Platzhalter kommen bei der ersten Anmeldung
+    if NO_REINSTALL in selected:            # Werbe-Apps/Platzhalter kommen bei der ersten Anmeldung
         out["consumer_off"] = True
     return out
 
@@ -1433,7 +1418,7 @@ def offline_request(selected) -> dict:
 def build_script(selected, user: str = "", password: str = "", device: str = "", template: str = NO_TEMPLATE,
                  created: float | None = None, template_text: str | None = None) -> str:
     """PowerShell-Skript für die gewählten Optionen. Reihenfolge: wie im Dialog, Store-Apps zuletzt, danach der
-    Nachlauf (geplante Aufgabe). template_text (Ä-046): Vorlage fürs Protokoll statt template_label."""
+    Nachlauf (geplante Aufgabe). template_text: Vorlage fürs Protokoll statt template_label."""
     selected = set(selected)
     problem = check(selected, user, password)
     if problem:
@@ -1459,7 +1444,7 @@ def build_script(selected, user: str = "", password: str = "", device: str = "",
     return head + "\n" + "\n".join(steps) + "\n" + FOOTER
 
 
-# ---------- Ä-046: beim Aufsetzen mitgeben (OS installieren, Danach anpassen, Automatisierung) ----------
+# ---------- Beim Aufsetzen mitgeben (OS installieren, Danach anpassen, Automatisierung) ----------
 #
 # Auswahl als {"template": "Clean", "keys": [...]} – so steht sie auch in den Einstellungen und Vorlagen der
 # Automatisierung. Ohne automatische Anmeldung: Beim Aufsetzen wird kein Passwort mitgegeben oder gespeichert
@@ -1467,8 +1452,8 @@ def build_script(selected, user: str = "", password: str = "", device: str = "",
 
 EMBED_EXCLUDED = frozenset({AUTOLOGON})
 EMBED_DEFAULT = "Clean"
-# Ä-047: Stand der Vorlagen in jeder Auswahl ({"template", "keys", "stand"}). Ohne „stand“ = 1 = gespeichert vor
-# Ä-047 – nur bei kleinerem Stand wird eine unveränderte frühere Vorlage (TEMPLATES_BEFORE) auf die heutige gehoben.
+# Stand der Vorlagen in jeder Auswahl ({"template", "keys", "stand"}). Ohne „stand“ = 1 = vor der letzten
+# Vorlagenänderung gespeichert – nur bei kleinerem Stand wird eine unveränderte frühere Vorlage (TEMPLATES_BEFORE) auf die heutige gehoben.
 # So bleibt eine danach bewusst geänderte Auswahl (z. B. Clean ohne Sperrbildschirm) erhalten.
 CHOICE_STAND = 2
 EMBED_AUTOLOGON_HINT = ("Beim Aufsetzen nicht wählbar – das Passwort würde mitgegeben bzw. gespeichert. Automatische "
@@ -1491,14 +1476,14 @@ def choice(template: str, keys) -> dict | None:
 
 def clean_choice(data) -> dict | None:
     """Gespeicherte bzw. übergebene Auswahl prüfen (Einstellungen der Automatisierung, Vorlagen) – sonst None.
-    Ä-047: Auswahl ohne „stand“ (vor Ä-047 gespeichert), die einer früheren Fassung der Vorlage genau entspricht,
+    Auswahl ohne „stand“ (älter gespeichert), die einer früheren Fassung der Vorlage genau entspricht,
     gilt als unveränderte Vorlage und erhält deren heutige Häkchen."""
     if not isinstance(data, dict) or not isinstance(data.get("keys"), (list, tuple, set, frozenset)):
         return None
     template, keys = str(data.get("template") or ""), data["keys"]
     stand = data.get("stand")
     if not isinstance(stand, int) or isinstance(stand, bool):
-        stand = 1                                   # vor Ä-047 gespeichert
+        stand = 1                                   # vor Einführung von „stand“ gespeichert
     if stand < CHOICE_STAND and template in TEMPLATES_BEFORE:
         wanted = frozenset(str(k) for k in keys) - EMBED_EXCLUDED
         if any(wanted == old - EMBED_EXCLUDED for old in TEMPLATES_BEFORE[template]):

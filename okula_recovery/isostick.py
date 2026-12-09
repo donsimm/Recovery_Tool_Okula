@@ -403,7 +403,7 @@ def prepare(device: str, iso: str, mode: str, emit: Emit, scheme: str = "mbr", l
     if mode != "dd" and need > disk.size:
         raise StickError(f"Stick zu klein: {disk.size / 1000**3:.1f} GB, nötig {need / 1000**3:.1f} GB")
 
-    usbguard.check_all()  # B-029: vor dem ersten Schreiben noch derselbe Stick?
+    usbguard.check_all()  # vor dem ersten Schreiben noch derselbe Stick?
     for mp in sorted(disk.mountpoints, reverse=True):
         progress(0.01, f"{mp} wird ausgehängt")
         _run(["umount", mp])
@@ -479,7 +479,7 @@ def main(argv: list[str] | None = None) -> int:
     usbguard.install_sigterm()
     try:
         unattend = read_unattend(sys.stdin.readline()) if args.unattend_stdin else None
-        usbguard.guard(usbguard.idents_for([args.device], args.ident))  # B-029
+        usbguard.guard(usbguard.idents_for([args.device], args.ident))  # Stick darf nicht getauscht werden
         usbguard.watch(emit)
         prepare(args.device, args.iso, args.mode, emit, args.scheme, args.label, args.check,
                 not args.no_verify, unattend)

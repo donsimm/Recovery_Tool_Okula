@@ -37,7 +37,7 @@ UNSUPPORTED_WARNING = ("Microsoft rät davon ab: kein Support, Updates (auch Sic
 @dataclass
 class WinOptions:
     bypass_requirements: bool = False  # LabConfig: Setup-Prüfung TPM/Secure Boot/RAM/CPU umgehen – nur von Hand
-    local_account: str = "Okula"       # leer = Windows fragt selbst (B-012: nicht „Benutzer“, s. pruefe_kontoname)
+    local_account: str = "Okula"       # leer = Windows fragt selbst (nicht „Benutzer“, s. pruefe_kontoname)
     password: str = ""                 # leer = beim ersten Anmelden setzen
     skip_privacy: bool = True
     no_bitlocker: bool = True
@@ -48,25 +48,19 @@ class WinOptions:
     skip_network: bool = False         # Netzwerk-Seite im Willkommens-Assistenten überspringen
     product_key: str = ""              # nur Direktinstallation: wird beim ersten Start gesetzt
     unsupported_hardware: bool = False  # Direktinstallation: Windows 11 trotz „nicht tauglich“ (am Gerät vermerken)
-    audit_mode: bool = False           # I-038: für ein Master-Image – startet im Audit-Modus, kein Konto/Name/Key
-    copy_profile: bool = False         # Ä-040: nur Master-Image zurückspielen – CopyProfile in specialize
+    audit_mode: bool = False           # für ein Master-Image – startet im Audit-Modus, kein Konto/Name/Key
+    copy_profile: bool = False         # nur Master-Image zurückspielen – CopyProfile in specialize
 
 
-# I-038: Text für Dialog, Log und Verlauf
+# Text für Dialog, Log und Verlauf
 AUDIT_SUMMARY = "Startet im Audit-Modus für ein Master-Image (kein Konto, kein Computername, kein Schlüssel)"
 AUDIT_NEXT_STEPS = ("Windows startet im Audit-Modus. Einrichten, dann Sysprep: "
                     "C:\\Windows\\System32\\Sysprep\\sysprep.exe /generalize /oobe /shutdown – danach Windows nicht "
                     "mehr starten, mit dem Agent-Stick „Disk-Image erstellen …“ und das Image als Master markieren.")
 
-# I-038: Die Antwortdatei der Direktinstallation liegt als Windows\Panther\unattend.xml auf C:. Windows sucht bei jedem
-# Durchgang implizit dort (Microsoft Learn, „Windows Setup Automation Overview“ → „Implicit Answer File Search Order“,
-# Platz 3) und verlangt: „Before you deliver the computer to a customer, you must delete the cached answer file in the
-# %WINDIR%\panther directory.“ Bliebe sie im Master-Image, könnte ein Gerät daraus wieder im Audit-Modus starten.
-# Gelöscht wird im Durchgang auditUser (RunSynchronous ist laut Microsoft nur in auditUser und specialize gültig,
-# nicht in auditSystem; auditUser läuft beim Eintritt in den Audit-Modus als eingebauter Administrator).
-# Microsoft dokumentiert zudem, dass Setup die zwischengespeicherte Datei nach einem Durchgang annotiert („Windows Setup
-# Annotates Configuration Passes“). Damit ein Zurückschreiben am Ende von auditUser die Löschung nicht aufhebt, löscht
-# ein abgekoppelter Befehl die Datei nach zwei Minuten noch einmal. Mehrfaches Löschen ist harmlos.
+# Windows sucht bei jedem Durchgang implizit nach Windows\Panther\unattend.xml – bliebe die Datei im Master-Image,
+# könnte ein Gerät daraus wieder im Audit-Modus starten. Darum wird sie in auditUser gelöscht und, weil Setup sie am
+# Ende eines Durchgangs zurückschreiben kann, nach zwei Minuten nochmals (Quellen: docs/TECHNIK.md).
 PANTHER_UNATTEND = "%WINDIR%\\Panther\\unattend.xml"
 AUDIT_DELETE_ANSWER_FILE = [
     f'cmd /c del /f /q "{PANTHER_UNATTEND}"',
@@ -74,7 +68,7 @@ AUDIT_DELETE_ANSWER_FILE = [
 ]
 
 
-# B-012: Namen, die in Windows (deutsch/englisch) schon für eingebaute Gruppen oder Konten vergeben sind.
+# Namen, die in Windows (deutsch/englisch) schon für eingebaute Gruppen oder Konten vergeben sind.
 # Ein lokales Konto mit so einem Namen lässt sich nicht anlegen (0x80070563), die Einrichtung hängt danach in einer
 # Neustart-Schleife. Vergleich ohne Gross-/Kleinschreibung.
 RESERVED_ACCOUNT_NAMES = (
@@ -184,7 +178,7 @@ def _international(b: _Builder, pass_name: str, opts: WinOptions, winpe: bool) -
 
 
 def _audit_opts(opts: WinOptions) -> WinOptions:
-    """I-038: Audit-Modus hat Vorrang – kein Konto, kein Computername, kein Schlüssel (gehören ins Zurückspielen)."""
+    """Audit-Modus hat Vorrang – kein Konto, kein Computername, kein Schlüssel (gehören ins Zurückspielen)."""
     if not opts.audit_mode:
         return opts
     return dataclasses.replace(opts, local_account="", password="", computer_name="", product_key="",
@@ -223,8 +217,8 @@ def build(opts: WinOptions, pe: bool = True, system: bool = True, launch: str | 
     if name:
         b.sub(shell, "ComputerName", name)
     if opts.copy_profile:
-        # Ä-040: Profil des eingebauten Administrators (Audit-Modus) wird Standardprofil – Microsoft Learn,
-        # „CopyProfile“: gültig nur in specialize, läuft dort; Reihenfolge wie Windows SIM (alphabetisch)
+        # Profil des eingebauten Administrators (Audit-Modus) wird Standardprofil – CopyProfile ist nur in
+        # specialize gültig; Reihenfolge wie Windows SIM (alphabetisch)
         b.sub(shell, "CopyProfile", "true")
     if opts.product_key:
         b.sub(shell, "ProductKey", opts.product_key)
@@ -245,11 +239,8 @@ def build(opts: WinOptions, pe: bool = True, system: bool = True, launch: str | 
         b.commands(deploy, "RunSynchronous", "RunSynchronousCommand", regs)
 
     if opts.audit_mode:
-        # I-038: Reseal/Mode=Audit im oobeSystem – Windows startet nach der Installation im Audit-Modus (eingebauter
-        # Administrator, kein Konto). Microsoft Learn, „Boot Windows to Audit Mode or OOBE“ und „Mode
-        # (microsoft-windows-deployment-reseal-mode)“: oobeSystem + Audit (ForceShutdownNow nicht gesetzt) „ignores all
-        # other settings in the oobeSystem configuration pass“ und startet auditSystem. Darum steht die Region hier
-        # in specialize (International-Core ist dort gültig) und oobeSystem enthält nur Reseal.
+        # Reseal/Mode=Audit im oobeSystem – Windows startet nach der Installation im Audit-Modus. Reseal/Audit
+        # ignoriert alle anderen oobeSystem-Einstellungen, darum steht die Region hier in specialize.
         _international(b, "specialize", opts, winpe=False)
         cmds = list(audit_commands or []) + AUDIT_DELETE_ANSWER_FILE
         audit = b.component("auditUser", "Microsoft-Windows-Deployment")
@@ -325,7 +316,7 @@ def master_unattend(computer: str, product_key: str = "", swiss_region: bool = T
 
     Computername und Key immer; Region Schweiz und lokales Konto optional. Ohne Konto fragt Windows beim ersten
     Start nach einem Benutzer; mit Konto ohne Passwort wird das Passwort beim ersten Anmelden gesetzt (es wird
-    nirgends gespeichert). copy_profile (Ä-040): Einstellungen des Administrators aus dem Audit-Modus werden
+    nirgends gespeichert). copy_profile: Einstellungen des Administrators aus dem Audit-Modus werden
     Standard für alle neuen Benutzer (CopyProfile in specialize)."""
     opts = WinOptions(bypass_requirements=False, local_account=account, password="", skip_privacy=True,
                       no_bitlocker=True, swiss_region=swiss_region, ui_language="", computer_name=computer,
@@ -333,7 +324,7 @@ def master_unattend(computer: str, product_key: str = "", swiss_region: bool = T
     return build(opts, pe=False, system=True)
 
 
-# Ä-040: Häkchen im Dialog „Image zurückspielen“ (Danach anpassen) und in der Automatisierung (Schritt Anpassen)
+# Häkchen im Dialog „Image zurückspielen“ (Danach anpassen) und in der Automatisierung (Schritt Anpassen)
 COPY_PROFILE_LABEL = "Einstellungen des Administrators übernehmen (Master)"
 COPY_PROFILE_TOOLTIP = ("Was im Audit-Modus am eingebauten Administrator eingerichtet wurde – Anordnung der "
                         "Desktop-Symbole, Explorer-Ansicht, Hintergrund und weitere Benutzereinstellungen – wird "
@@ -344,7 +335,7 @@ COPY_PROFILE_LOG = "Einstellungen des Administrators werden übernommen"
 
 
 def taskbar_log(result: dict) -> str:
-    """Logzeile zum Anpassen-Ergebnis eines generalisierten Windows bei eingeschalteter Option (Ä-040)."""
+    """Logzeile zum Anpassen-Ergebnis eines generalisierten Windows bei eingeschalteter Option."""
     bar = result.get("taskbar")
     if bar is None:
         return (f"{COPY_PROFILE_LOG} – Taskleiste nicht übernommen: Agent zu alt (Agent-Stick bzw. Netzwerkstart "

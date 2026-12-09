@@ -40,7 +40,7 @@ AGENT_MODULES = ("__init__.py", "agent.py", "biosread.py", "deploy.py", "discove
 # lz4/lzop/pigz/bzip2: zum Zurückspielen von Clonezilla-Images
 # smartmontools/libhivex-bin/ntfs-3g: Geräte-Erfassung (SMART, Windows-Version, NTFS lesend)
 # pciutils: Grafikkarten (lspci; die Datenbank pci.ids kommt als Abhängigkeit über libpci3 mit, ~0.5 MB)
-# dislocker/fuse3: BitLocker mit Wiederherstellungsschlüssel nur lesend öffnen (I-012; dislocker zieht
+# dislocker/fuse3: BitLocker mit Wiederherstellungsschlüssel nur lesend öffnen (dislocker zieht
 # libdislocker0.7t64, libfuse3-4 und libruby3.3 mit, fuse3 bringt fusermount3 zum Aushängen)
 BUNDLED_PACKAGES = ("partclone", "zstd", "pigz", "lz4", "lzop", "bzip2", "xz-utils",
                     "smartmontools", "libhivex-bin", "ntfs-3g", "pciutils",
@@ -219,13 +219,13 @@ class UsbDisk:
 
     @property
     def label(self) -> str:
-        """„/dev/sdb – SanDisk Cruzer Blade (16.0 GB) · SN …4C530001“ (B-029: gleiche Modelle unterscheidbar)."""
+        """„/dev/sdb – SanDisk Cruzer Blade (16.0 GB) · SN …4C530001“ – gleiche Modelle unterscheidbar."""
         from okula_recovery.usbguard import short_serial
         sn = f" · SN {short_serial(self.serial)}" if self.serial else ""
         return f"{self.path} – {self.name} ({self.size / 1000**3:.1f} GB){sn}"
 
     def ident(self):
-        """B-029: Identität für den Root-Helfer (Seriennummer, Modell, Grösse)."""
+        """Identität für den Root-Helfer (Seriennummer, Modell, Grösse)."""
         from okula_recovery.usbguard import Ident
         return Ident(self.path, self.serial, self.name, self.size)
 
@@ -468,7 +468,7 @@ def write_boot_config(root: Path, kernel: str, initrd: str, label: str = LABEL,
 
 def _run(cmd: list[str], input: str | None = None) -> None:
     from okula_recovery import usbguard
-    usbguard.check_args(cmd)  # B-029: noch derselbe Datenträger?
+    usbguard.check_args(cmd)  # noch derselbe Datenträger?
     r = subprocess.run(cmd, input=input, capture_output=True, text=True)
     if r.returncode != 0:
         raise StickError(f"{' '.join(cmd)}: {(r.stderr or r.stdout).strip()}")
@@ -547,7 +547,7 @@ def prepare(device: str, iso: str, server_ip: str, emit: Emit, key: bytes | None
         _boot_mib, table = restore_layout(iso_path.stat().st_size, image_size, disk.size)
 
     from okula_recovery import usbguard
-    usbguard.check_all()  # B-029: vor dem ersten Schreiben noch derselbe Stick?
+    usbguard.check_all()  # vor dem ersten Schreiben noch derselbe Stick?
     for mp in sorted(disk.mountpoints, reverse=True):
         progress(0.02, f"{mp} wird ausgehängt")
         _run(["umount", mp])
@@ -705,7 +705,7 @@ def main(argv: list[str] | None = None) -> int:
             key = bytes.fromhex(sys.stdin.readline().strip())
             if len(key) != 32:
                 raise ValueError("Schlüssel muss 32 Bytes lang sein")
-        # B-029: Stick überwachen, Abbrechen über stdin („CANCEL“ oder geschlossen)
+        # Stick überwachen, Abbrechen über stdin („CANCEL“ oder geschlossen)
         usbguard.guard(usbguard.idents_for([args.device], args.ident))
         usbguard.watch(emit)
         prepare(args.device, args.iso, args.server, emit, key, args.image, args.source_disk)

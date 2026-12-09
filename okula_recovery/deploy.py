@@ -2,16 +2,16 @@
 
 - customize: Windows-Master-Image (mit Sysprep generalisiert) bekommt eine Antwortdatei
   Windows/Panther/unattend.xml (Computername, Key, Region …, vom Tool erstellt); Linux bekommt den Hostnamen.
-  Ä-040: auf Wunsch die Taskleiste des Administrators als LayoutModification.xml ins Standardprofil (winprofile).
+  Auf Wunsch die Taskleiste des Administrators als LayoutModification.xml ins Standardprofil (winprofile).
 - deliver: Ordner (Software/Eintrag, Test Files, Content/Projekt …) auf den öffentlichen Desktop
   (Users/Public/Desktop); vorhandene Einträge gleichen Namens werden ersetzt – erst wenn alles da ist.
-  Ä-051: ein Eintrag unter Software kann auch eine einzelne Datei sein.
-- tweak: „Windows anpassen“ (I-039) – ein vom Tool erzeugtes PowerShell-Skript als einmaliges Startskript der
+  Ein Eintrag unter Software kann auch eine einzelne Datei sein.
+- tweak: „Windows anpassen“ – ein vom Tool erzeugtes PowerShell-Skript als einmaliges Startskript der
   lokalen Gruppenrichtlinie ablegen (System32/GroupPolicy); vorhandene Richtlinien bleiben, das Skript stellt den
-  vorherigen Stand beim Start selbst wieder her. B-020: was vor der ersten Anmeldung wirken muss (Startmenü- und
-  Widgets-Richtlinie, start2.bin umbenennen; B-021: Sperrbildschirm, Microsoft-Benutzererfahrungen), schreibt der
-  Agent gleich offline (tweak_offline).
-- software: „Software installieren“ (I-020) – Installer nach ProgramData/Okula/Software und ein Startskript
+  vorherigen Stand beim Start selbst wieder her. Was vor der ersten Anmeldung wirken muss (Startmenü- und
+  Widgets-Richtlinie, start2.bin umbenennen, Sperrbildschirm, Microsoft-Benutzererfahrungen), schreibt der
+  Agent gleich offline (tweak_offline), weil Windows bei der Anmeldung nicht auf Startskripte wartet.
+- software: „Software installieren“ – Installer nach ProgramData/Okula/Software und ein Startskript
   (wie tweak), das sie beim nächsten Windows-Start als SYSTEM still installiert.
 - countdown: „Automatisierung startet in 30 s – Esc zum Abbrechen“ am Bildschirm; Esc direkt von der
   Tastatur (/dev/input), unabhängig davon, was auf tty1 läuft.
@@ -139,7 +139,7 @@ def write_unattend(root: Path, xml: str) -> Path:
 
 
 def adopt_taskbar(root: Path) -> dict:
-    """Ä-040: Taskleiste des Administrators ins Standardprofil (winprofile) – Fehler werden gemeldet, nie geworfen:
+    """Taskleiste des Administrators ins Standardprofil (winprofile) – Fehler werden gemeldet, nie geworfen:
     Name und Key sind dann schon gesetzt, das Anpassen gilt als gelungen."""
     try:
         return winprofile.adopt_taskbar(root)
@@ -170,7 +170,7 @@ def customize_root(root: Path, xml: str, hostname: str, copy_profile: bool = Fal
 
 def customize(req: dict, log: Callable[[str], None] = print) -> dict:
     """Alle Systeme auf der Disk anpassen. Ergebnis je Partition: was gemacht wurde (oder warum nicht).
-    copy_profile (Ä-040): zusätzlich die Taskleiste des Administrators ins Standardprofil (Ergebnis „taskbar“)."""
+    copy_profile: zusätzlich die Taskleiste des Administrators ins Standardprofil (Ergebnis „taskbar“)."""
     disk = str(req.get("disk") or "")
     xml = str(req.get("unattend") or "")
     hostname = str(req.get("hostname") or "")
@@ -290,7 +290,7 @@ def deliver(sock, req: dict, log: Callable[[str], None] = print, report: Report 
             for item in items:
                 (stage / item).parent.mkdir(parents=True, exist_ok=True)
             files, received = _receive_into(sock, stage, items, total, report)
-            # Alles angekommen: pro Eintrag alten Stand weg, neuen an seinen Platz. Ä-051: ein Eintrag kann auch
+            # Alles angekommen: pro Eintrag alten Stand weg, neuen an seinen Platz. Ein Eintrag kann auch
             # eine einzelne Datei sein (Software/<Datei>); ohne Inhalt bleibt es ein leerer Ordner.
             for item in items:
                 if not (stage / item).exists():
@@ -305,7 +305,7 @@ def deliver(sock, req: dict, log: Callable[[str], None] = print, report: Report 
                 try:
                     (stage / item).rename(final)
                 except OSError:
-                    # Ä-048 (R-agent 4): alten Stand zurück, bevor der Zwischenordner weggeräumt wird
+                    # alten Stand zurück, bevor der Zwischenordner weggeräumt wird
                     if old.exists() and not final.exists():
                         old.rename(final)
                     raise
@@ -317,7 +317,7 @@ def deliver(sock, req: dict, log: Callable[[str], None] = print, report: Report 
     log(f"Ordner auf den Desktop gelegt: {', '.join(map(str, items))} ({files} Dateien)")
 
 
-# ---------- Windows anpassen (I-039): einmaliges Startskript der lokalen Gruppenrichtlinie ----------
+# ---------- Windows anpassen: einmaliges Startskript der lokalen Gruppenrichtlinie ----------
 #
 # Ablage (alles unter Windows/System32/GroupPolicy):
 #   Machine/Scripts/Startup/okula-windows-anpassen.cmd   – Startskript (ruft PowerShell auf, Notfall-Aufräumen)
@@ -345,7 +345,7 @@ def startup_cmd_text(name: str, title: str, args: str = "", what: str = "Einstel
 
     Nur ASCII (cmd liest die Datei in der OEM-Codepage). Die zweite Hälfte läuft nur, wenn PowerShell das Skript nicht
     gestartet hat – sonst hat das Skript beide Dateien schon gelöscht und cmd findet die nächste Zeile nicht mehr.
-    Steht noch ein anderes Okula-Startskript aus (I-020: Software und Windows anpassen gleichzeitig), stellt erst
+    Steht noch ein anderes Okula-Startskript aus (Software und Windows anpassen gleichzeitig), stellt erst
     dieses die Gruppenrichtlinie wieder her."""
     return "\r\n".join((
         "@echo off",
@@ -372,7 +372,7 @@ def startup_cmd_text(name: str, title: str, args: str = "", what: str = "Einstel
 
 TWEAK_CMD_TEXT = startup_cmd_text(TWEAK_NAME, "Windows anpassen")
 
-# I-020 Software installieren: Startskript wie oben, Installer unter ProgramData\Okula\Software
+# Software installieren: Startskript wie oben, Installer unter ProgramData\Okula\Software
 SOFTWARE_NAME = "okula-software"
 SOFTWARE_LOG = r"C:\Windows\Temp\okula-software.log"
 SOFTWARE_REL = "ProgramData/Okula/Software"
@@ -509,7 +509,7 @@ def install_startup_script(root: Path, script: str, name: str = TWEAK_NAME, cmd_
     """Skript als einmaliges Startskript der lokalen Gruppenrichtlinie ablegen (root = Windows-Partition).
 
     Ist schon ein noch nicht gelaufenes Okula-Startskript gleichen Namens da, wird nur das Skript ersetzt (die
-    gesicherten Originale bleiben). Steht ein anderes Okula-Startskript aus (I-020: Software und Windows anpassen),
+    gesicherten Originale bleiben). Steht ein anderes Okula-Startskript aus (Software und Windows anpassen),
     kommt nur der Eintrag in scripts.ini dazu – Originale und Version bleiben, das letzte Skript stellt sie her.
     Ergebnis: {"replaced", "gpo" (gab es vorher eine lokale Richtlinie), "version"} (+ "shared": True)."""
     cmd_name, ps1_name = name + ".cmd", name + ".ps1"
@@ -559,7 +559,7 @@ def install_startup_script(root: Path, script: str, name: str = TWEAK_NAME, cmd_
     return {"replaced": False, "gpo": bool(gpt_bytes), "version": version}
 
 
-# ---------- Registrierung offline schreiben (B-019, verallgemeinert B-020) ----------
+# ---------- Registrierung offline schreiben ----------
 #
 # Werte im Hive einer ausgeschalteten Windows-Installation setzen (hivexsh aus libhivex-bin, auf dem Agent-Stick):
 #   Kopie (<Hive>.okula-tmp neben dem Original) → hivexsh -w → mit dem eigenen Leser prüfen → zurückschreiben.
@@ -741,35 +741,31 @@ def windows_edition(root: Path) -> str:
     return text if text.isascii() and text.isalnum() and len(text) <= 40 else ""
 
 
-# ---------- B-020: vor der ersten Anmeldung wirksam – offline beim Senden von „Windows anpassen“ ----------
+# ---------- Vor der ersten Anmeldung wirksam – offline beim Senden von „Windows anpassen“ ----------
 #
-# Windows wartet bei der Anmeldung nicht auf die Startskripte (Befund 24.11.2026, auch mit SyncForegroundPolicy = 1:
-# Gruppenrichtlinie 10:31:59 fertig, Anmeldung 10:32:01, Okula-Skript erst 10:32:06). Was vor der ersten Anmeldung
-# wirken muss, schreibt der Agent darum gleich, solange Windows aus ist:
+# Windows wartet bei der Anmeldung nicht auf die Startskripte (Befund in docs/TECHNIK.md). Was vor der ersten
+# Anmeldung wirken muss, schreibt der Agent darum gleich, solange Windows aus ist:
 #   START_CLEAN ab Build 26100: StartPins.json, Richtlinie ConfigureStartPins/ConfigureStartPinsJSON, start2.bin
 #   (und start.bin) in allen Profilen umbenennen, Marke start-offline.ok für das Startskript
 #   Widgets: Richtlinie AllowNewsAndInterests = 0
-#   B-021: Sperrbildschirm aus – Richtlinie Personalization\NoLockScreen = 1 (Policy CSP
-#   ADMX_ControlPanelDisplay/CPL_Personalization_NoLockScreen: Pro, Enterprise, Education ab Windows 11 21H2 bzw.
-#   Windows 10 2004 mit KB5005101; Home nicht aufgeführt)
-#   B-021: Wiederinstallation sperren – Richtlinie CloudContent\DisableWindowsConsumerFeatures = 1 (Policy CSP
-#   Experience/AllowWindowsConsumerFeatures: „Post-OOBE app install and redirect tiles“, nur Enterprise/Education –
-#   wirkt bei der ersten Anmeldung, darum offline; bei Pro/Home ohne Wirkung, die Edition geht ins Ergebnis)
+#   Sperrbildschirm aus: Richtlinie Personalization\NoLockScreen = 1 (laut Microsoft nicht für Home)
+#   Wiederinstallation sperren: Richtlinie CloudContent\DisableWindowsConsumerFeatures = 1 – wirkt bei der ersten
+#   Anmeldung, nur bei Enterprise/Education; die Edition geht darum ins Ergebnis
 # Das Startskript setzt die Werte trotzdem nochmals (doppelt schadet nicht – und wirkt, falls offline nicht ging);
 # mit Marke überspringt es nur das Umbenennen (und damit das Nachholen im Nachlauf).
 
-START_GPO_BUILD = 26100                        # Windows 11 24H2: Gruppenrichtlinie statt MDM-Bridge (B-017)
+START_GPO_BUILD = 26100                        # Windows 11 24H2: Gruppenrichtlinie statt MDM-Bridge
 OKULA_REL = "ProgramData/Okula"
 START_PINS_FILE = "StartPins.json"              # unter %ProgramData%\Okula, UTF-8 ohne BOM
 START_PINS_PATH = "%ProgramData%\\Okula\\" + START_PINS_FILE
 START_MARKER = "start-offline.ok"               # unter %ProgramData%\Okula: Startmenü offline zurückgesetzt
-# Ordner der gespeicherten Startmenü-Anheftungen je Profil (B-018)
+# Ordner der gespeicherten Startmenü-Anheftungen je Profil
 START_LAYOUT_DIR = ("AppData\\Local\\Packages\\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy"
                     "\\LocalState")
 EXPLORER_KEY = r"Policies\Microsoft\Windows\Explorer"
 DSH_KEY = r"Policies\Microsoft\Dsh"
-LOCK_KEY = r"Policies\Microsoft\Windows\Personalization"          # B-021: NoLockScreen
-CLOUD_KEY = r"Policies\Microsoft\Windows\CloudContent"            # B-021: DisableWindowsConsumerFeatures
+LOCK_KEY = r"Policies\Microsoft\Windows\Personalization"          # NoLockScreen
+CLOUD_KEY = r"Policies\Microsoft\Windows\CloudContent"            # DisableWindowsConsumerFeatures
 MAX_PINS = 64 * 1024
 
 
@@ -816,10 +812,10 @@ def _drop_marker(root: Path) -> None:
 
 
 def tweak_offline(root: Path, spec, run: Callable | None = None, now: float | None = None) -> dict:
-    """B-020: Teil von „Windows anpassen“, der vor der ersten Anmeldung wirken muss, offline schreiben.
+    """Teil von „Windows anpassen“, der vor der ersten Anmeldung wirken muss, offline schreiben.
 
     spec (vom Tool, nur für gewählte Optionen): {"start_pins": <JSON für ConfigureStartPins>, "widgets": True,
-    "lock_screen_off": True, "consumer_off": True} (B-021: die beiden letzten).
+    "lock_screen_off": True, "consumer_off": True}.
     Ergebnis für die Antwort: {"offline": {...}} bzw. {"offline_error": Grund} (keine Marke – das Startskript macht
     es wie bisher; Fehler beim Hive: Hive unverändert, nichts umbenannt) bzw. {} ohne Auftrag."""
     spec = spec if isinstance(spec, dict) else {}
@@ -854,7 +850,7 @@ def tweak_offline(root: Path, spec, run: Callable | None = None, now: float | No
         out: dict = {"build": build}
         edition = windows_edition(root)
         if edition:
-            out["edition"] = edition                      # B-021: für ehrliche Hinweise im Tool (Pro/Home)
+            out["edition"] = edition                      # für ehrliche Hinweise im Tool (Pro/Home)
         if widgets:
             out["widgets"] = True
         if lock:
@@ -864,7 +860,7 @@ def tweak_offline(root: Path, spec, run: Callable | None = None, now: float | No
         if pins:
             out["start"] = "set" if start else "old"       # old: vor 24H2 – nur das Startskript (MDM-Bridge)
         if start:
-            # Ä-048 (R-agent 5): auch das Umbenennen und die Marke im try – ohne Marke holt es das Startskript nach
+            # auch das Umbenennen und die Marke im try – ohne Marke holt es das Startskript nach
             stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(now))
             count, hints = reset_start_layouts(root, stamp)
             out.update(profiles=count, stamp=stamp)
@@ -910,7 +906,7 @@ def tweak(req: dict, log: Callable[[str], None] = print) -> dict:
         part, root = _windows_system(m, disk)
         state = windows_state(root)
         result = install_startup_script(root, script)
-        result.update(tweak_offline(root, req.get("offline")))     # B-020: vor der ersten Anmeldung wirksam
+        result.update(tweak_offline(root, req.get("offline")))     # vor der ersten Anmeldung wirksam
         subprocess.run(["sync"])
     log(f"Windows anpassen {part}: Startskript " + ("ersetzt" if result["replaced"] else "abgelegt") +
         (" (lokale Gruppenrichtlinie ergänzt)" if result["gpo"] else "") + offline_log(result))
@@ -918,7 +914,7 @@ def tweak(req: dict, log: Callable[[str], None] = print) -> dict:
 
 
 def offline_log(result: dict) -> str:
-    """Zusatz für die Logzeile des Agents (B-020)."""
+    """Zusatz für die Logzeile des Agents (was offline gesetzt wurde)."""
     if result.get("offline_error"):
         return f"; Hinweis: vor dem Windows-Start nichts gesetzt – {result['offline_error']}"
     off = result.get("offline") or {}
@@ -934,7 +930,7 @@ def offline_log(result: dict) -> str:
     return ("; vor dem Windows-Start: " + ", ".join(parts)) if parts else ""
 
 
-# ---------- Software installieren (I-020): Installer nach ProgramData, Startskript ----------
+# ---------- Software installieren: Installer nach ProgramData, Startskript ----------
 
 def _software_item(name: str) -> PurePosixPath:
     p = PurePosixPath(name)

@@ -1,4 +1,4 @@
-"""Agent-Seite (Ä-040): Einstellungen des Administrators aus dem Audit-Modus fürs Standardprofil übernehmen.
+"""Agent-Seite: Einstellungen des Administrators aus dem Audit-Modus fürs Standardprofil übernehmen.
 
 CopyProfile (in der Antwortdatei, winunattend) kopiert das Profil des eingebauten Administrators beim ersten Start
 ins Standardprofil – laut Microsoft aber **nicht** die an die Taskleiste angehefteten Symbole. Diese liest das Tool
@@ -135,7 +135,7 @@ class Hive:
         return None
 
     def values(self, path: str) -> list[tuple[str, int, bytes]] | None:
-        """Alle Werte eines Schlüssels als (Name, Typ, Daten) – None, wenn der Schlüssel fehlt (B-019)."""
+        """Alle Werte eines Schlüssels als (Name, Typ, Daten) – None, wenn der Schlüssel fehlt."""
         nk = self.find_key(path)
         if nk is None:
             return None
@@ -178,7 +178,7 @@ def read_favorites(ntuser: Path) -> bytes | None:
 
 
 def _utf16_positions(blob: bytes) -> list[tuple[int, str]]:
-    """Text des Blobs als UTF-16 (beide Ausrichtungen) mit Byte-Position des Anfangs."""
+    """Text des Blobs als UTF-16 in beiden Ausrichtungen: [(Versatz 0 bzw. 1, Text)]."""
     out = []
     for align in (0, 1):
         out.append((align, blob[align:].decode("utf-16-le", errors="replace")))

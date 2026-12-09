@@ -14,7 +14,7 @@ ohne Partitionstabelle. Vorher wahlweise Schnelltest (gefälschte Sticks), Nulle
 
 Nur Datenträger aus stick.list_usb_disks() (USB/Wechseldatenträger, keine Systemdisk).
 Ausgabe zeilenweise: PROGRESS <0..1> <Text> / WARN / DONE / ERROR. Abbrechen: Zeile „CANCEL“ auf stdin oder stdin
-schliessen. B-029: --ident (Seriennummer) je Datenträger, Prüfung vor jedem Öffnen, Abbruch bei getrenntem
+schliessen. --ident (Seriennummer) je Datenträger, Prüfung vor jedem Öffnen, Abbruch bei getrenntem
 Datenträger (usbguard.py).
 """
 
@@ -161,7 +161,7 @@ def partition_table(spec: FsSpec, scheme: str) -> str | None:
 # ---------- gemeinsame Bausteine ----------
 
 def _run(cmd: list[str], input: str | None = None) -> str:
-    usbguard.check_args(cmd)  # B-029: noch derselbe Datenträger?
+    usbguard.check_args(cmd)  # noch derselbe Datenträger?
     r = subprocess.run(cmd, input=input, capture_output=True, text=True)
     if r.returncode != 0:
         raise StickError(f"{Path(cmd[0]).name}: {(r.stderr or r.stdout).strip()[-600:]}")
@@ -437,7 +437,7 @@ def clone(source: str, target: str, mode: str, verify: bool, emit: Emit) -> None
     if source == target:
         raise StickError("Quelle und Ziel sind derselbe Datenträger")
     src, dst = _usb_disk(source), _usb_disk(target)
-    usbguard.check_all()  # B-029: noch dieselben Datenträger wie beim Start im Tool?
+    usbguard.check_all()  # noch dieselben Datenträger wie beim Start im Tool?
     if sector_size(source) != sector_size(target):
         raise StickError(f"Unterschiedliche Sektorgrösse ({sector_size(source)} / {sector_size(target)} Byte) – "
                          "die Partitionstabelle würde nicht passen. Klonen nicht möglich.")
@@ -530,7 +530,7 @@ def format_disk(device: str, fs: str, scheme: str, label: str, prep: str, emit: 
         raise StickError(f"{spec.title}: Programm {spec.tool} fehlt (Paket {spec.package} installieren)")
     progress(0.0, "Datenträger wird geprüft")
     disk = _usb_disk(device)
-    usbguard.check_all()  # B-029
+    usbguard.check_all()  # noch derselbe Datenträger?
     size = device_size(device)
     if scheme == "mbr" and size > MBR_LIMIT and sector_size(device) == 512 and fs != "none":
         raise StickError("MBR reicht nur bis 2 TiB – für diesen Datenträger GPT wählen")
@@ -687,7 +687,7 @@ def main(argv: list[str]) -> int:
 
     usbguard.install_sigterm()
     try:
-        # B-029: Datenträger überwachen (Identität, getrennt?), Abbrechen über stdin („CANCEL“ oder geschlossen)
+        # Datenträger überwachen (Identität, getrennt?), Abbrechen über stdin („CANCEL“ oder geschlossen)
         if args.cmd == "usb-clone":
             usbguard.guard(usbguard.idents_for([args.source, args.target], args.ident))
         else:

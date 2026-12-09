@@ -1,4 +1,4 @@
-"""Angaben aus Installer-Dateien lesen, ohne sie auszuführen (Ä-043) – nur Lesen, ohne GTK, ohne neue Abhängigkeit.
+"""Angaben aus Installer-Dateien lesen, ohne sie auszuführen – nur Lesen, ohne GTK, ohne neue Abhängigkeit.
 
 Leser für die Erkennung in software.py:
 - Blob: Teile einer Datei (bzw. von Bytes) lesen, ohne alles zu laden – Installer sind oft mehrere 100 MB gross.

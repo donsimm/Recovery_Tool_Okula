@@ -7,13 +7,13 @@ Ablauf:
 3. Der Agent setzt per efibootmgr den einmaligen Start (BootNext) auf die Setup-Partition und startet neu.
 4. Die Windows-Setup-Umgebung (signiert – Secure Boot geht) startet über autounattend.xml nur okula\\install.cmd:
    dism spielt die gewählte Edition auf, bcdboot richtet den Start ein, bcdedit setzt den Windows Boot Manager
-   an die erste Stelle der Firmware-Startreihenfolge (B-015). Der Setup-Assistent läuft nicht,
+   an die erste Stelle der Firmware-Startreihenfolge. Der Setup-Assistent läuft nicht,
    daher auch keine TPM-/Secure-Boot-Prüfung.
 5. Erster Start: Anpassungen aus Panther\\unattend.xml; SetupComplete.cmd löscht die Setup-Partition
    und vergrössert C: auf die ganze Disk.
-   Für ein Master-Image (I-038, audit_mode): Windows startet im Audit-Modus; im Durchgang auditUser laufen das
+   Für ein Master-Image (audit_mode): Windows startet im Audit-Modus; im Durchgang auditUser laufen das
    Aufräumen (SetupComplete.cmd) und das Löschen von Panther\\unattend.xml.
-Ä-046 „Windows anpassen“: install.cmd setzt nach dism die Richtlinien vor der ersten Anmeldung offline (reg load), das
+„Windows anpassen“: install.cmd setzt nach dism die Richtlinien vor der ersten Anmeldung offline (reg load), das
 Skript läuft als Startskript bzw. zuletzt aus SetupComplete.cmd (nach der Software) – nicht beim Master (Audit-Modus).
 """
 
@@ -48,10 +48,10 @@ class Plan:
     split: bool
     extra: dict[str, str] = field(default_factory=dict)  # weitere Dateien (Text)
     setup_size: int = 0
-    nas_files: list[tuple[str, int, Path]] = field(default_factory=list)  # I-020: (Pfad Setup-Partition, Grösse,
+    nas_files: list[tuple[str, int, Path]] = field(default_factory=list)  # (Pfad Setup-Partition, Grösse,
     #                                                                       Quelle auf dem NAS) – Software
     software: list = field(default_factory=list)                         # software.Entry – gewählte Programme
-    tweak: dict | None = None                                           # Ä-046: Auswahl „Windows anpassen“
+    tweak: dict | None = None                                           # Auswahl „Windows anpassen“
 
     @property
     def target_marker(self) -> str:
@@ -83,7 +83,7 @@ if not "%RC%"=="0" goto fehler
 :ohnesoftware
 """
 
-# I-020, Ae-046: Startskripte (Software installieren, Windows anpassen) der lokalen Gruppenrichtlinie einrichten
+# Startskripte (Software installieren, Windows anpassen) der lokalen Gruppenrichtlinie einrichten
 STARTUP_COPY = """\
 rem I-020/Ae-046: Startskripte der lokalen Gruppenrichtlinie einrichten (Software, Windows anpassen)
 if not exist "%S%:\\okula\\gp" goto ohnestartskript
@@ -103,19 +103,14 @@ if not "%OKF%"=="0" goto fehler
 :ohnestartskript
 """
 
-# ---------- Ae-046: Windows anpassen bei der Direktinstallation ----------
+# ---------- Windows anpassen bei der Direktinstallation ----------
 #
-# Windows wartet bei der Anmeldung nicht auf Startskripte (B-020). Was vor der ersten Anmeldung wirken muss
-# (Startmenü-Richtlinie + StartPins.json, Widgets, Sperrbildschirm, Microsoft-Benutzererfahrungen – dieselben Werte wie
-# deploy.tweak_offline), setzt install.cmd darum gleich nach dism offline im Hive SOFTWARE des neuen Windows
-# (reg load/add/unload, wie im Microsoft-Learn-Lab „Windows S mode deployment“ an einem aufgespielten Image). Windows
-# ist dann noch nie gestartet: kein Benutzerprofil, also auch keine start2.bin, die umbenannt werden müsste – die Marke
-# start-offline.ok (source=setup) sagt dem Skript, dass nichts zurückzusetzen ist. Gilt auch mit OEM-Schlüssel (B-013).
-# Die übrigen Einstellungen setzt das Skript am Ende der Einrichtung aus SetupComplete.cmd (als SYSTEM, vor dem
-# Anmeldebildschirm laut Microsoft Learn „Add a Custom Script to Windows Setup“), nach der Software: Store-Apps
-# entfernen und Dienste abschalten sollen keine laufende Installation stören (z. B. Druckwarteschlange für
-# Druckertreiber). Mit OEM-Schlüssel läuft SetupComplete.cmd nicht – dann das Startskript (Reihenfolge wie in
-# scripts.ini: Software, danach Windows anpassen).
+# Windows wartet bei der Anmeldung nicht auf Startskripte – was vor der ersten Anmeldung wirken muss (dieselben Werte
+# wie deploy.tweak_offline), setzt install.cmd darum gleich nach dism offline im Hive SOFTWARE des neuen Windows. Es
+# gibt dann noch kein Benutzerprofil; die Marke start-offline.ok (source=setup) sagt dem Skript, dass nichts
+# zurückzusetzen ist. Den Rest erledigt das Skript aus SetupComplete.cmd nach der Software, damit Store-Apps entfernen
+# und Dienste abschalten keine laufende Installation stören; mit OEM-Schlüssel läuft SetupComplete.cmd nicht, dann das
+# Startskript. Quellen: docs/TECHNIK.md.
 
 TWEAK_SETUP = "okula/tweak"                       # auf der Setup-Partition: StartPins.json
 TWEAK_HIVE = "HKLM\\OKULASW"                      # Hive SOFTWARE des neuen Windows, nur während install.cmd
@@ -136,7 +131,7 @@ def tweak_offline_cmd(offline: dict) -> str:
     if not offline:
         return ""
     done = [key for key in ("widgets", "lock_screen_off", "consumer_off") if offline.get(key)]
-    # B-023: Die Zeile „Vor dem ersten Start gesetzt“ schreibt das PowerShell-Skript (mit Umlauten) aus der Marke
+    # Die Zeile „Vor dem ersten Start gesetzt“ schreibt das PowerShell-Skript (mit Umlauten) aus der Marke
     # SETUP_MARKER; cmd schreibt nur ins install.log. Ob die Startmenü-Richtlinie wirkt, steht beim Baustein Startmenü.
     setup_marker = f'"%W%:\\ProgramData\\Okula\\{wintweaks.SETUP_MARKER}"'
     lines = [
@@ -209,10 +204,10 @@ def install_cmd(install_id: str, index: int, wim_path: str, split: bool, languag
                 software: bool = False, tweak: dict | None = None) -> str:
     """Läuft in der Windows-Setup-Umgebung (cmd, nur ASCII). %1 = Laufwerk der Setup-Partition.
 
-    Windows-Partition: Markierung okula-<id>.target, sonst genau ein Laufwerk mit Bezeichnung OKULAWIN (B-014) –
-    nie ein Laufwerk auf Verdacht. Im Fehlerfall Laufwerksliste ins Protokoll und Hinweis oben im Editor (Ä-039).
-    software (I-020): Installer und Startskript von der Setup-Partition ins neue Windows kopieren.
-    tweak (Ä-046): None = kein „Windows anpassen“; sonst der Teil vor der ersten Anmeldung (wintweaks.offline_request,
+    Windows-Partition: Markierung okula-<id>.target, sonst genau ein Laufwerk mit Bezeichnung OKULAWIN –
+    nie ein Laufwerk auf Verdacht. Im Fehlerfall Laufwerksliste ins Protokoll und Hinweis oben im Editor.
+    software: Installer und Startskript von der Setup-Partition ins neue Windows kopieren.
+    tweak: None = kein „Windows anpassen“; sonst der Teil vor der ersten Anmeldung (wintweaks.offline_request,
     evtl. leer) – Richtlinien offline setzen, Startskript mitkopieren."""
     win_path = wim_path.replace("/", "\\")
     software_copy = (SOFTWARE_COPY if software else "") + \
@@ -331,7 +326,7 @@ if exist "%OKULA_SW%" cmd /c "%OKULA_SW%"
 
 
 def tweak_start(software: bool) -> str:
-    """SetupComplete.cmd (Ae-046): Startskript „Windows anpassen“ aufrufen – mit Software erst, wenn deren geplante
+    """SetupComplete.cmd: Startskript „Windows anpassen“ aufrufen – mit Software erst, wenn deren geplante
     Aufgabe fertig ist (höchstens SOFTWARE_WAIT_MIN). Warten mit ping (timeout braucht eine Konsole)."""
     from okula_recovery import deploy, software as sw
     rounds = SOFTWARE_WAIT_MIN * 60 // SOFTWARE_WAIT_STEP
@@ -371,9 +366,9 @@ def tweak_start(software: bool) -> str:
 
 def setupcomplete_cmd(install_id: str, software: bool = False, tweak: bool = False) -> str:
     """Läuft am Ende der Einrichtung im installierten Windows (als SYSTEM): Setup-Partition weg, C: vergrössern.
-    software (I-020): danach das Startskript „Software installieren“ (SetupComplete läuft vor der ersten Anmeldung;
-    mit OEM-Schlüssel nicht – dann übernimmt das Startskript der Gruppenrichtlinie, B-013).
-    tweak (Ä-046): zuletzt das Startskript „Windows anpassen“ (nach der Software)."""
+    software: danach das Startskript „Software installieren“ (SetupComplete läuft vor der ersten Anmeldung;
+    mit OEM-Schlüssel nicht – dann übernimmt das Startskript der Gruppenrichtlinie).
+    tweak: zuletzt das Startskript „Windows anpassen“ (nach der Software)."""
     return _crlf(f"""@echo off
 rem Okula Recovery Tool - Aufraeumen nach der Direktinstallation ({install_id})
 set S=
@@ -391,11 +386,9 @@ del "%TEMP%\\okula-dp.txt"
 """ + (SOFTWARE_START if software else "") + (tweak_start(software) if tweak else ""))
 
 
-# I-038: Ob SetupComplete.cmd auch beim Start in den Audit-Modus läuft, sagt Microsoft nicht eindeutig („After Windows
-# is installed but before the logon screen appears“, Microsoft Learn „Add a Custom Script to Windows Setup“). Damit die
+# Ob SetupComplete.cmd auch beim Start in den Audit-Modus läuft, sagt Microsoft nicht eindeutig. Damit die
 # Setup-Partition nicht im Master-Image landet, läuft dasselbe Skript im Audit-Fall zusätzlich im Durchgang auditUser
-# (RunSynchronous, dort laut Microsoft gültig; auditSystem kennt kein RunSynchronous). Doppelt ist harmlos: Ohne
-# Marker-Datei (Partition schon weg) tut das Skript nichts.
+# (RunSynchronous). Doppelt ist harmlos: Ohne Marker-Datei (Partition schon weg) tut das Skript nichts.
 SETUPCOMPLETE = "%WINDIR%\\Setup\\Scripts\\SetupComplete.cmd"
 AUDIT_CLEANUP = f'cmd /c "{SETUPCOMPLETE}"'
 
@@ -421,8 +414,8 @@ TWEAK_AUDIT = ("Windows anpassen nicht beim Master-Image (Audit-Modus): Die Eins
 def plan(iso_path: str | Path, index: int, opts: winunattend.WinOptions, software_plan=None,
          device: str = "", tweak: dict | None = None) -> Plan:
     """Was auf die Setup-Partition kommt – Dateien aus der ISO plus Skripte und Antwortdateien.
-    software_plan (I-020, software.Plan): gewählte Programme vom NAS unter okula/software, Startskript unter okula/gp.
-    tweak (Ä-046): Auswahl „Windows anpassen“ (wintweaks.choice) – Startskript unter okula/gp (nach der Software),
+    software_plan (software.Plan): gewählte Programme vom NAS unter okula/software, Startskript unter okula/gp.
+    tweak: Auswahl „Windows anpassen“ (wintweaks.choice) – Startskript unter okula/gp (nach der Software),
     Richtlinien vor dem ersten Start in install.cmd, Aufruf in SetupComplete.cmd."""
     from okula_recovery import deploy, software, wintweaks
     install_id = secrets.token_hex(4)
@@ -496,5 +489,5 @@ def describe(plan: Plan) -> list[str]:
         lines.append(f"Windows anpassen ({wintweaks.choice_summary(plan.tweak)}) – vor der ersten Anmeldung"
                      + (", nach der Software" if plan.software else ""))
         if wintweaks.START_CLEAN in plan.tweak.get("keys", ()) and not wintweaks.start_pins_ppkg():
-            lines.append("Hinweis Startmenü: " + wintweaks.START_GPO_HINT)          # B-022
+            lines.append("Hinweis Startmenü: " + wintweaks.START_GPO_HINT)
     return lines
