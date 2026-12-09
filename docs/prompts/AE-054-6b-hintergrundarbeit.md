@@ -1,6 +1,6 @@
 # Ä-054 Paket 6b – Hintergrundarbeit über `run_async`
 
-Status: freigegeben 09.12.2026 (Dominik: „ja, starte so“ – 6b mit opus nach Abnahme 6a)
+Status: umgesetzt (Commit f0dd53b)
 
 ## Rolle und Einstieg
 
