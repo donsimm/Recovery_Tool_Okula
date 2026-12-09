@@ -96,6 +96,10 @@ Gerätename = Name im Tool.
 
 ## 📌 Entscheidungen
 
+- **Tokens sparen (Dominik 09.12.2026, Limit war nach 1–2 Aufträgen voll):** Agenten ohne Unteragenten, Deckel je Lauf
+  (`AGENT_BUDGET`, Standard $6), graphify zuerst; ein Paket = ein Agent, mechanische Arbeit mit sonnet. Agenten ändern
+  `AENDERUNGEN.md` nicht (Protokolltext in der Rückmeldung). Erledigt-Protokoll nur zwei Arbeitstage, Rest in
+  `AENDERUNGEN-archiv.md`; `TESTS.md` gesichtet (100 abgehakt, 67 überholt/doppelt nach `TESTS-archiv.md`).
 - **Aufräumen Ä-054 (Dominik 08.12.2026, alles wie von Okuli empfohlen):** Agent-Sticks vor B-020 und Demo-Speicher vor Ä-041 gibt es nicht mehr → Altlast-Code entfernen; Grössen überall dezimal „12.3 GB“, ab 1000 GB „1.2 TB“; doppelte Dateinamen auf dem NAS bleiben wie sie sind; Auftragsnummern (B-/Ä-/I-/R-…) raus aus Kommentaren im Code, ausser wo sie die einzige Erklärung eines unüblichen Verhaltens sind; Code-Bezeichner Englisch, Texte Deutsch (`CLAUDE.md`); `pyflakes3` und `vulture` am Server installiert. Reihenfolge der Pakete laut [REVIEW-2026-12-08.md](REVIEW-2026-12-08.md).
 - **Vorlage geändert – alte gespeicherte Auswahlen (Ä-047, Umsetzungs-Agent 08.12.2026):** Auswahlen tragen ein
   Stand-Merkmal (`"stand"`); nur Auswahlen ohne Merkmal, die genau einer früheren Fassung der Vorlage entsprechen
