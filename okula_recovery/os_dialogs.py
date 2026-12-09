@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import threading
 import time
@@ -16,7 +17,7 @@ from gi.repository import GLib, Gtk, Pango  # noqa: E402
 from okula_recovery import isostick, nas, oslib, stick, win11, winsetup, winunattend  # noqa: E402
 from okula_recovery.stick_dialog import (UsbJobMixin, ident_args, iso_stick_command, result_status,  # noqa: E402
                                          show_stick_result)
-from okula_recovery.uikit import confirm, confirm_error, scrolled  # noqa: E402
+from okula_recovery.uikit import append_log, confirm, confirm_error, scrolled  # noqa: E402
 
 MODE_LABELS = {
     "windows": "Windows-Installation (FAT32, UEFI mit Secure Boot und BIOS)",
@@ -83,9 +84,7 @@ class UploadDialog(Gtk.Window):
         threading.Thread(target=self._work, daemon=True).start()
 
     def _log(self, text: str) -> bool:
-        buf = self.log.get_buffer()
-        buf.insert(buf.get_end_iter(), time.strftime("%H:%M:%S ") + text + "\n")
-        self.log.scroll_to_iter(buf.get_end_iter(), 0, False, 0, 0)
+        append_log(self.log, text)
         return False
 
     def _progress(self, i: int, name: str, done: int, total: int, started: float) -> bool:
@@ -393,9 +392,7 @@ class BootStickDialog(UsbJobMixin, Gtk.Dialog):
     # ---------- Zustand ----------
 
     def _log(self, text: str) -> bool:
-        buf = self.log.get_buffer()
-        buf.insert(buf.get_end_iter(), text + "\n")
-        self.log.scroll_to_iter(buf.get_end_iter(), 0, False, 0, 0)
+        append_log(self.log, text, stamp=False)
         return False
 
     def need(self) -> int:
@@ -985,6 +982,8 @@ class InstallDialog(Gtk.Dialog):
             self.start_job(iso, disk, index, self.options(),
                            snapshot=self.snapshot.get_visible() and self.snapshot.get_active(), **extra)
         except Exception as e:
+            # Jeder Fehler beim Vorbereiten gehört als Meldung in den Dialog, statt ihn unbemerkt zu schliessen.
+            logging.getLogger(__name__).exception("Auftrag nicht gestartet")
             self.status.set_text(f"Nicht gestartet: {e}")
             return
         self.destroy()

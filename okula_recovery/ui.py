@@ -42,7 +42,7 @@ from okula_recovery.os_dialogs import (BootStickDialog, InstallDialog, IsoDetail
 from okula_recovery.restore_dialog import RestoreDialog  # noqa: E402
 from okula_recovery.stick_dialog import StickDialog  # noqa: E402
 from okula_recovery.uikit import (ask_text, color_dot_cell, confirm, confirm_error, folder_color_item,  # noqa: E402
-                                  make_tree, open_url, pane_title, power_buttons, power_tip, remember_columns,
+                                  esc, make_tree, menu_item, open_url, pane_title, power_buttons, power_tip, remember_columns,
                                   rgba_hex, run_async, scrolled, svg_pixbuf)
 from okula_recovery import folder_colors  # noqa: E402
 from okula_recovery import neustart  # noqa: E402
@@ -807,9 +807,8 @@ class MainWindow(Gtk.ApplicationWindow):
         menu = Gtk.Menu()
 
         def add(label, handler, sensitive=True):
-            item = Gtk.MenuItem(label=label, sensitive=sensitive)
-            item.connect("activate", lambda _i: handler(None))
-            menu.append(item)
+            # Die Handler dieses Menüs erwarten ein Argument (None).
+            menu_item(menu, label, lambda: handler(None), sensitive)
 
         if model[it][self.C_AREA] == "os" if it is not None else False:
             self._os_menu(menu, model[it][self.C_KIND], model[it][self.C_REL])
@@ -859,9 +858,7 @@ class MainWindow(Gtk.ApplicationWindow):
     def _demo_menu(self, menu: Gtk.Menu, kind: str, path: str) -> None:
         """Rechtsklick im Bereich „Demo (lokal …)“ bzw. auf den Hinweis zu alten Demo-Images auf dem NAS."""
         def add(label, handler, sensitive=True):
-            item = Gtk.MenuItem(label=label, sensitive=sensitive)
-            item.connect("activate", lambda _i: handler())
-            menu.append(item)
+            menu_item(menu, label, handler, sensitive)
 
         if kind == "olddemo":
             add("Alte Demo-Images vom NAS löschen …", self.delete_old_demo_images)
@@ -923,9 +920,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def _os_menu(self, menu: Gtk.Menu, kind: str, rel: str) -> None:
         def add(label, handler, sensitive=True):
-            item = Gtk.MenuItem(label=label, sensitive=sensitive)
-            item.connect("activate", lambda _i: handler())
-            menu.append(item)
+            menu_item(menu, label, handler, sensitive)
 
         if kind == "iso":
             iso = self._selected_iso()
@@ -1906,7 +1901,7 @@ class MainWindow(Gtk.ApplicationWindow):
                 store.append(it, ["package-x-generic-symbolic" if b.storage == "tar" else "folder-documents-symbolic",
                                   f"{b.created:%d.%m.%Y %H:%M}", " ".join(b.note.split()), b.summary,
                                   nas.format_size(b.size), b.size, str(b.path), "backup",
-                                  GLib.markup_escape_text(tip)])
+                                  esc(tip)])
         self.backup_view.expand_all()
         if selected:
             store.foreach(lambda m, p, i: m[i][self.B_PATH] == selected
@@ -2236,7 +2231,7 @@ class MainWindow(Gtk.ApplicationWindow):
             what, fraction, eta = f"{failed.label} fehlgeschlagen" + (f" · {what}" if what else ""), \
                 failed.fraction, ""
         bar = fraction is not None
-        status = GLib.markup_escape_text(" · ".join(p for p in (what, eta) if p))
+        status = esc(" · ".join(p for p in (what, eta) if p))
         if bar:
             status = f"<b>{'bei ' if failed else ''}{fraction * 100:.0f} %</b>  {status}"
         if "Automatisierung: Fehler" in what or "fehlgeschlagen" in what:
@@ -2399,9 +2394,7 @@ class MainWindow(Gtk.ApplicationWindow):
         menu = Gtk.Menu()
 
         def add(label, handler, sensitive=True):
-            item = Gtk.MenuItem(label=label, sensitive=sensitive)
-            item.connect("activate", lambda _i: handler())
-            menu.append(item)
+            menu_item(menu, label, handler, sensitive)
 
         if dev is not None:
             add("Öffnen …", self.on_open_device)
@@ -2614,7 +2607,7 @@ class MainWindow(Gtk.ApplicationWindow):
         dlg.add_button("Zusammenführen", Gtk.ResponseType.OK).get_style_context().add_class("destructive-action")
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=14)
         intro = Gtk.Label(xalign=0, wrap=True, max_width_chars=60)
-        intro.set_markup(f"<b>{GLib.markup_escape_text(dev.name)}</b> ist dasselbe Gerät wie:")
+        intro.set_markup(f"<b>{esc(dev.name)}</b> ist dasselbe Gerät wie:")
         box.pack_start(intro, False, False, 0)
         combo = Gtk.ComboBoxText()
         for d in others:
@@ -2947,6 +2940,7 @@ class MainWindow(Gtk.ApplicationWindow):
                 restoring = True
                 jobs.restore_work(agent.ip, key, agent.control_port, image["path"], target, None, True, after)(job, jm)
             except Exception as e:
+                # Jeder Fehler muss die Meldung im Hauptfenster auslösen und den Auftrag als fehlgeschlagen beenden.
                 GLib.idle_add(self._twin_failed, dev, str(e), job.cancel.is_set(), not restoring)
                 raise
             return f"Zwilling bestückt – Image {image['name']} auf {target}, VM wird heruntergefahren"

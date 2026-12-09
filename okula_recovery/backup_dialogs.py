@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import shutil
 import threading
 from pathlib import Path
@@ -445,6 +446,8 @@ class BackupDialog(Gtk.Dialog):
             self.start_job(self._disk(sources), sources, self.mode(), "files" if self.as_files.get_active() else "tar",
                            desc, self.note.get_text().strip(), bitlocker=self._keys_for(s["part"] for s in sources))
         except Exception as e:
+            # Jeder Fehler beim Vorbereiten gehört als Meldung in den Dialog, statt ihn unbemerkt zu schliessen.
+            logging.getLogger(__name__).exception("Auftrag nicht gestartet")
             self.status.set_text(f"Nicht gestartet: {e}")
             return
         self.destroy()
@@ -635,6 +638,8 @@ class RestoreFilesDialog(Gtk.Dialog):
                     f"{self.backup.device}_{self.backup.name}"
                 self.start_download(str(dest), self._prefixes())
         except Exception as e:
+            # Jeder Fehler beim Vorbereiten gehört als Meldung in den Dialog, statt ihn unbemerkt zu schliessen.
+            logging.getLogger(__name__).exception("Auftrag nicht gestartet")
             self.status.set_text(f"Nicht gestartet: {e}")
             return
         self.destroy()

@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import subprocess
 import threading
+import time
 from pathlib import Path
 
 import gi
@@ -213,6 +214,40 @@ def open_url(parent: Gtk.Window, url: str) -> None:
 POWER_ACTIONS = (("reboot-windows", "system-reboot-symbolic", "Neustart in Windows"),
                  ("reboot-agent", "system-reboot-symbolic", "Neustart in den Agent"),
                  ("poweroff", "system-shutdown-symbolic", "Herunterfahren"))
+
+
+def menu_item(menu: Gtk.Menu, label: str, handler, sensitive: bool = True) -> Gtk.MenuItem:
+    """Hängt einen Menüeintrag an, der bei „activate“ `handler()` ohne Argumente aufruft."""
+    item = Gtk.MenuItem(label=label, sensitive=sensitive)
+    item.connect("activate", lambda _i: handler())
+    menu.append(item)
+    return item
+
+
+def hint(text: str, width: int = 0, markup: bool = False) -> Gtk.Label:
+    """Grauer Hinweistext (Klasse „status-idle“); `width` > 0 begrenzt die Zeilenbreite in Zeichen."""
+    lbl = Gtk.Label(xalign=0, wrap=True)
+    if markup:
+        lbl.set_markup(text)
+    else:
+        lbl.set_text(text)
+    if width:
+        lbl.set_max_width_chars(width)
+    lbl.get_style_context().add_class("status-idle")
+    return lbl
+
+
+def esc(text: str | None) -> str:
+    """Text für Pango-Markup maskieren; `None` wird zu leerem Text."""
+    return GLib.markup_escape_text(text or "")
+
+
+def append_log(view: Gtk.TextView, text: str, stamp: bool = True) -> bool:
+    """Zeile an die Log-Ansicht hängen und ans Ende scrollen. Gibt `False` zurück (für `GLib.idle_add`)."""
+    buf = view.get_buffer()
+    buf.insert(buf.get_end_iter(), (time.strftime("%H:%M:%S ") if stamp else "") + text + "\n")
+    view.scroll_to_iter(buf.get_end_iter(), 0, False, 0, 0)
+    return False
 
 
 def power_tip(action: str) -> str:

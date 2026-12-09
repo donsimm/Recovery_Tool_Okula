@@ -13,7 +13,7 @@ from gi.repository import GLib, Gtk  # noqa: E402
 
 from okula_recovery import devices, isofetch, network  # noqa: E402
 from okula_recovery.stick_dialog import helper_subcommand, run_helper  # noqa: E402
-from okula_recovery.uikit import scrolled  # noqa: E402
+from okula_recovery.uikit import append_log, scrolled  # noqa: E402
 
 if TYPE_CHECKING:
     from okula_recovery.ui import MainWindow
@@ -165,9 +165,7 @@ class PxeDialog(Gtk.Dialog):
             self.main.netboot_changed()   # Schalter in offenen Gerätefenstern nachführen
 
     def _log(self, text: str) -> bool:
-        buf = self.log.get_buffer()
-        buf.insert(buf.get_end_iter(), text + "\n")
-        self.log.scroll_to_iter(buf.get_end_iter(), 0, False, 0, 0)
+        append_log(self.log, text, stamp=False)
         return False
 
     def _progress(self, frac: float, msg: str) -> bool:

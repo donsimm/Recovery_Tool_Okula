@@ -12,16 +12,10 @@ from gi.repository import GLib, Gtk  # noqa: E402
 
 from okula_recovery import demostore  # noqa: E402
 from okula_recovery import inventory_export as ie  # noqa: E402
-from okula_recovery.uikit import confirm_error, open_url, run_async, scrolled  # noqa: E402
+from okula_recovery.uikit import confirm_error, esc, hint, open_url, run_async, scrolled  # noqa: E402
 
 if TYPE_CHECKING:
     from okula_recovery.ui import MainWindow
-
-
-def _hint(text: str) -> Gtk.Label:
-    lbl = Gtk.Label(label=text, xalign=0, wrap=True, max_width_chars=80)
-    lbl.get_style_context().add_class("status-idle")
-    return lbl
 
 
 def default_dir() -> str:
@@ -100,9 +94,9 @@ class InventoryExportDialog(Gtk.Dialog):
         self.target = Gtk.FileChooserButton(title="Zielordner wählen", action=Gtk.FileChooserAction.SELECT_FOLDER)
         self.target.set_current_folder(default_dir())
         box.pack_start(self.target, False, False, 0)
-        box.pack_start(_hint("Spalten: Name, Ordner, Hersteller, Modell, Seriennummer, CPU, RAM, Disks (Modell, "
-                             "Grösse, SMART), OS, Win-11-tauglich, Garantie bis, zuletzt verbunden, letztes Image, "
-                             "letztes Backup. Letztes Image/Backup nur mit verbundenem NAS."), False, False, 0)
+        box.pack_start(hint("Spalten: Name, Ordner, Hersteller, Modell, Seriennummer, CPU, RAM, Disks (Modell, "
+                            "Grösse, SMART), OS, Win-11-tauglich, Garantie bis, zuletzt verbunden, letztes Image, "
+                            "letztes Backup. Letztes Image/Backup nur mit verbundenem NAS.", 80), False, False, 0)
 
         for w in (self.r_all, self.r_folder, self.r_marked):
             w.connect("toggled", lambda _w: self._update())
@@ -120,7 +114,7 @@ class InventoryExportDialog(Gtk.Dialog):
     @staticmethod
     def _title(text: str) -> Gtk.Label:
         lbl = Gtk.Label(xalign=0)
-        lbl.set_markup(f"<b>{GLib.markup_escape_text(text)}</b>")
+        lbl.set_markup(f"<b>{esc(text)}</b>")
         return lbl
 
     def _on_toggle(self, _cell, path) -> None:

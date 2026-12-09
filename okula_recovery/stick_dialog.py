@@ -14,7 +14,7 @@ from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 from okula_recovery import agentclient, helperlauf, isofetch, network, stick  # noqa: E402
 from okula_recovery.helperlauf import HelperRun  # noqa: E402
-from okula_recovery.uikit import confirm, confirm_error, info  # noqa: E402
+from okula_recovery.uikit import append_log, confirm, confirm_error, info  # noqa: E402
 
 HELPER = "/usr/local/sbin/okula-make-stick"
 UNPLUG_HINT = "Stick erst abziehen, wenn „Stick fertig“ erscheint."
@@ -389,10 +389,8 @@ class StickDialog(UsbJobMixin, Gtk.Dialog):
         self.busy = busy
         self._update_sensitivity()
 
-    def append_log(self, text: str) -> None:
-        buf = self.log.get_buffer()
-        buf.insert(buf.get_end_iter(), text + "\n")
-        self.log.scroll_to_iter(buf.get_end_iter(), 0, False, 0, 0)
+    def append_log(self, text: str) -> bool:
+        return append_log(self.log, text, stamp=False)
 
     def required_size(self) -> int:
         """Mindestgrösse des Sticks für den Restore-Stick (ISO-Grösse geschätzt, falls noch keins gewählt)."""

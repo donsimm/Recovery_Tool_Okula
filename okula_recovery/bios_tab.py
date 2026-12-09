@@ -9,19 +9,15 @@ from typing import TYPE_CHECKING
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk, Pango  # noqa: E402
+from gi.repository import Gtk, Pango  # noqa: E402
 
 from okula_recovery import agentclient, biosinfo, devices  # noqa: E402
-from okula_recovery.uikit import confirm_error, numbered_section, remember_columns, run_async, scrolled  # noqa: E402
+from okula_recovery.uikit import confirm_error, esc, numbered_section, remember_columns, run_async, scrolled  # noqa: E402
 
 if TYPE_CHECKING:
     from okula_recovery.ui import MainWindow
 
 RED = "#c62828"
-
-
-def _esc(text: str) -> str:
-    return GLib.markup_escape_text(text or "")
 
 
 class BiosTab(Gtk.Box):
@@ -132,8 +128,8 @@ class BiosTab(Gtk.Box):
             return
         self.summary.set_text(biosinfo.summary(data, other, other_name))
         for r in biosinfo.compare(data, other, self.only_diff.get_active(), self.search.get_text()):
-            name = f"<b>{_esc(r['name'])}</b>" if r["important"] else _esc(r["name"])
-            here, there = _esc(r["here"]), _esc(r["other"])
+            name = f"<b>{esc(r['name'])}</b>" if r["important"] else esc(r["name"])
+            here, there = esc(r["here"]), esc(r["other"])
             if r["diff"]:
                 here, there = (f'<span foreground="{RED}"><b>{x}</b></span>' for x in (here, there))
             attr = r.get("attr") or {}
@@ -168,7 +164,7 @@ class BiosTab(Gtk.Box):
     def _read_done(self, result) -> bool:
         self.busy = False
         if isinstance(result, Exception):
-            self.summary.set_markup(f'<span foreground="{RED}">BIOS nicht lesbar: {_esc(str(result))}</span>')
+            self.summary.set_markup(f'<span foreground="{RED}">BIOS nicht lesbar: {esc(str(result))}</span>')
             self.btn_read.set_sensitive(self.connected() is not None)
             return False
         first = not self.dev.bios
@@ -194,8 +190,8 @@ class BiosTab(Gtk.Box):
         ok.get_style_context().add_class("destructive-action")
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=14)
         head = Gtk.Label(xalign=0, wrap=True)
-        head.set_markup(f"<b>{_esc(attr.get('display') or attr['name'])}</b> auf „{_esc(self.dev.name)}“\n"
-                        f"Jetzt: {_esc(attr.get('value', ''))}")
+        head.set_markup(f"<b>{esc(attr.get('display') or attr['name'])}</b> auf „{esc(self.dev.name)}“\n"
+                        f"Jetzt: {esc(attr.get('value', ''))}")
         box.pack_start(head, False, False, 0)
         if attr.get("possible"):
             value = Gtk.ComboBoxText()
@@ -215,7 +211,7 @@ class BiosTab(Gtk.Box):
         warn = biosinfo.risky(attr.get("display") or attr["name"])
         note = Gtk.Label(xalign=0, wrap=True)
         note.set_max_width_chars(70)
-        note.set_markup((f'<span foreground="{RED}">⚠ {_esc(warn)}</span>\n' if warn else "") +
+        note.set_markup((f'<span foreground="{RED}">⚠ {esc(warn)}</span>\n' if warn else "") +
                         "Gilt nach dem nächsten Neustart. Das Passwort geht verschlüsselt an den Agent und wird nicht "
                         "gespeichert.")
         box.pack_start(note, False, False, 0)

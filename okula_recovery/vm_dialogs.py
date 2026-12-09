@@ -10,15 +10,14 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
 from okula_recovery import nas, oslib, vm  # noqa: E402
+from okula_recovery.uikit import hint  # noqa: E402
 
 RED = "#c62828"
 GREY = "#757575"
 
 
 def _hint(text: str = "") -> Gtk.Label:
-    lbl = Gtk.Label(label=text, xalign=0, wrap=True, max_width_chars=70)
-    lbl.get_style_context().add_class("status-idle")
-    return lbl
+    return hint(text, 70)
 
 
 def hardware_rows(p: vm.VmProfile) -> list[tuple[str, str]]:

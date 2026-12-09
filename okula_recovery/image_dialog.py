@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import threading
-import time
 from typing import Callable
 
 import gi
@@ -13,6 +13,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
 from okula_recovery import agentclient, discovery, imaging, nas  # noqa: E402
+from okula_recovery.uikit import append_log  # noqa: E402
 
 
 def method_label(part: dict) -> str:
@@ -117,9 +118,7 @@ class ImageDialog(Gtk.Dialog):
     # ---------- Infos vom Agent ----------
 
     def append_log(self, text: str) -> bool:
-        buf = self.log.get_buffer()
-        buf.insert(buf.get_end_iter(), time.strftime("%H:%M:%S ") + text + "\n")
-        self.log.scroll_to_iter(buf.get_end_iter(), 0, False, 0, 0)
+        append_log(self.log, text)
         return False
 
     def _load_info(self) -> None:
@@ -181,6 +180,8 @@ class ImageDialog(Gtk.Dialog):
         try:
             self.start_job(disk, self.name.get_text().strip(), self.shutdown.get_active())
         except Exception as e:
+            # Jeder Fehler beim Vorbereiten gehört als Meldung in den Dialog, statt ihn unbemerkt zu schliessen.
+            logging.getLogger(__name__).exception("Auftrag nicht gestartet")
             self.append_log(f"Nicht gestartet: {e}")
             return
         self.destroy()

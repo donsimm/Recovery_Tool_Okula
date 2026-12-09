@@ -18,8 +18,9 @@ from okula_recovery.bios_tab import BiosTab  # noqa: E402
 from okula_recovery.hw_tab import HwTab  # noqa: E402
 from okula_recovery.automation_tab import AutomationTab  # noqa: E402
 from okula_recovery.snapshot_tab import SnapshotTab  # noqa: E402
-from okula_recovery.uikit import (ask_text, confirm, confirm_error, numbered_section, power_buttons,  # noqa: E402
+from okula_recovery.uikit import (ask_text, confirm, confirm_error, esc, numbered_section, power_buttons,  # noqa: E402
                                   remember_columns, run_async, scrolled)
+from okula_recovery.uikit import hint as hint_label  # noqa: E402
 
 if TYPE_CHECKING:
     from okula_recovery.ui import MainWindow
@@ -589,7 +590,7 @@ class DeviceWindow(Gtk.Window):
         show = Gtk.CheckButton(label="Anzeigen")
         show.connect("toggled", lambda b: entry.set_visibility(b.get_active()))
         grid.attach(show, 1, 2, 1, 1)
-        hint = self._hint("Nur root-lesbar auf dem Server gespeichert. Ob der Schlüssel passt, zeigt sich beim "
+        hint = hint_label("Nur root-lesbar auf dem Server gespeichert. Ob der Schlüssel passt, zeigt sich beim "
                           "nächsten Backup (die Partition wird nur lesend geöffnet).")
         grid.attach(hint, 0, 3, 2, 1)
         dlg.get_content_area().add(grid)
@@ -687,7 +688,7 @@ class DeviceWindow(Gtk.Window):
         row.pack_start(self.btn_wake, False, False, 0)
         row.pack_start(self.btn_wake_agent, False, False, 0)
         wake.pack_start(row, False, False, 0)
-        self.wake_text = self._hint("Am Gerät muss Wake-on-LAN im BIOS/UEFI aktiv sein und das Netzwerkkabel stecken. "
+        self.wake_text = hint_label("Am Gerät muss Wake-on-LAN im BIOS/UEFI aktiv sein und das Netzwerkkabel stecken. "
                                     "Das Gerät muss im selben Netz wie der Server sein.")
         wake.pack_start(self.wake_text, False, False, 0)
 
@@ -706,7 +707,7 @@ class DeviceWindow(Gtk.Window):
         self.request_check = Gtk.CheckButton(label="Beim nächsten Start den Agent laden (danach wieder normal)")
         self.request_check.connect("toggled", self._on_request_toggled)
         first.pack_start(self.request_check, False, False, 0)
-        first.pack_start(self._hint(
+        first.pack_start(hint_label(
             "Das Gerät fragt bei jedem Start zuerst das Tool. Ohne Auftrag startet es nach etwa 2 Sekunden normal von "
             "der Festplatte; ist ein Agent angefordert, startet der Agent. Ändern nur, während das Gerät mit dem "
             "Agent verbunden ist (UEFI). Ist der Server aus, dauert der Start etwas länger (Netzwerk-Wartezeit)."),
@@ -714,7 +715,7 @@ class DeviceWindow(Gtk.Window):
 
         if self.dev.is_vm:
             section = numbered_section(box, "", "Virtuelle Maschine", "Einschalten über libvirt statt Wake-on-LAN")
-            section.pack_start(self._hint(
+            section.pack_start(hint_label(
                 "Einschalten, Ausschalten und Bildschirm über die Knöpfe oben (oder Rechtsklick in der Geräteliste). "
                 "Die Startreihenfolge stellt das Tool selbst ein: normal von der Disk, nach „Einschalten und Agent "
                 "starten“ einmal über das Netzwerk (Agent). Bei laufender VM gilt das Häkchen unten für den nächsten "
@@ -785,20 +786,14 @@ class DeviceWindow(Gtk.Window):
         states, events = result
         text, ok = pxelog.summary(events, states)
         color = {True: "#2e7d32", False: "#c62828"}.get(ok)
-        esc = GLib.markup_escape_text(text)
-        self.pxe_summary.set_markup(f'<span foreground="{color}">{esc}</span>' if color else esc)
+        safe = esc(text)
+        self.pxe_summary.set_markup(f'<span foreground="{color}">{safe}</span>' if color else safe)
         self.pxe_store.clear()
         for e in reversed(events[-60:]):                 # neueste zuoberst
-            esc = GLib.markup_escape_text(e.text)
+            safe = esc(e.text)
             c = {True: "#2e7d32", False: "#c62828"}.get(e.ok)
-            self.pxe_store.append([e.clock, f'<span foreground="{c}">{esc}</span>' if c else esc])
+            self.pxe_store.append([e.clock, f'<span foreground="{c}">{safe}</span>' if c else safe])
         return False
-
-    @staticmethod
-    def _hint(text: str) -> Gtk.Label:
-        lbl = Gtk.Label(label=text, xalign=0, wrap=True)
-        lbl.get_style_context().add_class("status-idle")
-        return lbl
 
     def _on_netfirst_switch(self, switch, _param) -> None:
         if getattr(self, "_netboot_updating", False):

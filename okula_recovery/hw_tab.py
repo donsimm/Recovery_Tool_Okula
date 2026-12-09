@@ -9,22 +9,18 @@ from typing import TYPE_CHECKING
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk, Pango  # noqa: E402
+from gi.repository import Gtk, Pango  # noqa: E402
 
 from okula_recovery import devices, hwreport  # noqa: E402
-from okula_recovery.uikit import confirm_error, numbered_section, remember_columns, scrolled  # noqa: E402
+from okula_recovery.uikit import confirm_error, esc, numbered_section, remember_columns, scrolled  # noqa: E402
 
 if TYPE_CHECKING:
     from okula_recovery.ui import MainWindow
 
 
-def _esc(text: str) -> str:
-    return GLib.markup_escape_text(text or "")
-
-
 def chip(status: str) -> str:
     return (f'<span foreground="{hwreport.COLOR.get(status, "#757575")}"><b>{hwreport.SYMBOL.get(status, "?")} '
-            f'{_esc(hwreport.LABEL.get(status, ""))}</b></span>')
+            f'{esc(hwreport.LABEL.get(status, ""))}</b></span>')
 
 
 class HwTab(Gtk.Box):
@@ -127,7 +123,7 @@ class HwTab(Gtk.Box):
             self.verdict.set_text("Noch kein Test")
             return
         status = hwreport.overall(report)
-        self.verdict.set_markup(f'<span foreground="{hwreport.COLOR[status]}"><b>{_esc(hwreport.verdict(report))}'
+        self.verdict.set_markup(f'<span foreground="{hwreport.COLOR[status]}"><b>{esc(hwreport.verdict(report))}'
                                 "</b></span>")
         for r in report.get("results") or []:
             tip = "\n".join([r.get("summary", "")] + list(r.get("details") or []))

@@ -13,7 +13,7 @@ from gi.repository import Gtk, Pango  # noqa: E402
 from okula_recovery import jobs, stick, usbjobs, usbtools  # noqa: E402
 from okula_recovery.stick_dialog import (JOB_WINDOWS, UsbJobMixin, helper_subcommand, ident_args,  # noqa: E402
                                          job_cancel_requested, result_status, show_job_window)
-from okula_recovery.uikit import confirm, scrolled  # noqa: E402
+from okula_recovery.uikit import append_log, confirm, scrolled  # noqa: E402
 from okula_recovery.usbtools import DiskInfo, disk_details, gb  # noqa: E402
 
 
@@ -110,9 +110,7 @@ class _UsbDialog(UsbJobMixin, Gtk.Dialog):
         raise NotImplementedError
 
     def _log(self, text: str) -> bool:
-        buf = self.log.get_buffer()
-        buf.insert(buf.get_end_iter(), text + "\n")
-        self.log.scroll_to_iter(buf.get_end_iter(), 0, False, 0, 0)
+        append_log(self.log, text, stamp=False)
         return False
 
     def _line(self, line: str) -> bool:

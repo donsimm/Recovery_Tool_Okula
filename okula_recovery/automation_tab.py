@@ -13,6 +13,7 @@ from gi.repository import GLib, Gtk  # noqa: E402
 from okula_recovery import (automation, bandwidth, config, devices, distribute, imagecheck, linuxsetup,  # noqa: E402
                             projekt, warranty, wintweaks, winunattend)
 from okula_recovery.uikit import ask_text, confirm, confirm_error, numbered_section, run_async, scrolled  # noqa: E402
+from okula_recovery.uikit import hint as _hint  # noqa: E402
 
 if TYPE_CHECKING:
     from okula_recovery.ui import MainWindow
@@ -22,16 +23,8 @@ HINT = ("Die Automatisierung läuft einmal und schaltet sich nach erfolgreichem 
         "(Agent-Stick oder Netzwerkstart) – am Gerät bricht Esc ab.")
 
 
-def _hint(text: str) -> Gtk.Label:
-    lbl = Gtk.Label(label=text, xalign=0, wrap=True)
-    lbl.get_style_context().add_class("status-idle")
-    return lbl
-
-
 def _hint_wrapped(text: str, width: int = 95) -> Gtk.Label:
-    lbl = _hint(text)
-    lbl.set_max_width_chars(width)
-    return lbl
+    return _hint(text, width)
 
 
 def computer_name_text(name: str) -> str:
@@ -161,14 +154,14 @@ class AutomationTab(Gtk.Box):
         self.pack_start(top, False, False, 0)
         self.pack_start(_hint(HINT), False, False, 0)
         self.rearm = Gtk.CheckButton(label="Nach 3 Tagen wieder einschalten")
-        self.rearm.connect("toggled", lambda _c: self._changed())
+        self._wire("toggled", self.rearm)
         self.pack_start(self.rearm, False, False, 0)
         # nur VMs: Snapshot der Disk direkt vor dem Auftrag
         self.snapshot = Gtk.CheckButton(label="Vorher Snapshot", no_show_all=not dev.is_vm)
         self.snapshot.set_tooltip_text("Direkt vor dem Start einen Snapshot der Disk der VM erstellen (Reiter "
                                        "„Snapshots“) – damit lässt sich der Stand davor in Sekunden zurückholen. "
                                        "Schlägt der Snapshot fehl, startet die Automatisierung nicht.")
-        self.snapshot.connect("toggled", lambda _c: self._changed())
+        self._wire("toggled", self.snapshot)
         self.pack_start(self.snapshot, False, False, 0)
 
         # Vorlagen
@@ -186,7 +179,7 @@ class AutomationTab(Gtk.Box):
         grid = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=12)
         s1 = numbered_section(grid, "1", "Backup", "Option")
         self.backup = Gtk.CheckButton(label="Vorher sichern, bevor das Image zurückgespielt wird")
-        self.backup.connect("toggled", lambda _c: self._changed())
+        self._wire("toggled", self.backup)
         s1.pack_start(self.backup, False, False, 0)
         self.backup_files = Gtk.RadioButton(label="Benutzerdaten aller Benutzer auf der Zieldisk (Desktop, Dokumente, "
                                                   "Bilder … wie „Backup erstellen“) – schnell, klein")
@@ -207,18 +200,18 @@ class AutomationTab(Gtk.Box):
             r.pack_start(b, False, False, 0)
         s2.pack_start(r, False, False, 0)
         self.image = Gtk.ComboBoxText()
-        self.image.connect("changed", lambda _c: self._changed())
+        self._wire("changed", self.image)
         s2.pack_start(self.image, False, False, 0)
         self.image_warning = Gtk.Label(xalign=0, wrap=True, no_show_all=True)   # letzte Prüfung: beschädigt
         s2.pack_start(self.image_warning, False, False, 0)
         self.adapt = Gtk.CheckButton(label="Ist die Zieldisk kleiner als das Image: Image dafür anpassen "
                                            "(neues Image, Original bleibt – dauert länger)")
-        self.adapt.connect("toggled", lambda _c: self._changed())
+        self._wire("toggled", self.adapt)
         s2.pack_start(self.adapt, False, False, 0)
         r = Gtk.Box(spacing=8)
         r.pack_start(Gtk.Label(label="Zieldisk", xalign=0), False, False, 0)
         self.disk = Gtk.ComboBoxText(hexpand=True)
-        self.disk.connect("changed", lambda _c: self._changed())
+        self._wire("changed", self.disk)
         r.pack_start(self.disk, True, True, 0)
         s2.pack_start(r, False, False, 0)
         s2.pack_start(_hint("Die Zieldisk wird über ihre Seriennummer erkannt. Steckt eine andere Disk im Gerät, "
@@ -229,18 +222,18 @@ class AutomationTab(Gtk.Box):
         self.custom_text = Gtk.Label(xalign=0, wrap=True, selectable=True)
         s3.pack_start(self.custom_text, False, False, 0)
         self.swiss = Gtk.CheckButton(label="Region Schweiz: Formate de-CH, Tastatur Schweiz, Zeitzone Zürich")
-        self.swiss.connect("toggled", lambda _c: self._changed())
+        self._wire("toggled", self.swiss)
         s3.pack_start(self.swiss, False, False, 0)
         r = Gtk.Box(spacing=8)
         r.pack_start(Gtk.Label(label="Lokales Konto", xalign=0), False, False, 0)
         self.account = Gtk.Entry(placeholder_text="leer = Windows fragt beim ersten Start", width_chars=30)
-        self.account.connect("changed", lambda _e: self._changed())
+        self._wire("changed", self.account)
         r.pack_start(self.account, False, False, 0)
         r.pack_start(_hint("Passwort beim ersten Anmelden setzen (wird nirgends gespeichert)"), False, False, 0)
         s3.pack_start(r, False, False, 0)
         self.copy_profile = Gtk.CheckButton(label=winunattend.COPY_PROFILE_LABEL)
         self.copy_profile.set_tooltip_text(winunattend.COPY_PROFILE_TOOLTIP)
-        self.copy_profile.connect("toggled", lambda _c: self._changed())
+        self._wire("toggled", self.copy_profile)
         s3.pack_start(self.copy_profile, False, False, 0)
         # Software installieren – beim ersten Start nach der Ersteinrichtung (gleiche Liste wie im Dialog)
         from okula_recovery.software_ui import SoftwareChooser
@@ -256,7 +249,7 @@ class AutomationTab(Gtk.Box):
         self.software = SoftwareEntryChooser(on_change=self._changed, flow=True)
         s4.pack_start(self.software, False, False, 0)
         self.testfiles = Gtk.CheckButton(label=distribute.TESTFILES)
-        self.testfiles.connect("toggled", lambda _c: self._changed())
+        self._wire("toggled", self.testfiles)
         s4.pack_start(self.testfiles, False, False, 0)
         s4.pack_start(Gtk.Label(label="Content-Projekte:", xalign=0), False, False, 0)
         self.projects_box = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4)
@@ -268,7 +261,7 @@ class AutomationTab(Gtk.Box):
         for key, label in (("reboot", "Neustart (startet danach Windows)"), ("poweroff", "Herunterfahren"),
                            ("none", "Nichts – Gerät bleibt im Agent")):
             self.finish.append(key, label)
-        self.finish.connect("changed", lambda _c: self._changed())
+        self._wire("changed", self.finish)
         s5.pack_start(self.finish, False, False, 0)
 
         self.problems = Gtk.Label(xalign=0, wrap=True)
@@ -422,6 +415,11 @@ class AutomationTab(Gtk.Box):
         s.projects = [n for n, c in self.project_checks.items() if c.get_active()]
         s.finish = self.finish.get_active_id() or "reboot"
         return s
+
+    def _wire(self, signal: str, *widgets) -> None:
+        """Jede Änderung der Widgets meldet sich bei `_changed`."""
+        for w in widgets:
+            w.connect(signal, lambda *_a: self._changed())
 
     def _changed(self) -> None:
         if self._updating:
