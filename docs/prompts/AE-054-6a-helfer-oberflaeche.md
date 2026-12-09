@@ -1,6 +1,6 @@
 # Ä-054 Paket 6a – Helfer Oberfläche (ohne Hintergrundarbeit)
 
-Status: freigegeben 09.12.2026 (Dominik: „ja, starte so“ – 6a sonnet, 6b Hintergrundarbeit danach mit opus)
+Status: umgesetzt (Commit d299189)
 
 ## Rolle und Einstieg
 
