@@ -1,4 +1,4 @@
-"""USB-Vorgänge im Tool: Root-Helfer starten, Ausgabe auswerten, zuverlässig abbrechen (B-029).
+"""USB-Vorgänge im Tool: Root-Helfer starten, Ausgabe auswerten, zuverlässig abbrechen.
 
 Gilt für USB klonen, USB formatieren, Agent-USB-Stick (bzw. Restore-Stick) und Boot-Stick aus ISO.
 
@@ -9,7 +9,7 @@ an den Helfer weiter), nach KILL_TIMEOUT SIGKILL. Der Helfer selbst beendet sich
 
 Gerät verschwunden: Das Tool prüft alle PROBE_EVERY Sekunden, ob die Datenträger noch da sind (usbguard.current).
 
-Ä-052: Jeder Vorgang läuft als Auftrag im JobManager des Hauptfensters (Gerät USB_DEVICE, Art KIND, ohne
+Jeder Vorgang läuft als Auftrag im JobManager des Hauptfensters (Gerät USB_DEVICE, Art KIND, ohne
 Geräte-Verlauf) und erscheint in der Auftragsliste „USB-Vorgänge“. Datenträger eines laufenden Vorgangs sind belegt
 (in_use) – erkannt an Pfad oder Seriennummer, damit ein umgesteckter Stick belegt bleibt.
 
@@ -210,7 +210,7 @@ class HelperProcess:
         return ok, error
 
 
-# ---------- Ä-052: Auftragsliste, belegte Datenträger ----------
+# ---------- Auftragsliste, belegte Datenträger ----------
 
 USB_DEVICE = "usb"        # Geräte-ID der USB-Vorgänge im JobManager (kein Gerät, kein Verlauf)
 KIND = "usb"

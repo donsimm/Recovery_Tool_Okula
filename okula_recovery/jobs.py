@@ -39,8 +39,8 @@ class Job:
     phase: str = ""                # Schritt bei mehrstufigen Aufträgen, z. B. „Image prüfen (1/2)“
     phase_fraction: float = 0.0    # Fortschritt innerhalb des Schritts
     phase_started: float = 0.0     # time.monotonic() beim Start des Schritts
-    source: str = ""               # gelesenes Image/ISO/Backup auf dem NAS (B-026: währenddessen gesperrt)
-    uses: list[str] = field(default_factory=list)   # weitere gelesene Pfade (Ä-048: Programme der Software-Bibliothek)
+    source: str = ""               # gelesenes Image/ISO/Backup auf dem NAS – währenddessen gesperrt
+    uses: list[str] = field(default_factory=list)   # weitere gelesene Pfade, z. B. Programme der Software-Bibliothek
     rebased: tuple[float, float] | None = None  # (Zeit, Fortschritt) bei geänderter Bandbreite: Restzeit ab da
 
     @property
@@ -96,20 +96,20 @@ def _inside(path: str, folder: str) -> bool:
 
 
 def is_cancel_error(e: BaseException) -> bool:
-    """B-028: Ist die Ausnahme selbst der Abbruch (AgentError(„Abgebrochen …“), Cancelled …)? Ein anderer Fehler
+    """Ist die Ausnahme selbst der Abbruch (AgentError(„Abgebrochen …“), Cancelled …)? Ein anderer Fehler
     bleibt ein Fehler, auch wenn danach noch Abbrechen gedrückt wurde."""
     return type(e).__name__ == "Cancelled" or str(e).lstrip().lower().startswith("abgebrochen")
 
 
 def image_has_windows(src: dict) -> bool:
-    """B-028: Enthält die Quelle eines Images (agentclient.image_source) eine NTFS-Partition (Windows erwartet)?"""
+    """Enthält die Quelle eines Images (agentclient.image_source) eine NTFS-Partition (Windows erwartet)?"""
     parts = (src.get("source") or {}).get("partitions") or []
     return (any((p.get("fstype") or "").lower() == "ntfs" for p in parts)
             or any((st.get("variant") or "").lower() == "ntfs" for st in src.get("steps") or []))
 
 
 def customize_problems(results: list[dict], windows: bool = False) -> list[str]:
-    """B-028: Ergebnisse von agentclient.customize, die kein Erfolg sind – „error“, „not_generalized“ und, wenn ein
+    """Ergebnisse von agentclient.customize, die kein Erfolg sind – „error“, „not_generalized“ und, wenn ein
     Windows-Image zurückgespielt wurde, kein Windows in der Ergebnisliste. Leer = alles angepasst."""
     out = []
     for r in results:
@@ -124,14 +124,14 @@ def customize_problems(results: list[dict], windows: bool = False) -> list[str]:
 
 
 def busy_message(what: str, job: Job, device: str = "", action: str = "löschen/verschieben") -> str:
-    """B-026: Meldung, wenn Löschen/Verschieben gesperrt ist; device: Name des Geräts des Auftrags (Ä-048)."""
+    """Meldung, wenn Löschen/Verschieben gesperrt ist; device: Name des Geräts des Auftrags."""
     where = f" auf „{device}“" if device else ""
     return f"{what} wird gerade von „{job.title}“{where} verwendet – erst nach Ende {action}."
 
 
 def busy_check(jm: "JobManager", device_name: Callable[[str], str] = lambda _id: "",
                action: str = "löschen oder ändern") -> Callable[[str | Path, str], str]:
-    """Ä-048: Prüfung für die Software-Bibliothek (software.Busy): Meldung „… wird gerade von „<Auftrag>“ auf
+    """Prüfung für die Software-Bibliothek (software.Busy): Meldung „… wird gerade von „<Auftrag>“ auf
     „<Gerät>“ verwendet …“, wenn ein laufender Auftrag den Pfad liest, sonst „“."""
     def check(path: str | Path, what: str) -> str:
         job = jm.in_use(path)
@@ -152,7 +152,7 @@ def eta_text(seconds: float | None) -> str:
 class JobManager:
     def __init__(self, on_change: Callable[[Job], None] = lambda job: None):
         self.on_change = on_change
-        self.start_note: Callable[[], str] | None = None   # z. B. „Bandbreite begrenzt auf …“ (I-030)
+        self.start_note: Callable[[], str] | None = None   # z. B. „Bandbreite begrenzt auf …“
         self.jobs: list[Job] = []
         self.lock = threading.Lock()
         self._ids = itertools.count(1)
@@ -197,18 +197,18 @@ class JobManager:
                 eta_text(None if None in rests else max(rests)))
 
     def busy_paths(self) -> list[tuple[str, Job]]:
-        """B-026: (gelesener Pfad, Auftrag) aller laufenden Aufträge, die eine Datei/einen Ordner vom NAS lesen."""
+        """(gelesener Pfad, Auftrag) aller laufenden Aufträge, die eine Datei/einen Ordner vom NAS lesen."""
         with self.lock:
             return [(_norm(p), j) for j in self.jobs if j.running for p in ([j.source] if j.source else []) + j.uses]
 
     def use(self, job: Job, *paths: str | Path) -> None:
-        """Ä-048: Der Auftrag liest zusätzlich diese Pfade (Programme der Software-Bibliothek) – gesperrt bis zum
+        """Der Auftrag liest zusätzlich diese Pfade (Programme der Software-Bibliothek) – gesperrt bis zum
         Ende des Auftrags wie job.source."""
         with self.lock:
             job.uses.extend(str(p) for p in paths if p and str(p) not in job.uses)
 
     def in_use(self, *paths: str | Path) -> Job | None:
-        """B-026: Laufender Auftrag, der einen der Pfade liest – auch eine Datei *in* einem der Ordner bzw. der
+        """Laufender Auftrag, der einen der Pfade liest – auch eine Datei *in* einem der Ordner bzw. der
         Ordner, in dem einer der Pfade liegt (Image-Ordner). None = frei zum Löschen/Verschieben."""
         wanted = [_norm(p) for p in paths if p]
         for source, job in self.busy_paths():
@@ -218,7 +218,7 @@ class JobManager:
 
     def start(self, device_id: str, kind: str, disk: str, title: str,
               work: Callable[["Job", "JobManager"], str], source: str | Path = "") -> Job:
-        """source: gelesenes Image/ISO/Backup auf dem NAS (B-026: Löschen/Verschieben gesperrt, solange es läuft)."""
+        """source: gelesenes Image/ISO/Backup auf dem NAS – Löschen/Verschieben gesperrt, solange es läuft."""
         with self.lock:
             if any(j.running and j.device_id == device_id and j.disk == disk for j in self.jobs):
                 raise agentclient.AgentError(f"Auf {disk} läuft bereits ein Auftrag")
@@ -236,7 +236,7 @@ class JobManager:
                 job.state, job.fraction = DONE, 1.0
                 self.log(job, f"Fertig{': ' + job.result if job.result else ''}")
             except Exception as e:  # jeder Fehler gehört ins Log des Auftrags
-                # B-028: nur der Abbruch selbst zählt als abgebrochen – ein Fehler davor behält seine Ursache
+                # nur der Abbruch selbst zählt als abgebrochen – ein Fehler davor behält seine Ursache
                 cancelled = job.cancel.is_set() and is_cancel_error(e)
                 job.state = CANCELLED if cancelled else FAILED
                 self.log(job, f"{'Abgebrochen' if cancelled else 'Fehler'}: {e}")
@@ -271,7 +271,7 @@ class JobManager:
 
 def hwtest_work(ip: str, key: bytes, port: int, level: str, disks: list[str],
                 after: Callable[[Job, dict | None, Exception | None], None]):
-    """Hardware-Test (I-023): Fortschritt je Bereich, Ergebnis je Bereich ins Log; after(job, bericht, fehler)."""
+    """Hardware-Test: Fortschritt je Bereich, Ergebnis je Bereich ins Log; after(job, bericht, fehler)."""
     from okula_recovery import hwreport
 
     def work(job: Job, jm: JobManager) -> str:
@@ -346,7 +346,7 @@ SOFTWARE_LATER = ("Wird beim ersten Windows-Start als SYSTEM still installiert (
 def software_plan(nas_root: str, names: list[str], log: Callable[[str], None],
                   use: Callable[..., None] | None = None):
     """Gewählte Programme → software.Plan; Zeilen fürs Log. Nichts installierbar → Fehler.
-    use (Ä-048): erhält die Ordner der übertragenen Programme (JobManager.use – gesperrt bis zum Auftragsende)."""
+    use: erhält die Ordner der übertragenen Programme (JobManager.use – gesperrt bis zum Auftragsende)."""
     from okula_recovery import software
     plan = software.plan(nas_root, names)
     if use is not None:
@@ -366,7 +366,7 @@ SOFTWARE_NEXT = ("Wird beim nächsten Windows-Start als SYSTEM still installiert
 
 OFFLINE_LATE = ("das Startskript setzt es beim Start; Startmenü, Wetter bzw. Sperrbildschirm greifen evtl. erst nach "
                 "einem weiteren Neustart (Windows wartet bei der Anmeldung nicht auf das Startskript)")
-# B-021: Editionen, für die Microsoft Learn die Richtlinien gegen Werbe-Platzhalter aufführt
+# Editionen, für die Microsoft Learn die Richtlinien gegen Werbe-Platzhalter aufführt
 # (Policy CSP Experience/AllowWindowsConsumerFeatures, DisableCloudOptimizedContent)
 ADS_EDITIONS = ("Enterprise", "Education")
 ADS_HINT = ("Werbe-Platzhalter im Startmenü (z. B. WhatsApp, LinkedIn, Adobe Express) kann Microsoft trotzdem dazu "
@@ -382,7 +382,7 @@ def _ads_allowed(edition: str) -> bool:
 
 
 def offline_lines(requested: dict | None, result: dict) -> list[str]:
-    """B-020: Logzeilen zum Teil, den der Agent vor dem Windows-Start offline schreibt (Antwort des Agents)."""
+    """Logzeilen zum Teil, den der Agent vor dem Windows-Start offline schreibt (Antwort des Agents)."""
     if not requested:
         return []
     if result.get("offline_error"):
@@ -397,7 +397,7 @@ def offline_lines(requested: dict | None, result: dict) -> list[str]:
     lines = []
     if (requested.get("lock_screen_off") and not off.get("lock_screen_off")) or \
             (requested.get("consumer_off") and not off.get("consumer_off")):
-        # Agent von B-020: kennt die neuen Werte nicht (setzt nur Startmenü/Widgets)
+        # älterer Agent: kennt diese Werte nicht (setzt nur Startmenü/Widgets)
         lines.append("Hinweis: Agent zu alt für Sperrbildschirm bzw. Werbe-Richtlinie vor dem Windows-Start "
                      "(Agent-Stick bzw. Netzwerkstart neu erstellen) – " + OFFLINE_LATE)
     if off.get("start") == "set":
@@ -408,7 +408,7 @@ def offline_lines(requested: dict | None, result: dict) -> list[str]:
         if off.get("hints"):
             lines.append("Hinweis: " + "; ".join(map(str, off["hints"])) + " – das Startskript versucht es nochmals")
         from okula_recovery import wintweaks
-        if not wintweaks.start_pins_ppkg():                    # B-022: kein „gesetzt = wirkt“
+        if not wintweaks.start_pins_ppkg():                    # gesetzt heisst nicht, dass es wirkt
             lines.append("Hinweis Startmenü: " + wintweaks.START_GPO_HINT)
     elif off.get("start") == "old":
         lines.append(f"Startmenü: Windows-Build {off.get('build')} vor 24H2 – setzt nur das Startskript "
@@ -440,9 +440,8 @@ def offline_lines(requested: dict | None, result: dict) -> list[str]:
 def send_software(ip: str, key: bytes, port: int, disk: str, nas_root: str, names: list[str], device: str,
                   log: Callable[[str], None], progress: Callable[[float], None], cancel: threading.Event,
                   later: str = SOFTWARE_LATER, use: Callable[..., None] | None = None):
-    """Software installieren (I-020) nach dem Zurückspielen, in der Automatisierung bzw. an einem Gerät mit
-    Windows (Ä-044): Installer und Skript ans Gerät; gibt (Plan, Antwort des Agents) zurück. use: siehe
-    software_plan (Ä-048)."""
+    """Software installieren nach dem Zurückspielen, in der Automatisierung bzw. an einem Gerät mit
+    Windows: Installer und Skript ans Gerät; gibt (Plan, Antwort des Agents) zurück. use: siehe software_plan."""
     from okula_recovery import software
     plan = software_plan(nas_root, names, log, use)
     script = software.build_script(plan.entries, device)
@@ -456,18 +455,18 @@ def send_software(ip: str, key: bytes, port: int, disk: str, nas_root: str, name
 
 
 def software_history(what: str) -> str:
-    """Verlauf (Ä-044): „Software installieren (VLC media player 3.0.24, …) – wird beim nächsten Start installiert“."""
+    """Verlauf: „Software installieren (VLC media player 3.0.24, …) – wird beim nächsten Start installiert“."""
     return f"{what} – wird beim nächsten Start installiert"
 
 
 def software_work(ip: str, key: bytes, port: int, disk: str, nas_root: str, names: list[str], device: str,
                   after: Callable[[Job, str | None, Exception | None], None]):
-    """Software installieren an einem Gerät mit Windows (Ä-044): wie nach dem Zurückspielen (send_software), aber
+    """Software installieren an einem Gerät mit Windows: wie nach dem Zurückspielen (send_software), aber
     auf ein schon eingerichtetes Windows; after(job, Kurzform der Programme, fehler) trägt den Verlauf ein."""
     from okula_recovery import software
 
     def work(job: Job, jm: JobManager) -> str:
-        jm.use(job, *software.entry_paths(nas_root, names))        # Ä-048: ab Start gesperrt
+        jm.use(job, *software.entry_paths(nas_root, names))        # ab Start gesperrt
         try:
             jm.progress(job, 0.0, "Software wird übertragen")
             plan, result = send_software(ip, key, port, disk, nas_root, list(names), device,
@@ -490,7 +489,7 @@ def software_work(ip: str, key: bytes, port: int, disk: str, nas_root: str, name
 
 
 def _has_windows(image: str | Path, source_disk: str | None) -> bool:
-    """B-028: Windows im Image erwartet? Lässt sich die Quelle nicht lesen, gilt: nein (keine Zusatzwarnung)."""
+    """Windows im Image erwartet? Lässt sich die Quelle nicht lesen, gilt: nein (keine Zusatzwarnung)."""
     try:
         return image_has_windows(agentclient.image_source(image, source_disk))
     except Exception:  # nur für die Warnung – das Zurückspielen ist schon gelungen
@@ -500,11 +499,11 @@ def _has_windows(image: str | Path, source_disk: str | None) -> bool:
 def restore_work(ip: str, key: bytes, port: int, image: str, target: str, source_disk: str | None, verify: bool,
                  after: Callable[[Job, str | None, Exception | None], None], customize: dict | None = None,
                  adapt: dict | None = None, software: dict | None = None, tweak: dict | None = None):
-    """customize: {"unattend", "hostname", "copy_profile"} – danach Master-Image anpassen (Name, Key …; Ä-040:
+    """customize: {"unattend", "hostname", "copy_profile"} – danach Master-Image anpassen (Name, Key,
     Einstellungen des Administrators, Taskleiste).
     adapt: {"target_size", "nas_root"} – Image zuerst für die kleinere Zieldisk anpassen (neues Image).
-    software: {"nas_root", "names", "device"} – danach Software installieren (I-020, beim ersten Start).
-    tweak: {"template", "keys", "device"} – danach Windows anpassen (Ä-046: Startskript nach der Software,
+    software: {"nas_root", "names", "device"} – danach Software installieren (beim ersten Start).
+    tweak: {"template", "keys", "device"} – danach Windows anpassen (Startskript nach der Software,
     Offline-Teil wie „Windows anpassen“)."""
     def work(job: Job, jm: JobManager) -> str:
         def progress(ev: dict) -> None:
@@ -535,7 +534,7 @@ def restore_work(ip: str, key: bytes, port: int, image: str, target: str, source
 
         current = {"path": image, "disk": source_disk}
         problems: list[str] = []
-        if software and software.get("names"):          # Ä-048: Programme ab Start gesperrt
+        if software and software.get("names"):          # Programme ab Start gesperrt
             from okula_recovery import software as softlib
             jm.use(job, *softlib.entry_paths(software["nas_root"], software["names"]))
         try:
@@ -567,7 +566,7 @@ def restore_work(ip: str, key: bytes, port: int, image: str, target: str, source
                         "none": "nichts zu tun"}.get(action, r.get("detail") or action or "unbekanntes Ergebnis"))
                     if copy_profile and action == "unattend":
                         jm.log(job, f"  {r.get('part', '?')}: {winunattend.taskbar_log(r)}")
-                # B-028: Fehler beim Anpassen nicht als „angepasst“ melden – Warnung im Ergebnis
+                # Fehler beim Anpassen nicht als „angepasst“ melden – Warnung im Ergebnis
                 problems = customize_problems(results, _has_windows(current["path"], current["disk"]))
                 for p in problems:
                     jm.log(job, f"  Warnung: {p}")
@@ -579,7 +578,7 @@ def restore_work(ip: str, key: bytes, port: int, image: str, target: str, source
                                   job.cancel, use=lambda *p: jm.use(job, *p))
                 except Exception as e:
                     raise agentclient.AgentError(f"Zurückgespielt, aber Software nicht übertragen: {e}") from None
-            if tweak:                       # Ä-046: nach der Software (scripts.ini: Software zuerst)
+            if tweak:                       # nach der Software (scripts.ini: Software zuerst)
                 jm.progress(job, 1.0, "Windows anpassen wird übertragen", "Windows anpassen", 0.5)
                 send_tweak_choice(ip, key, port, target, tweak, lambda line: jm.log(job, line))
         except Exception as e:
@@ -622,8 +621,8 @@ def grow_restore_work(virsh, name: str, grow_gb: int, target: str,
                       failed: Callable[[str, bool], None] = lambda message, cancelled: None,
                       agent_timeout: float = 300, clock: Callable[[], float] = time.monotonic,
                       sleep: Callable[[float], None] = time.sleep):
-    """Ä-037 „VM-Disk vergrössern und zurückspielen“ in einem Auftrag:
-    1. VM herunterfahren (sauber, nach 60 s hart) – 2. Disk auf grow_gb vergrössern (Virsh.grow_disk) –
+    """„VM-Disk vergrössern und zurückspielen“ in einem Auftrag:
+    1. VM herunterfahren (sauber, nach vm.SHUTDOWN_TIMEOUT hart) – 2. Disk auf grow_gb vergrössern (grow_disk) –
     3. einschalten mit Agent (Netzwerkstart), auf einen *neuen* Agent warten (last_seen nach dem Einschalten),
        prüfen, dass die Zieldisk jetzt gross genug ist – „Vorher Snapshot“ erst jetzt (sonst sperrt er das
        Vergrössern) – 4. restore(agent) = restore_work mit dem neuen Agent.
@@ -698,7 +697,7 @@ def grow_restore_work(virsh, name: str, grow_gb: int, target: str,
                                 "unverändert).")
                 else:
                     jm.log(job, "Nichts zurückgespielt.")
-                failed(str(e), job.cancel.is_set() and is_cancel_error(e))    # Ä-048: Fehler bleibt Fehler
+                failed(str(e), job.cancel.is_set() and is_cancel_error(e))    # Fehler bleibt Fehler
             raise
 
     return work
@@ -709,7 +708,7 @@ TWEAK_SETUP_LATER = ("Startmenü, Widgets, Sperrbildschirm und Microsoft-Benutze
                      "ersten Anmeldung (als SYSTEM). Protokoll am Gerät: C:\\Windows\\Temp\\okula-windows-anpassen.log")
 TWEAK_SETUP_SOFTWARE = ("Reihenfolge: zuerst die Software, danach Windows anpassen (wartet höchstens {min} min auf die "
                         "Installation)")
-# B-013: Microsoft Learn „Add a Custom Script to Windows Setup“ – SetupComplete.cmd ist mit OEM-Schlüssel abgeschaltet
+# Microsoft Learn „Add a Custom Script to Windows Setup“ – SetupComplete.cmd ist mit OEM-Schlüssel abgeschaltet
 TWEAK_SETUP_OEM = ("Hinweis: Ist der Windows-Schlüssel ein OEM-Schlüssel (z. B. aus dem BIOS), startet Windows "
                    "SetupComplete laut Microsoft nicht (ausser Enterprise) – dann setzt das Startskript die übrigen "
                    "Einstellungen beim ersten Start, evtl. erst während der ersten Anmeldung (Store-Apps spätestens im "
@@ -720,8 +719,8 @@ def install_work(ip: str, key: bytes, port: int, iso: str, index: int, opts, dis
                  after: Callable[[Job, str | None, Exception | None], None], software: dict | None = None,
                  tweak: dict | None = None):
     """Windows-Direktinstallation: Übertragen (1/2), Teilen der install.wim (2/2, falls nötig).
-    software: {"nas_root", "names", "device"} – Programme kommen mit auf die Setup-Partition (I-020).
-    tweak: {"template", "keys", "device"} – Windows anpassen beim Aufsetzen (Ä-046, wintweaks.choice)."""
+    software: {"nas_root", "names", "device"} – Programme kommen mit auf die Setup-Partition.
+    tweak: {"template", "keys", "device"} – Windows anpassen beim Aufsetzen (wintweaks.choice)."""
     from okula_recovery import winsetup, wintweaks, winunattend
 
     def work(job: Job, jm: JobManager) -> str:
@@ -730,7 +729,7 @@ def install_work(ip: str, key: bytes, port: int, iso: str, index: int, opts, dis
             soft = None
             if software and software.get("names"):
                 from okula_recovery import software as softlib
-                jm.use(job, *softlib.entry_paths(software["nas_root"], software["names"]))     # Ä-048
+                jm.use(job, *softlib.entry_paths(software["nas_root"], software["names"]))
                 soft = software_plan(software["nas_root"], list(software["names"]), lambda line: jm.log(job, line),
                                      lambda *p: jm.use(job, *p))
             jm.log(job, "Windows-Medium auf dem NAS wird gelesen")
@@ -776,7 +775,7 @@ def install_work(ip: str, key: bytes, port: int, iso: str, index: int, opts, dis
             jm.log(job, "Software: " + ", ".join(e.label for e in plan.software) + " – " + (
                 "wird beim ersten Start im Audit-Modus installiert und landet so im Master-Image"
                 if getattr(opts, "audit_mode", False) else SOFTWARE_LATER))
-        if plan.tweak:                          # Ä-046
+        if plan.tweak:
             jm.log(job, f"Windows anpassen ({wintweaks.choice_summary(plan.tweak)}):")
             for line in wintweaks.describe_lines(plan.tweak["keys"]):
                 jm.log(job, line)
@@ -785,7 +784,7 @@ def install_work(ip: str, key: bytes, port: int, iso: str, index: int, opts, dis
                 jm.log(job, TWEAK_SETUP_SOFTWARE.format(min=winsetup.SOFTWARE_WAIT_MIN))
             if getattr(opts, "product_key", ""):
                 jm.log(job, TWEAK_SETUP_OEM)
-        if getattr(opts, "audit_mode", False):  # I-038: was am Gerät als Nächstes zu tun ist
+        if getattr(opts, "audit_mode", False):  # was am Gerät als Nächstes zu tun ist
             jm.log(job, winunattend.AUDIT_NEXT_STEPS)
         after(job, boot, None)
         return f"Windows-Installation auf {disk} gestartet (Boot{boot})"
@@ -868,7 +867,7 @@ def backup_work(ip: str, key: bytes, port: int, disk: str, sources: list[dict], 
             jm.log(job, "  Notiz: " + note)
         for line in description:
             jm.log(job, "  · " + line)
-        if bitlocker:       # I-012: nur die Partitionen, nie den Schlüssel
+        if bitlocker:       # nur die Partitionen, nie den Schlüssel
             jm.log(job, "  · BitLocker nur lesend entsperrt: " + ", ".join(Path(p).name for p in sorted(bitlocker)))
         try:
             path = backups.run_backup(ip, key, port, disk, sources, root, device, mode, storage, description,
@@ -951,8 +950,8 @@ TWEAK_GENERALIZED = ("Windows ist generalisiert (Sysprep, Ersteinrichtung steht 
 
 def tweak_work(ip: str, key: bytes, port: int, disk: str, script: str, lines: list[str],
                after: Callable[[Job, str | None, Exception | None], None], offline: dict | None = None):
-    """Windows anpassen (I-039): Skript (im Tool erzeugt, wintweaks.build_script) als einmaliges Startskript ablegen.
-    lines = gewählte Optionen fürs Log – das Skript selbst (ggf. mit Passwort) kommt nie ins Log. offline (B-020):
+    """Windows anpassen: Skript (im Tool erzeugt, wintweaks.build_script) als einmaliges Startskript ablegen.
+    lines = gewählte Optionen fürs Log – das Skript selbst (ggf. mit Passwort) kommt nie ins Log. offline:
     Teil, den der Agent vor dem Windows-Start schreibt (wintweaks.offline_request)."""
     def work(job: Job, jm: JobManager) -> str:
         try:
@@ -973,8 +972,8 @@ def tweak_work(ip: str, key: bytes, port: int, disk: str, script: str, lines: li
 
 def send_tweak(ip: str, key: bytes, port: int, disk: str, script: str, offline: dict | None,
                log: Callable[[str], None]) -> dict:
-    """Windows anpassen ans Gerät (I-039, Ä-046 auch nach dem Zurückspielen und in der Automatisierung):
-    Startskript ablegen und den Teil vor der ersten Anmeldung offline schreiben (B-020); Antwort des Agents."""
+    """Windows anpassen ans Gerät (auch nach dem Zurückspielen und in der Automatisierung):
+    Startskript ablegen und den Teil vor der ersten Anmeldung offline schreiben; Antwort des Agents."""
     result = agentclient.tweak(ip, key, disk, script, port, **({"offline": offline} if offline else {}))
     how = "ersetzt (noch nicht umgesetzte Einstellungen von vorher verworfen)" if result.get("replaced") \
         else "abgelegt"
@@ -993,7 +992,7 @@ def send_tweak(ip: str, key: bytes, port: int, disk: str, script: str, offline: 
 
 
 def send_tweak_choice(ip: str, key: bytes, port: int, disk: str, tweak: dict, log: Callable[[str], None]) -> str:
-    """Ä-046: Auswahl {"template", "keys", "device"} nach dem Zurückspielen bzw. in der Automatisierung senden.
+    """Auswahl {"template", "keys", "device"} nach dem Zurückspielen bzw. in der Automatisierung senden.
     Rückgabe: Kurzform für den Verlauf. Fehler als AgentError („Zurückgespielt, aber …“)."""
     from okula_recovery import wintweaks
     choice = wintweaks.clean_choice(tweak)

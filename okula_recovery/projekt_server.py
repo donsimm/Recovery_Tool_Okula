@@ -1,4 +1,4 @@
-"""Projektübersicht (I-034): kleiner Webserver im Tool-Prozess, nur auf 127.0.0.1, mit Token in der URL.
+"""Projektübersicht: kleiner Webserver im Tool-Prozess, nur auf 127.0.0.1, mit Token in der URL.
 
 Seiten (HTML/CSS/JS) liegen im Paket unter ``assets/projekt/``. Lesen: ``GET /<token>/api/daten``.
 Schreiben nur per ``POST`` mit JSON (``Content-Type: application/json``) – eine fremde Webseite kann ohne

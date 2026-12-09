@@ -1,4 +1,4 @@
-"""Projektübersicht (I-034): Doku des Repos einlesen und Rückmeldungen speichern – ohne GTK, gut testbar.
+"""Projektübersicht: Doku des Repos einlesen und Rückmeldungen speichern – ohne GTK, gut testbar.
 
 Datenquelle sind die Markdown-Dateien in ``<Projektordner>/docs`` (TESTS.md, AENDERUNGEN.md, UEBERGABE.md,
 prompts/*.md). Sie werden nur gelesen. Rückmeldungen (Häkchen, Kommentare, Wünsche, neue Notizen) liegen in

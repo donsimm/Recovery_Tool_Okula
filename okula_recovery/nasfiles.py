@@ -97,7 +97,7 @@ def list_dir(root: str | Path, rel: str = "") -> list[Entry]:
         if e.name.startswith(".") and e.name.endswith(".okula.json"):
             continue  # Beschreibung einer ISO (Betriebssysteme) – gehört zur ISO, nicht in die Liste
         if folder_colors.is_color_file(e.name):
-            continue  # Farbe des Ordners (folder_colors, I-043) – kein Inhalt
+            continue  # Farbe des Ordners (folder_colors) – kein Inhalt
         try:
             st = e.stat(follow_symlinks=False)
             is_dir = e.is_dir(follow_symlinks=False)
@@ -285,7 +285,7 @@ def copy_in(root: str | Path, rel: str, plan: CopyPlan,
                         if os.path.islink(p) or not os.path.isfile(p):
                             continue
                         copy_file(p, out_dir / name, os.path.join(src.name, os.path.relpath(p, src)))
-            nas.rename_retry(partial, target, what="den Ordner" if partial.is_dir() else "die Datei",   # B-030
+            nas.rename_retry(partial, target, what="den Ordner" if partial.is_dir() else "die Datei",   # SMB hält Dateien noch kurz offen
                              on_wait=lambda: progress(done, plan.bytes, nas.FINISHING))
         except BaseException:
             if partial.is_dir() and not partial.is_symlink():

@@ -31,7 +31,7 @@ class Folder:
     rel: str                       # relativ zu Archiv, z. B. „Zürich/Buchhaltung“
     folders: list["Folder"] = field(default_factory=list)
     images: list[nas.ImageInfo] = field(default_factory=list)
-    color: str | None = None        # Farbe des Ordners (folder_colors, I-043)
+    color: str | None = None        # Farbe des Ordners (folder_colors)
 
     def count(self) -> int:
         return len(self.images) + sum(f.count() for f in self.folders)

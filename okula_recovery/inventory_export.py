@@ -1,4 +1,4 @@
-"""Inventar-Export (I-013): Geräte als CSV (Excel) und PDF je Ordner oder alle in einem PDF.
+"""Inventar-Export: Geräte als CSV (Excel) und PDF je Ordner oder alle in einem PDF.
 
 - Umfang: alle Geräte, ein Ordner (mit Unterordnern) oder markierte Geräte.
 - CSV: UTF-8 mit BOM, Semikolon – öffnet sich in Excel (de-CH) direkt richtig.

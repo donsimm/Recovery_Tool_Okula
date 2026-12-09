@@ -24,7 +24,7 @@ CHUNK = 1024 * 1024
 
 _HEADER = struct.Struct(">cI")
 
-# Bandbreite (I-030): nur das Tool setzt einen Limiter (bandwidth.Limiter); Agent und Tests: keiner.
+# Bandbreite: nur das Tool setzt einen Limiter (bandwidth.Limiter); Agent und Tests: keiner.
 _limiter = None
 
 
@@ -74,9 +74,9 @@ def connect(host: str, key: bytes, port: int = PORT, timeout: float = 15.0) -> s
 
 def send_json(sock: socket.socket, obj: dict) -> None:
     # „replace“: Platzhalter für Bytes in alter Kodierung (z. B. BIOS-Namen in Windows-1252) werden zu „?“,
-    # statt die Verbindung mit UnicodeEncodeError abzubrechen (B-005)
+    # statt die Verbindung mit UnicodeEncodeError abzubrechen
     if "cmd" in obj and "now" not in obj:
-        # B-021: Jede Anfrage des Tools („cmd“ – der Agent sendet nur „type“) trägt die Uhrzeit des Servers
+        # Jede Anfrage des Tools („cmd“ – der Agent sendet nur „type“) trägt die Uhrzeit des Servers
         # (Sekunden seit 1970, UTC); der Agent stellt danach seine Uhr (agent.sync_clock)
         obj = {**obj, "now": round(time.time(), 3)}
     payload = json.dumps(obj, ensure_ascii=False).encode("utf-8", "replace")

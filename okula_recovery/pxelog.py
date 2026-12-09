@@ -1,4 +1,4 @@
-"""Netzwerkstart sichtbar machen (Ä-034): was die PXE-Dienste je Gerät gesehen haben.
+"""Netzwerkstart sichtbar machen: was die PXE-Dienste je Gerät gesehen haben.
 
 Quelle: Journal von okula-pxe.service (dnsmasq mit log-dhcp: Proxy-DHCP und TFTP) und okula-pxe-http.service
 (Live-System und Agent-Teil per HTTP). Lesen darf das Journal nur root – der Root-Helfer liefert die Zeilen
@@ -6,7 +6,7 @@ Quelle: Journal von okula-pxe.service (dnsmasq mit log-dhcp: Proxy-DHCP und TFTP
     Anfrage (BIOS/UEFI) → Antwort (Bootdatei) bzw. keine Antwort → Bootlader/grub/Kernel/initrd per TFTP →
     Live-System und Agent-Teil per HTTP → Agent startet
 TFTP und HTTP kennen nur die IP; die MAC kommt aus Dateinamen mit MAC (okula/mode/<mac>, pxelinux.cfg/01-<mac>),
-der HTTP-Meldung (seit Ä-034 mit MAC) oder der ARP-Tabelle.
+der HTTP-Meldung (mit MAC) oder der ARP-Tabelle.
 Kein GTK hier.
 """
 

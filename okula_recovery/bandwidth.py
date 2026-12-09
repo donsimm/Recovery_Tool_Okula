@@ -1,4 +1,4 @@
-"""Bandbreite begrenzen (I-030): ein gemeinsamer Token-Bucket für alle Datenströme Tool ↔ Agent.
+"""Bandbreite begrenzen: ein gemeinsamer Token-Bucket für alle Datenströme Tool ↔ Agent.
 
 - Nur das Tool setzt einen Limiter (wire.set_limiter); der Agent und die Tests ohne Limiter bleiben unverändert.
 - Gezählt werden die Daten-Frames in wire.send_data/recv_frame. Beim Empfangen bremst das verzögerte Lesen den

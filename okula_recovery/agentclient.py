@@ -48,7 +48,7 @@ def key_path() -> Path:
 
 
 def _read_key(path: Path) -> bytes | None:
-    """Schlüssel aus der Datei; None = Datei fehlt. Vorhanden, aber leer/ungültig → AgentError (B-027):
+    """Schlüssel aus der Datei; None = Datei fehlt. Vorhanden, aber leer/ungültig → AgentError:
     nie still einen neuen Schlüssel erzeugen, sonst lehnen alle Agent-Sticks ab."""
     try:
         text = path.read_text()
@@ -178,7 +178,7 @@ def bootorder(ip: str, key: bytes, action: str = "status", saved: list[str] | No
 
 
 def bootnext(ip: str, key: bytes, target: str, port: int = wire.PORT) -> dict:
-    """Ä-045: Startziel für den nächsten Start („windows“ oder „agent“) über UEFI-BootNext.
+    """Startziel für den nächsten Start („windows“ oder „agent“) über UEFI-BootNext.
     Antwort {set, label, via, uefi, message}; set = "" heisst: nicht steuerbar (Grund in message)."""
     with _connect(ip, key, port) as sock:
         wire.send_json(sock, {"cmd": "bootnext", "target": target})
@@ -204,7 +204,7 @@ def _bios_call(ip: str, key: bytes, port: int, request: dict, kind: str) -> dict
 
 
 def bios(ip: str, key: bytes, port: int = wire.PORT) -> dict:
-    """BIOS lesen (I-032): Grundangaben, UEFI-Startreihenfolge, Einstellungen über firmware-attributes."""
+    """BIOS lesen: Grundangaben, UEFI-Startreihenfolge, Einstellungen über firmware-attributes."""
     return _bios_call(ip, key, port, {"cmd": "bios"}, "bios")["data"]
 
 
@@ -216,7 +216,7 @@ def bios_set(ip: str, key: bytes, name: str, value: str, password: str = "", por
 
 def hwtest(ip: str, key: bytes, level: str, disks: list[str], progress: Callable[[dict], None],
            cancel: threading.Event, port: int = wire.PORT) -> dict:
-    """Hardware-Test (I-023) auf dem Agent; progress(ev) für step_start/progress/step. Gibt den Bericht zurück."""
+    """Hardware-Test auf dem Agent; progress(ev) für step_start/progress/step. Gibt den Bericht zurück."""
     with _connect(ip, key, port) as sock:
         sock.settimeout(180)          # der Agent meldet sich mindestens alle paar Sekunden
         wire.send_json(sock, {"cmd": "hwtest", "level": level, "disks": disks})
@@ -309,7 +309,7 @@ def _new_image_dir(base: Path) -> tuple[Path, Path]:
 
 
 def _missing_files(meta: dict, current: dict | None) -> str:
-    """B-027: Was fehlt noch, damit das Image vollständig ist? Leer = vollständig."""
+    """Was fehlt noch, damit das Image vollständig ist? Leer = vollständig."""
     if "plan" not in meta:
         return "Beginn der Übertragung (begin)"
     if current is not None:
@@ -403,7 +403,7 @@ def create_image(ip: str, key: bytes, disk: str, nas_root: str | Path, machine: 
             _fsync_file(fh)
         _fsync_dir(work)
         from okula_recovery import nas   # erst hier: nas.py liegt nicht auf dem Restore-Stick (RESTORE_MODULES)
-        nas.rename_retry(work, final, again="Image nochmals erstellen",   # B-030: SMB hält Dateien noch kurz offen
+        nas.rename_retry(work, final, again="Image nochmals erstellen",   # SMB hält Dateien noch kurz offen
                          on_wait=lambda: progress({"phase": "note", "message": nas.FINISHING}))
         _fsync_dir(final.parent)
         progress({"phase": "done", "path": str(final), "total_bytes": received})
@@ -621,7 +621,7 @@ def install_windows(ip: str, key: bytes, iso_path: str | Path, plan, disk: str, 
     """
     from okula_recovery import udf  # nur hier gebraucht
 
-    nas_files = list(getattr(plan, "nas_files", []) or [])   # I-020: Software vom NAS
+    nas_files = list(getattr(plan, "nas_files", []) or [])   # Software vom NAS
     total = sum(e.size for _p, e in plan.files) + sum(s for _p, s, _src in nas_files) or 1
     sent = 0
     started = time.monotonic()
@@ -739,7 +739,7 @@ def customize(ip: str, key: bytes, disk: str, unattend: str, hostname: str, port
               copy_profile: bool = False) -> list[dict]:
     """Systeme auf der Disk anpassen: Windows-Master (Sysprep) → unattend.xml, Linux → Hostname.
     Ergebnis je Partition: {part, system, action} mit action unattend | hostname | not_generalized | none | error.
-    copy_profile (Ä-040): Taskleiste des Administrators ins Standardprofil – Ergebnis „taskbar“ bei „unattend“
+    copy_profile: Taskleiste des Administrators ins Standardprofil – Ergebnis „taskbar“ bei „unattend“
     (fehlt bei einem älteren Agent)."""
     with _connect(ip, key, port) as sock:
         sock.settimeout(300)
@@ -754,10 +754,10 @@ def customize(ip: str, key: bytes, disk: str, unattend: str, hostname: str, port
 
 
 def tweak(ip: str, key: bytes, disk: str, script: str, port: int = wire.PORT, offline: dict | None = None) -> dict:
-    """Windows anpassen (I-039): Skript als einmaliges Startskript auf die Windows-Partition legen lassen.
-    offline (B-020): Teil, den der Agent gleich in die ausgeschaltete Windows-Installation schreibt
+    """Windows anpassen: Skript als einmaliges Startskript auf die Windows-Partition legen lassen.
+    offline: Teil, den der Agent gleich in die ausgeschaltete Windows-Installation schreibt
     (wintweaks.offline_request). Antwort: {part, state (installed | generalized), replaced, gpo, version} und
-    "offline" bzw. "offline_error" (fehlt beides trotz Auftrag: Agent älter als B-020)."""
+    "offline" bzw. "offline_error" (fehlt beides trotz Auftrag: Agent ohne Offline-Teil)."""
     req = {"cmd": "tweak", "disk": disk, "script": script}
     if offline:
         req["offline"] = offline
@@ -773,7 +773,7 @@ def tweak(ip: str, key: bytes, disk: str, script: str, port: int = wire.PORT, of
 def deliver(ip: str, key: bytes, disk: str, items: list[str], files, total: int, progress: Progress,
             cancel: threading.Event, port: int = wire.PORT) -> dict:
     """Ordner auf den öffentlichen Desktop: files liefert (Typ "file"/"dir", Pfad, Grösse, mtime, Quelle).
-    Ä-051: ein Eintrag kann eine einzelne Datei sein – ein älterer Agent legt dafür einen Ordner an und scheitert."""
+    Ein Eintrag kann eine einzelne Datei sein – ein älterer Agent legt dafür einen Ordner an und scheitert."""
     try:
         return _send_files(ip, key, port, {"cmd": "deliver", "disk": disk, "items": items, "bytes": total}, files,
                            total, progress, cancel)
@@ -789,7 +789,7 @@ DELIVER_TOO_OLD = ("Agent zu alt für einzelne Dateien aus Software – Agent-St
 
 def software(ip: str, key: bytes, disk: str, items: list[str], files, total: int, script: str,
              progress: Progress, cancel: threading.Event, port: int = wire.PORT) -> dict:
-    """Software installieren (I-020): Installer nach ProgramData\\Okula\\Software und Startskript ablegen lassen.
+    """Software installieren: Installer nach ProgramData\\Okula\\Software und Startskript ablegen lassen.
     Antwort: {part, state (installed | generalized), files, bytes, replaced, gpo, version}."""
     return _send_files(ip, key, port, {"cmd": "software", "disk": disk, "items": items, "bytes": total,
                                        "script": script}, files, total, progress, cancel)
@@ -845,7 +845,7 @@ def countdown(ip: str, key: bytes, seconds: int, title: str, cancel: threading.E
               tick: Callable[[int], None] = lambda left: None, port: int = wire.PORT) -> str:
     """Countdown am Gerät (Esc bricht ab) und im Tool (cancel). Ergebnis: start | esc | tool.
     Nur ein alter Agent ohne Countdown („Unbekannter Befehl“) lässt das Tool selbst herunterzählen.
-    B-027: Ist das Gerät nicht erreichbar, bricht die Verbindung ab oder meldet es kein Ergebnis, gibt es einen
+    Ist das Gerät nicht erreichbar, bricht die Verbindung ab oder meldet es kein Ergebnis, gibt es einen
     AgentError („abgebrochen“) – nie „start“, denn ein Esc am Gerät könnte verloren gegangen sein."""
     lost = "Verbindung zum Gerät während des Countdowns abgebrochen – nicht gestartet"
     end = time.monotonic() + seconds

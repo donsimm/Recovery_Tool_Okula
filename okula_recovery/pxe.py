@@ -307,7 +307,7 @@ class Handler(BaseHTTPRequestHandler):
             self._once_done()
 
     def _note(self, text: str) -> None:
-        """Meldung mit MAC und IP ins Journal – für das Netzwerkstart-Protokoll im Tool (pxelog, Ä-034)."""
+        """Meldung mit MAC und IP ins Journal – für das Netzwerkstart-Protokoll im Tool (pxelog)."""
         ip = self.client_address[0]
         sys.stderr.write(f"{mac_of(ip, self.arp) or '00:00:00:00:00:00'} ({ip}): {text}\n")
         sys.stderr.flush()
@@ -436,7 +436,7 @@ def read_state(base: Path = PXE_DIR) -> dict:
 
 
 def is_active() -> bool:
-    try:   # B-032: mit Timeout – ein hängendes systemctl darf weder Tool noch Helfer festhalten
+    try:   # mit Timeout – ein hängendes systemctl darf weder Tool noch Helfer festhalten
         r = subprocess.run(["systemctl", "is-active", "--quiet", UNITS[0]], capture_output=True, timeout=10)
     except (OSError, subprocess.TimeoutExpired):
         return False
@@ -514,8 +514,8 @@ def main(argv: list[str]) -> int:
     s.add_argument("--server", required=True)
     sp.add_parser("stop")
     sp.add_parser("allow")
-    sp.add_parser("log")    # Protokoll der Dienste für das Tool (Ä-034)
-    sp.add_parser("refresh")  # vom systemd-Dienst vor dem Start: Schnittstelle neu ermitteln (br0, I-001)
+    sp.add_parser("log")    # Protokoll der Dienste für das Tool
+    sp.add_parser("refresh")  # vom systemd-Dienst vor dem Start: Schnittstelle neu ermitteln (br0)
     v = sp.add_parser("serve")  # vom systemd-Dienst
     v.add_argument("--bind", default="")
     args = ap.parse_args(argv)

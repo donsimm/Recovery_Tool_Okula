@@ -1,27 +1,17 @@
-"""Virtuelle Maschinen (I-001): Hardware-Profil → libvirt-VM, Aktionen über virsh (ohne GTK).
+"""Virtuelle Maschinen: Hardware-Profil → libvirt-VM, Aktionen über virsh (ohne GTK).
 
-Konzept und Profile: docs/VM.md. Grundsätze:
+Konzept, Profile und Grenzen von libvirt/QEMU: docs/VM.md und docs/TECHNIK.md. Grundsätze:
 - Nur Standard-Hardware (SATA/NVMe, Intel e1000e/e1000, Realtek rtl8139), keine virtio-Geräte – ein Image aus der VM
-  soll auf echten Geräten laufen. Einzige Ausnahme, nur auf Wunsch im Profil (I-041, Standard aus): der Kanal für den
+  soll auf echten Geräten laufen. Einzige Ausnahme, nur auf Wunsch im Profil (Standard aus): der Kanal für den
   QEMU-Gastagent (virtio-serial) in Test-VMs – damit lassen sich in Windows per virsh Befehle ausführen.
 - Netzwerk über die Brücke br0 (okula-bridge), VMs sind im LAN sichtbar; Agent über den Netzwerkstart.
 - virsh -c qemu:///system als Benutzer (Gruppe libvirt), Disks als qcow2 im Speicherpool „okula“.
   In der VM steht die Disk als Datei (type="file"), nicht als Pool-Volume: Nur für Dateien legt virt-aa-helper
-  die AppArmor-Freigabe an, sonst bricht der Start mit „Permission denied“ ab. Angelegt, vergrössert und
-  gelöscht wird sie weiterhin über den Pool (vol-create-as/vol-resize/vol-delete).
+  die AppArmor-Freigabe an. Angelegt, vergrössert und gelöscht wird sie über den Pool.
 - Das Profil liegt als JSON in den Metadaten der VM; damit lässt es sich später wieder lesen und ändern.
-
-Snapshots (Auftrag 4) als externe qcow2-Overlays im Pool-Verzeichnis, verwaltet vom Tool selbst (Metadaten in der VM,
-eigener Namensraum) statt über libvirts Snapshot-Verwaltung: libvirt 11.3 kann externe Snapshots anlegen und
-zurücksetzen, das Löschen (block-commit in die Backing-Datei) scheitert aber an AppArmor – virt-aa-helper verbietet
-das Schreiben in Backing-Dateien ausdrücklich („deny … w“). Gelöscht wird darum per block-stream (blockpull): Die
-Kind-Datei übernimmt die Daten, geschrieben wird nur in die oberste Datei einer angehaltenen Hilfs-VM. NVRAM und
-TPM-Zustand bleiben beim Zurücksetzen unverändert (Begründung in docs/VM.md).
-
-libvirt in Debian 13 ist 11.3: Der Disk-Bus „nvme“ kommt erst mit 11.5. Eine NVMe-Disk wird darum als SATA-Disk
-definiert (libvirt verwaltet Rechte und AppArmor) und per <qemu:override> zum QEMU-Gerät „nvme“ umgebaut.
-QEMU 10.0 kennt für NVMe keinen Modellnamen – dort bleibt „QEMU NVMe Ctrl“. Der CPU-Name wird per -global gesetzt.
-Gehäusetyp (SMBIOS Typ 3) lässt sich weder in libvirt noch in QEMU setzen; er steht nur im Profil.
+- Snapshots sind externe qcow2-Overlays, verwaltet vom Tool selbst; gelöscht wird per block-stream in einer
+  angehaltenen Hilfs-VM, weil AppArmor das Schreiben in Backing-Dateien (block-commit) verbietet.
+- NVMe: libvirt 11.3 kennt den Disk-Bus „nvme“ nicht – SATA-Disk, per <qemu:override> zum QEMU-Gerät „nvme“ umgebaut.
 """
 
 from __future__ import annotations
@@ -64,16 +54,15 @@ DISK_BUSES = ("nvme", "sata")
 # rtl8139: in Windows 10/11 ohne mitgelieferten Treiber – nur für Linux sinnvoll.
 NIC_MODELS = ("e1000e", "e1000", "rtl8139")
 # Startarten: normal = Disk → Netzwerk; agent = einmal Netzwerk zuerst (Agent per Netzwerkstart); iso = einmal CD.
-# Nicht fest „Netzwerk zuerst“ wie bei echten Geräten: Beendet sich grub mit „von der Festplatte starten“ (exit),
-# zeigt OVMF (UEFI) das Setup-Menü statt den nächsten Eintrag zu starten – am Server geprüft (06.11.2026). Darum
-# stellt das Tool die Reihenfolge der laufenden VM um (set_boot_runtime), sobald der Agent verbunden ist.
+# Nicht fest „Netzwerk zuerst“ wie bei echten Geräten: Nach grub-„exit“ zeigt OVMF das Setup-Menü statt die Disk zu
+# starten – darum stellt das Tool die Reihenfolge der laufenden VM um (set_boot_runtime).
 START_MODES = ("normal", "agent", "iso")
 MIN_FREE_GB = 20            # so viel muss auf dem Server mindestens frei bleiben
 LOW_SPACE_GB = 50           # Snapshots: Warnung, wenn weniger frei ist
 SNAP_TITLE_MAX = 80
 RAM_RESERVE_MB = 2048       # für den Server selbst
 
-# I-041: QEMU-Gastagent in Test-VMs (Option im Profil, Standard aus)
+# QEMU-Gastagent in Test-VMs (Option im Profil, Standard aus)
 GUEST_AGENT_CHANNEL = "org.qemu.guest_agent.0"
 GUEST_AGENT_LABEL = "Gastagent (nur Test-VMs)"
 GUEST_AGENT_TAG = "Gastagent"            # Kennzeichen in Geräteliste und Gerätefenster
@@ -155,7 +144,7 @@ class VmProfile:
     cpu: CpuSpec = field(default_factory=CpuSpec)
     ram_mb: int = 4096
     smbios: Smbios = field(default_factory=Smbios)
-    guest_agent: bool = False         # I-041: Kanal für den QEMU-Gastagent (virtio-serial), nur Test-VMs
+    guest_agent: bool = False         # Kanal für den QEMU-Gastagent (virtio-serial), nur Test-VMs
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), ensure_ascii=False, sort_keys=True)
@@ -376,7 +365,7 @@ def domain_xml(p: VmProfile, boot: str = "normal", iso: str = "", disk_file: str
     _sub(video, "model", type="vga", vram="16384", heads="1", primary="yes")
     _sub(dev, "input", type="tablet", bus="usb")
     if p.guest_agent:
-        # I-041: Gastagent nur auf Wunsch (Test-VMs). Den Socket legt libvirt selbst an (ohne Pfad).
+        # Gastagent nur auf Wunsch (Test-VMs). Den Socket legt libvirt selbst an (ohne Pfad).
         _sub(dev, "controller", type="virtio-serial", index="0")
         channel = _sub(dev, "channel", type="unix")
         _sub(channel, "target", type="virtio", name=GUEST_AGENT_CHANNEL)
@@ -419,7 +408,7 @@ def profile_from_xml(xml: str) -> VmProfile | None:
         return None
 
 
-# ---------- Snapshots (I-001 Auftrag 4) ----------
+# ---------- Snapshots ----------
 #
 # Dateien im Pool-Verzeichnis: <Name>.qcow2 (ursprüngliche Disk) und <Name>.snap-<n>.qcow2 (Overlays).
 # Ein Snapshot friert die Datei ein, die bis dahin die Disk war („file“); die VM schreibt danach in ein neues
@@ -434,7 +423,7 @@ class Snapshot:
     auto: bool = False                # automatisch vor einer Aktion
     file: str = ""                    # eingefrorene Datei (Pfad im Pool-Verzeichnis)
     parent: int = 0                   # 0 = keiner (Datei ohne Backing)
-    info: dict = field(default_factory=dict)   # vom Tool: Inventar der Disks zum Zeitpunkt, „leer“ (Ä-036)
+    info: dict = field(default_factory=dict)   # vom Tool: Inventar der Disks zum Zeitpunkt, „leer“
     size: int = 0                     # belegter Platz der Datei (nur gelesen, nicht gespeichert)
     current: bool = False             # aktueller Stand baut hierauf auf (nur gelesen)
 
@@ -599,7 +588,7 @@ def profile_changes(a: VmProfile, b: VmProfile) -> list[str]:
 
 
 def guest_agent_text(answer: bool | None, state: str = "running") -> str:
-    """Statuszeile im Gerätefenster (I-041): None = wird geprüft."""
+    """Statuszeile im Gerätefenster: None = wird geprüft."""
     if state != "running":
         return "Gastagent: VM nicht eingeschaltet"
     if answer is None:
@@ -615,7 +604,7 @@ PROFILE_NOTES = {
 }
 
 
-# ---------- VM-Disk beim Zurückspielen vergrössern (Ä-037) ----------
+# ---------- VM-Disk beim Zurückspielen vergrössern ----------
 
 GB = 10**9
 GROW_RESERVE_MIN = 10 * GB          # Reserve im Pool beim Vergrössern: 10 % der Image-Daten, mindestens 10 GB
@@ -681,8 +670,8 @@ class RestoreWays:
 
 def restore_ways(need: int, grow_info: dict | str | None, adapt: list[str] | str | None) -> RestoreWays:
     """need = Grösse der Quelldisk (Byte). grow_info = {"snapshots", "pool_free", "image_used"} (Byte),
-    Fehlertext oder None (wird noch geprüft). adapt = Ergebnis der Ä-002-Prüfung: Plan-Zeilen, Fehlertext oder
-    None (wird noch geprüft)."""
+    Fehlertext oder None (wird noch geprüft). adapt = Ergebnis von „Image für kleinere Zieldisk anpassen“:
+    Plan-Zeilen, Fehlertext oder None (wird noch geprüft)."""
     if grow_info is None:
         grow = RestoreWays.PENDING
     elif isinstance(grow_info, str):
@@ -703,7 +692,7 @@ def grow_history(old_gb: int, new_gb: int) -> str:
     return f"VM-Disk von {old_gb} GB auf {new_gb} GB vergrössert"
 
 
-# ---------- Digitaler Zwilling: Hardware von einem Gerät übernehmen (I-001 Auftrag 3) ----------
+# ---------- Digitaler Zwilling: Hardware von einem Gerät übernehmen ----------
 
 TWIN_UUID_PREFIX = "0c1a0000"    # ersetzt die ersten 8 Hex-Stellen der System-UUID (Kennzeichen „Zwilling“)
 SMBIOS_MAX = 64                  # Länge der SMBIOS-Texte (Seriennummern) in der VM
@@ -871,7 +860,7 @@ def profile_from_inventory(inv: dict, server: ServerInfo, device_name: str = "")
         vendor = nic_vendor(driver)
         notes.append(f"Netzwerkkarte {(vendor + ' ') if vendor else ''}{driver} → Intel {nic_model}")
     notes.append("MAC-Adresse neu (eigene MAC der VM)")
-    # Grafikkarte nur als Information (I-037): die VM behält ihre Standard-Grafik
+    # Grafikkarte nur als Information: die VM behält ihre Standard-Grafik
     for g in sorted(inv.get("gpus") or [], key=lambda g: g.get("slot", "")):
         notes.append(f"Grafikkarte {gpu_text(g)} nicht nachgebildet (Standard-Grafik der VM)")
 
@@ -981,12 +970,12 @@ def twin_rows(inv: dict, p: VmProfile) -> list[tuple[str, str, str, str]]:
     return rows
 
 
-# Verlaufseinträge, nach denen auf der Disk einer VM ein System sein kann (Ä-036)
+# Verlaufseinträge, nach denen auf der Disk einer VM ein System sein kann
 SYSTEM_KINDS = ("install", "linux", "restore", "auto")
 
 
 def blank_disk(inv: dict, history: list[dict]) -> bool:
-    """Ä-036: Hatte die VM noch nie ein System? Ja, wenn keine Disk im Inventar Partitionen bzw. eine
+    """Hatte die VM noch nie ein System? Ja, wenn keine Disk im Inventar Partitionen bzw. eine
     Partitionstabelle hat und im Verlauf weder eine Installation noch ein Zurückspielen noch ein Start von ISO
     steht (von ISO lässt sich in der VM von Hand installieren). Nach dem Zurücksetzen auf einen Snapshot zählt
     nur der Verlauf danach, davor gilt der Stand des Snapshots (Eintrag mit „snapshot_blank“)."""
@@ -1274,7 +1263,7 @@ class Virsh:
         return True
 
     def guest_ping(self, name: str, timeout: int = GUEST_PING_TIMEOUT) -> bool:
-        """I-041: Antwortet der QEMU-Gastagent in der VM (guest-ping)? Kein Kanal, VM aus, qemu-ga fehlt → False.
+        """Antwortet der QEMU-Gastagent in der VM (guest-ping)? Kein Kanal, VM aus, qemu-ga fehlt → False.
         Dauert höchstens timeout Sekunden – nicht im GTK-Thread aufrufen."""
         try:
             out = self.virsh("qemu-agent-command", name, "--timeout", str(int(timeout)),
@@ -1330,7 +1319,7 @@ class Virsh:
         self._define(xml)
         return p
 
-    # --- VM-Disk beim Zurückspielen vergrössern (Ä-037) ---
+    # --- VM-Disk beim Zurückspielen vergrössern ---
 
     def pool_free(self) -> int:
         """Freier Platz im Pool „okula“ (Byte, pool-info); nicht lesbar → freier Platz im Pool-Ordner."""
@@ -1374,7 +1363,7 @@ class Virsh:
         self.set_profile(name, p)
         return old, int(size_gb)
 
-    # --- Snapshots (I-001 Auftrag 4) ---
+    # --- Snapshots ---
 
     def _layout(self, name: str) -> tuple[str, SnapState]:
         """(aktuelle Disk-Datei, Snapshots) aus der gespeicherten VM."""

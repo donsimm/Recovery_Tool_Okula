@@ -34,8 +34,8 @@ class Config:
     scan_network: str = ""  # leer = automatisch aus eigener Schnittstelle
     automation_max: int = 2         # höchstens so viele Automatisierungen gleichzeitig
     automation_paused: bool = False  # Hauptschalter: alle Automatisierungen angehalten
-    bandwidth: bandwidth.Settings = field(default_factory=bandwidth.Settings)  # I-030, Standard unbegrenzt
-    project_dir: str = ""  # Projektübersicht (I-034): Repo-Ordner, leer = ~/recovery_tool_okula
+    bandwidth: bandwidth.Settings = field(default_factory=bandwidth.Settings)  # Standard unbegrenzt
+    project_dir: str = ""  # Projektübersicht: Repo-Ordner, leer = ~/recovery_tool_okula
 
 
 def load(path: Path | None = None) -> Config:

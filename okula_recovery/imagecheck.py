@@ -1,4 +1,4 @@
-"""Image prüfen (I-007): Okula- und Clonezilla-Images auf dem Server prüfen – nur auf Knopfdruck, kein Zeitplan.
+"""Image prüfen: Okula- und Clonezilla-Images auf dem Server prüfen – nur auf Knopfdruck, kein Zeitplan.
 
 - Okula-Image: SHA256 jeder Datei gegen okula-image.json (agentclient.verify_image).
 - Clonezilla-Image: jedes Partitions-Image entpacken und mit partclone.chkimg bzw. der CRC der Kompression prüfen

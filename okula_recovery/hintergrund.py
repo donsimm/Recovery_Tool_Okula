@@ -1,4 +1,4 @@
-"""Hilfen für Abfragen im Hintergrund (Ä-048, R-ui 2 und 4) – ohne GTK, gut testbar.
+"""Hilfen für Abfragen im Hintergrund – ohne GTK, gut testbar.
 
 ``NasMount`` hält den zuletzt im Hintergrund ermittelten Zustand des NAS. Die Oberfläche fragt ``root`` ab, statt im
 GTK-Hauptthread ``os.path.ismount`` aufzurufen – das hängt, wenn der CIFS-Mount nicht mehr antwortet (Kabel, Switch).

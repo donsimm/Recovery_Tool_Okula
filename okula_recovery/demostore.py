@@ -1,10 +1,10 @@
-"""Demo-Speicher (Ä-027): lokaler Ordner für alle Daten des Demo-Geräts – das NAS wird nie gebraucht oder berührt.
+"""Demo-Speicher: lokaler Ordner für alle Daten des Demo-Geräts – das NAS wird nie gebraucht oder berührt.
 
 Aufbau wie auf dem NAS, damit die normalen Abläufe ohne Sonderfall laufen:
     <Konfig-Ordner>/demo/images/      Demo-Images (Disk-Image erstellen, fertige Demo-Images)
     <Konfig-Ordner>/demo/Backups/     Demo-Backups
     <Konfig-Ordner>/demo/Verteilen/   Software, Test Files, Content mit Beispielprojekten
-    <Konfig-Ordner>/demo/Software-Bibliothek/   drei erfundene Beispiel-Installer (Software installieren, Ä-041)
+    <Konfig-Ordner>/demo/Software-Bibliothek/   drei erfundene Beispiel-Installer (Software installieren)
 Fertige Demo-Images (wenige MB, als „demo“ markiert, gültige Prüfsummen):
     DEMO-Master-Win11        als Master-Image markiert – Prüfung ergibt ✔
     DEMO-Image-beschaedigt   gleich aufgebaut, ein Byte absichtlich verändert – Prüfung ergibt ✖
@@ -26,13 +26,13 @@ MASTER = "DEMO-Master-Win11"
 BROKEN = "DEMO-Image-beschaedigt"
 PROJECTS = ("Projekt Alpha", "Projekt Beta", "Schulung 2026")
 TITLE = "Demo (lokal, nicht auf dem NAS)"
-# Beispiel-Installer für die Software-Bibliothek (I-020, Ä-041) – keine echten Programme, nur die Kennungen
+# Beispiel-Installer für die Software-Bibliothek – keine echten Programme, nur die Kennungen
 DEMO_INSTALLERS = {
     "vlc-3.0.24-win64.exe": b"MZ Demo-Installer (erfunden) Nullsoft.NSIS.exehead",
     "AcroRdrDC_de_DE.msi": b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1 Demo-MSI (erfunden)",
     "Demo-Tool-Setup.exe": b"MZ Demo-Installer (erfunden) ohne bekannte Kennung",
 }
-# Beispiel für das Feld „Info“ (Ä-050)
+# Beispiel für das Feld „Info“
 DEMO_INFO = {"vlc-3.0.24-win64.exe": "Für alle Mietgeräte freigegeben.\nVor Office installieren (Demo-Beispiel)."}
 
 
@@ -51,7 +51,7 @@ def ensure(root: Path | None = None) -> Path:
         d.mkdir(parents=True, exist_ok=True)
     dist = distribute.ensure(root)
     samples = {
-        # Ä-051: Software-Einträge zur Auswahl – zwei Ordner und eine einzelne Datei
+        # Software-Einträge zur Auswahl – zwei Ordner und eine einzelne Datei
         dist / "Software" / "Demo-Installer.txt": "Beispiel – hier liegen Installationsprogramme.\n",
         dist / "Software" / "Browser" / "Liesmich.txt": "Beispiel-Ordner Browser (Demo).\n",
         dist / "Software" / "Treiber" / "Liesmich.txt": "Beispiel-Ordner Treiber (Demo).\n",
@@ -76,7 +76,7 @@ def ensure(root: Path | None = None) -> Path:
 
 
 def ensure_software(root: Path) -> None:
-    """Software-Bibliothek im Demo-Speicher (Ä-041) mit den Beispiel-Installern füllen, solange sie leer ist."""
+    """Software-Bibliothek im Demo-Speicher mit den Beispiel-Installern füllen, solange sie leer ist."""
     from okula_recovery import software
     if software.scan(root, write=False):
         return
@@ -165,5 +165,5 @@ def allowed_images(images: list[nas.ImageInfo], dev) -> list[nas.ImageInfo]:
 
 
 def nas_demo_images(images: list[nas.ImageInfo]) -> list[nas.ImageInfo]:
-    """Frühere Demo-Images auf dem NAS (vor Ä-027 entstanden) – werden ausgeblendet und zum Löschen angeboten."""
+    """Demo-Images auf dem NAS (älter als der lokale Demo-Speicher) – ausgeblendet und zum Löschen angeboten."""
     return [i for i in images if i.demo]

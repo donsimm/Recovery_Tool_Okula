@@ -23,8 +23,8 @@ MAX_PACKET = 8192
 PROTOCOL_VERSION = 1
 BEACON_TYPE = "okula-agent"
 ACK_TYPE = "okula-server"
-MIN_CONTROL_PORT = 1024   # Steuer-Port des Agents: nur 1024–65535 (Ä-048)
-MAX_AGENTS = 256          # höchstens so viele gleichzeitig verbundene Agents (Ä-048)
+MIN_CONTROL_PORT = 1024   # Steuer-Port des Agents: nur 1024–65535
+MAX_AGENTS = 256          # höchstens so viele gleichzeitig verbundene Agents
 
 
 @dataclass
@@ -174,14 +174,14 @@ def _int(v) -> int:
 
 
 def _port(v) -> int:
-    """Steuer-Port aus dem Beacon: nur 1024–65535, sonst 0 (= kein Steuerdienst). Ä-048 (R-client 6): das Tool
+    """Steuer-Port aus dem Beacon: nur 1024–65535, sonst 0 (= kein Steuerdienst). Das Tool
     soll sich nicht zu beliebigen Diensten im LAN verbinden lassen (z. B. Port 22, 445)."""
     port = _int(v)
     return port if port >= MIN_CONTROL_PORT else 0
 
 
 class BeaconLimit:
-    """Ä-048 (R-client 6): höchstens PER_IP Beacons je Absender-IP in WINDOW Sekunden; mehr werden verworfen (kein
+    """Höchstens PER_IP Beacons je Absender-IP in WINDOW Sekunden; mehr werden verworfen (kein
     Ack, keine Auswertung). Ein Agent sendet etwa alle 3 s – genug Reserve für mehrere Agents hinter einer IP.
     Höchstens MAX_IPS Absender werden gleichzeitig verfolgt; ist die Liste voll, bleiben neue Absender draussen,
     bis alte abgelaufen sind."""
@@ -216,7 +216,7 @@ class BeaconLimit:
 
 
 def room_for(agents: dict, agent_id: str) -> bool:
-    """Ä-048 (R-client 6): Darf ein Beacon mit dieser Agent-ID in die Liste der verbundenen Agents? Bekannte immer,
+    """Darf ein Beacon mit dieser Agent-ID in die Liste der verbundenen Agents? Bekannte immer,
     neue nur bis MAX_AGENTS – wechselnde gefälschte IDs füllen sonst Speicher und starten Inventar-Abrufe."""
     return agent_id in agents or len(agents) < MAX_AGENTS
 
@@ -254,7 +254,7 @@ class Listener:
                 continue
             except OSError:
                 break
-            if not self.limit.allow(ip):     # Ä-048: Flut von einer IP – kein Ack (kein Reflektor), nicht auswerten
+            if not self.limit.allow(ip):     # Flut von einer IP – kein Ack (kein Reflektor), nicht auswerten
                 continue
             info = parse_beacon(data, ip)
             if info is None:

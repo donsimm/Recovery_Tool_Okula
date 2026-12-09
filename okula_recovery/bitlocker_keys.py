@@ -1,4 +1,4 @@
-"""BitLocker-Wiederherstellungsschlüssel pro Gerät (I-012) – nur root-lesbar.
+"""BitLocker-Wiederherstellungsschlüssel pro Gerät – nur root-lesbar.
 
 - Ablage: KEY_DIR (/etc/okula-recovery/bitlocker, Ordner 0700) mit einer Datei <Geräte-ID>.json (0600) je Gerät:
   {"keys": {"/dev/nvme0n1p3": "111111-222222-…"}}. Geschrieben wird atomar (temporäre Datei 0600, fsync,
@@ -11,7 +11,7 @@
 Format: 48 Ziffern in 8 Blöcken à 6 (Bindestriche/Leerzeichen optional). Blockprüfung: jeder Block ist durch 11
 teilbar und kleiner als 11 · 65536 = 720896 (der Block ist 11 × ein 16-Bit-Wert; die letzte Ziffer ist damit eine
 Prüfziffer). Quelle: dislocker, src/accesses/rp/recovery_password.c (`valid_block`) – am realen System prüfen,
-siehe docs/TESTS.md „I-012“.
+siehe docs/TESTS.md (BitLocker).
 Ausgabe des Root-Helfers: eine Zeile „OK <Text/JSON>“ oder „ERROR <Text>“.
 """
 

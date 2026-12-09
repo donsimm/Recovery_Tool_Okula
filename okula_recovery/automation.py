@@ -41,24 +41,24 @@ class AutomationError(Exception):
 class Settings:
     enabled: bool = False
     rearm: bool = True               # nach erfolgreichem Durchlauf 3 Tage später wieder einschalten
-    snapshot: bool = True            # nur VMs: vorher Snapshot der Disk (I-001 Auftrag 4)
+    snapshot: bool = True            # nur VMs: vorher Snapshot der Disk
     backup: bool = False             # 1: vorher sichern
     backup_mode: str = "files"       #    files (Benutzerdaten) | image (ganze Disk als Disk-Image)
     image_mode: str = "master"       # 2: master | own
     image: str = ""                  #    Image-Pfad relativ zum NAS
-    adapt_smaller: bool = True       #    Zieldisk kleiner: Image dafür anpassen (Ä-002)
+    adapt_smaller: bool = True       #    Zieldisk kleiner: Image dafür anpassen
     source_disk: str = ""            #    Clonezilla: welche Disk aus dem Image (leer = erste)
     disk_key: str = ""               #    Zieldisk (Seriennummer, sonst Modell|Grösse)
     disk_label: str = ""             #    Anzeige, z. B. „Samsung SSD 256 GB (S6ABC123)“
     swiss: bool = True               # 3: Region Schweiz
     account: str = ""                #    lokales Konto (Passwort beim ersten Anmelden), leer = Windows fragt
-    copy_profile: bool = True        #    Einstellungen des Administrators übernehmen (Ä-040: CopyProfile, Taskleiste)
-    install_software: list[str] = field(default_factory=list)   # Software installieren (I-020): Einträge aus
-    #                                    der Software-Bibliothek (Ä-041, über den key aufgelöst), beim ersten Start
-    tweak: dict | None = None        #    Windows anpassen (Ä-046): {"template", "keys"} (wintweaks.choice), nach
+    copy_profile: bool = True        #    Einstellungen des Administrators übernehmen (CopyProfile, Taskleiste)
+    install_software: list[str] = field(default_factory=list)   # Software installieren: Einträge aus
+    #                                    der Software-Bibliothek (über den key aufgelöst), beim ersten Start
+    tweak: dict | None = None        #    Windows anpassen: {"template", "keys"} (wintweaks.choice), nach
     #                                    der Software beim ersten Start; ohne automatische Anmeldung
     software: bool = False           # 4: Ordner senden
-    software_items: list[str] = field(default_factory=list)  # Ä-051: Einträge unter Software; leer = alle
+    software_items: list[str] = field(default_factory=list)  # Einträge unter Software; leer = alle
     testfiles: bool = False
     projects: list[str] = field(default_factory=list)
     finish: str = "reboot"           # 5: reboot | poweroff | none
@@ -76,7 +76,7 @@ class Settings:
         s.install_software = [str(p) for p in s.install_software or [] if p] \
             if isinstance(s.install_software, list) else []
         from okula_recovery import wintweaks
-        s.tweak = wintweaks.clean_choice(s.tweak)          # Ä-046: unbekannte Optionen/Anmeldung fallen weg
+        s.tweak = wintweaks.clean_choice(s.tweak)          # unbekannte Optionen/Anmeldung fallen weg
         if s.image_mode not in ("master", "own"):
             s.image_mode = "master"
         if s.finish not in FINISH:
@@ -120,14 +120,14 @@ def find_disk(disks: list[dict], key: str) -> dict | None:
 
 def matching_disks(disks: list[dict], key: str) -> list[dict]:
     """Alle Disks mit diesem Schlüssel. Ohne Seriennummer ist er nur „Modell|Grösse“ – zwei baugleiche Disks
-    treffen dann beide (Ä-048, R-client 3): vor dem Löschen als Fehler werten, nie einfach die erste nehmen."""
+    treffen dann beide: vor dem Löschen als Fehler werten, nie einfach die erste nehmen."""
     return [d for d in disks if key and disk_key(d) == key]
 
 
 def mac_mismatch(dev, agent) -> str:
-    """Ä-048 (R-client 3): Passt die MAC des Agents (Beacon) zu den bekannten MACs des Geräts? "" = ja bzw. nicht
+    """Passt die MAC des Agents (Beacon) zu den bekannten MACs des Geräts? "" = ja bzw. nicht
     prüfbar (keine MAC, Platzhalter, Gerät ohne bekannte MAC). Sonst der Grund – dann nichts löschen: Zwei Geräte
-    mit derselben Kennung ab Werk (B-001) werden über die Agent-ID sonst verwechselt."""
+    mit derselben Kennung ab Werk werden über die Agent-ID sonst verwechselt."""
     mac = (getattr(agent, "mac", "") or "").lower()
     known = {m.lower() for m in getattr(dev, "macs", None) or []}
     if not devices.real_mac(mac) or not known or mac in known:
@@ -146,7 +146,7 @@ def image_path(nas_root: str | Path, rel: str) -> Path:
 
 def nas_problems(s: Settings, nas_root: str | Path | None) -> list[str]:
     """Teil von problems, der das NAS liest (Image vorhanden, Master-Markierung) – kann bei hängendem CIFS-Mount
-    lange dauern, darum nie im GTK-Hauptthread (Ä-048: Engine.nas_check)."""
+    lange dauern, darum nie im GTK-Hauptthread (Engine.nas_check)."""
     if not s.image or not nas_root:
         return []
     try:
@@ -162,7 +162,7 @@ def nas_problems(s: Settings, nas_root: str | Path | None) -> list[str]:
 
 def problems(s: Settings, nas_root: str | Path | None, found: list[str] | None = None) -> list[str]:
     """Was fehlt, damit die Automatisierung laufen kann (leer = bereit). found: schon ermitteltes Ergebnis von
-    nas_problems (Ä-048, z. B. zwischengespeichert) – dann liest problems nichts vom NAS; None = selbst lesen."""
+    nas_problems (z. B. zwischengespeichert) – dann liest problems nichts vom NAS; None = selbst lesen."""
     out = []
     if not s.image:
         out.append("Kein Image gewählt")
@@ -185,7 +185,7 @@ CONFIRM_OFFLINE = "Beim nächsten Verbinden wird die Disk gelöscht."
 
 
 def confirm_summary(dev, s: Settings, connected: bool, image_name: str = "") -> tuple[str, str, str]:
-    """Rückfrage vor dem Einschalten von Hand (Ä-007): (Titel, Text, Knopfbeschriftung).
+    """Rückfrage vor dem Einschalten von Hand: (Titel, Text, Knopfbeschriftung).
 
     image_name: Anzeigename des Images wie im Reiter (leer = Pfad aus den Einstellungen).
     """
@@ -283,7 +283,7 @@ def apply_template(s: Settings, name: str) -> Settings:
     if tpl is None:
         raise AutomationError(f"Vorlage „{name}“ gibt es nicht")
     if "software" in tpl and "software_items" not in tpl:
-        tpl = {**tpl, "software_items": []}     # Vorlage von vor Ä-051: „Software“ = alle Einträge
+        tpl = {**tpl, "software_items": []}     # ältere Vorlage ohne Auswahl: „Software“ = alle Einträge
     return Settings.from_dict({**s.to_dict(), **tpl, "template": name})
 
 
@@ -304,12 +304,12 @@ class Run:
 
 
 CHECKING_TEXT = "Automatisierung: Image auf dem NAS wird geprüft …"
-CHECK_AGE = 30                   # s – so lange gilt das Ergebnis der NAS-Prüfung (Ä-048), danach neu im Hintergrund
+CHECK_AGE = 30                   # s – so lange gilt das Ergebnis der NAS-Prüfung, danach neu im Hintergrund
 
 
 @dataclass
 class NasCheck:
-    """Ä-048: Zwischengespeichertes Ergebnis von nas_problems für ein Gerät (gilt für key = Ablage, Image, Art)."""
+    """Zwischengespeichertes Ergebnis von nas_problems für ein Gerät (gilt für key = Ablage, Image, Art)."""
     key: tuple
     found: list[str] | None = None    # None = noch kein Ergebnis
     at: float = 0.0                   # time.monotonic() des Ergebnisses
@@ -359,13 +359,13 @@ class Engine:
         self.running = 0
         self.cond = threading.Condition()
         self.countdown_seconds = COUNTDOWN
-        self.checks: dict[str, NasCheck] = {}      # Ä-048: NAS-Prüfung je Gerät (nie im Hauptthread)
+        self.checks: dict[str, NasCheck] = {}      # NAS-Prüfung je Gerät (nie im Hauptthread)
         self._check_lock = threading.Lock()
 
     def _root(self, dev) -> str | None:
         return self.root_for(dev) if self.root_for is not None else self.nas_root()
 
-    # --- NAS-Prüfung im Hintergrund (Ä-048) ---
+    # --- NAS-Prüfung im Hintergrund ---
 
     @staticmethod
     def _check_key(s: Settings, root: str | None) -> tuple:
@@ -414,7 +414,7 @@ class Engine:
         return self.runs.get(dev_id)
 
     def problems(self, dev, s: Settings | None = None) -> list[str]:
-        """Wie problems(), aber mit dem zwischengespeicherten NAS-Ergebnis (Ä-048) – für die Oberfläche."""
+        """Wie problems(), aber mit dem zwischengespeicherten NAS-Ergebnis – für die Oberfläche."""
         s = s or settings(dev)
         return problems(s, self._root(dev), self.nas_check(dev, s) or [])
 
@@ -427,7 +427,7 @@ class Engine:
 
     def consider(self, dev, agent) -> bool:
         """Gerät ist (wieder) im LAN: Automatisierung starten, falls an und bereit. True = gestartet.
-        Ä-048: Liest nichts vom NAS – ob das Image da und Master ist, prüft der Lauf im Hintergrund (Phase
+        Liest nichts vom NAS – ob das Image da und Master ist, prüft der Lauf im Hintergrund (Phase
         „checking“), bevor der Countdown beginnt; ein hängendes NAS verzögert so nur die Automatisierung."""
         s = settings(dev)
         if not s.enabled or self.cfg().automation_paused or not getattr(agent, "control_port", 0):
@@ -437,7 +437,7 @@ class Engine:
         if self.nas_check(dev, s, refresh=False):
             self.nas_check(dev, s)  # ist das Ergebnis alt: im Hintergrund neu prüfen (nächster Aufruf startet)
             return False  # Image fehlt bzw. nicht Master (letzte Prüfung)
-        mismatch = mac_mismatch(dev, agent)      # Ä-048 (R-client 3): vor jedem Löschen
+        mismatch = mac_mismatch(dev, agent)      # vor jedem Löschen
         if mismatch:
             run = Run("error", text=f"Automatisierung nicht gestartet – {mismatch}")
             self.runs[dev.id] = run              # erst nach dem Trennen wieder prüfen (offline)
@@ -498,7 +498,7 @@ class Engine:
                 run.left = left
                 self.on_change(dev.id)
 
-        if run.phase == "checking":         # Ä-048: NAS-Prüfung hier, nicht im Hauptthread
+        if run.phase == "checking":         # NAS-Prüfung hier, nicht im Hauptthread
             found = self._check_now(dev.id, s or settings(dev), root)
             if run.cancel.is_set():
                 run.phase, run.text = "cancelled", "Automatisierung im Tool abgebrochen"
@@ -532,7 +532,7 @@ class Engine:
             return
         try:
             self._execute(dev, agent, run)
-        except Exception as e:  # B-028: der Lauf darf nie auf „läuft“ stehen bleiben
+        except Exception as e:  # der Lauf darf nie auf „läuft“ stehen bleiben
             self._internal_error(dev, run, e)
         finally:
             with self.cond:
@@ -541,7 +541,7 @@ class Engine:
             self._update_positions()
 
     def _internal_error(self, dev, run: Run, e: Exception) -> None:
-        """B-028: Ausnahme ausserhalb des Auftrags (Speichern, Verlauf, Anzeige): Lauf als Fehler beenden. Jeder
+        """Ausnahme ausserhalb des Auftrags (Speichern, Verlauf, Anzeige): Lauf als Fehler beenden. Jeder
         Schritt einzeln geschützt – oft ist gerade Speichern oder Verlauf die Ursache."""
         run.text = f"Automatisierung fehlgeschlagen (Tool): {e}"
         try:
@@ -613,7 +613,7 @@ class Engine:
             try:
                 run.job = self.jobs.start(dev.id, "auto", "automatisierung", f"Automatisierung ({dev.name})",
                                           wrapped)
-                run.job.source = str(Path(self._root(dev) or "/", s.image)) if s.image else ""   # B-026
+                run.job.source = str(Path(self._root(dev) or "/", s.image)) if s.image else ""   # Image gesperrt
             except agentclient.AgentError as e:
                 error["message"] = str(e)
                 finished.set()
@@ -628,16 +628,16 @@ class Engine:
             run.phase = "done"
             self.store.add_history(dev, "automatisierung", "Automatisierung erfolgreich" +
                                    (f" – wird in {REARM_LABEL} wieder eingeschaltet" if s.rearm else ""), ok=True)
-            if error.get("software"):        # I-020
+            if error.get("software"):
                 self.store.add_history(dev, "automatisierung", error["software"], ok=True)
-            if error.get("tweak"):           # Ä-046
+            if error.get("tweak"):
                 self.store.add_history(dev, "automatisierung", error["tweak"], ok=True)
         else:
             message = error.get("message") or (run.job.log[-1].split(" ", 1)[-1] if run.job and run.job.log
                                                else "unbekannter Fehler")
             if run.cancel.is_set() and (run.job is None and not error.get("message")
                                         or run.job is not None and run.job.state == jobs.CANCELLED):
-                message = "im Tool abgebrochen"     # B-028: nur der Abbruch selbst, sonst bleibt die Ursache
+                message = "im Tool abgebrochen"     # nur der Abbruch selbst, sonst bleibt die Ursache
             s = settings(dev)
             s.last_error = f"{error.get('step', '')}: {message}".strip(": ")
             self._save(dev, s)
@@ -654,8 +654,8 @@ class Engine:
 
 
 def backup_blocker(profiles: list[dict], keys: dict | None = None) -> str:
-    """B-025: Meldung, wenn eine Partition der Zieldisk nicht lesbar ist (Backup „Benutzerdaten“ unmöglich).
-    keys: I-012 – BitLocker-Partitionen, für die ein gespeicherter Schlüssel mitgeschickt wurde."""
+    """Meldung, wenn eine Partition der Zieldisk nicht lesbar ist (Backup „Benutzerdaten“ unmöglich).
+    keys: BitLocker-Partitionen, für die ein gespeicherter Schlüssel mitgeschickt wurde."""
     keys = keys or {}
     for p in profiles:
         if not p.get("error"):
@@ -698,7 +698,7 @@ def automation_work(ip: str, key: bytes, port: int, dev, s: Settings, nas_root: 
         try:
             if not nas_root:
                 raise AutomationError("NAS nicht verbunden")
-            if s.install_software:                  # Ä-048: Programme ab Start gegen Löschen/Ändern gesperrt
+            if s.install_software:                  # Programme ab Start gegen Löschen/Ändern gesperrt
                 from okula_recovery import software
                 jm.use(job, *software.entry_paths(nas_root, s.install_software))
             image = image_path(nas_root, s.image)
@@ -709,7 +709,7 @@ def automation_work(ip: str, key: bytes, port: int, dev, s: Settings, nas_root: 
             if not hits:
                 raise AutomationError(f"Zieldisk {s.disk_label or s.disk_key} nicht im Gerät gefunden – "
                                       "nichts gelöscht")
-            if len(hits) > 1:                    # Ä-048 (R-client 3): baugleiche Disks ohne Seriennummer
+            if len(hits) > 1:                    # baugleiche Disks ohne Seriennummer
                 raise AutomationError(f"Zieldisk {s.disk_label or s.disk_key} nicht eindeutig – {len(hits)} gleiche "
                                       "Disks ohne Seriennummer im Gerät, nichts gelöscht. Von Hand zurückspielen")
             disk = hits[0]
@@ -744,7 +744,7 @@ def automation_work(ip: str, key: bytes, port: int, dev, s: Settings, nas_root: 
                 begin(0, "Benutzerdaten sichern")
                 sources, users = [], []
                 profiles = [p for p in backups.get_profiles(ip, key, port) if p.get("disk") == target]
-                # I-012: BitLocker – nur mit im Gerätefenster gespeichertem Schlüssel (nur lesend), sonst Abbruch
+                # BitLocker – nur mit im Gerätefenster gespeichertem Schlüssel (nur lesend), sonst Abbruch
                 locked = [p["part"] for p in profiles if p.get("bitlocker") and p.get("error") and p.get("part")]
                 bl_keys: dict[str, str] = {}
                 if locked:
@@ -758,7 +758,7 @@ def automation_work(ip: str, key: bytes, port: int, dev, s: Settings, nas_root: 
                         profiles = [p for p in backups.get_profiles(ip, key, port, bitlocker=bl_keys)
                                     if p.get("disk") == target]
                 unreadable = backup_blocker(profiles, bl_keys)
-                if unreadable:      # B-025: nicht lesbare Partition → nicht ohne Backup löschen
+                if unreadable:      # nicht lesbare Partition → nicht ohne Backup löschen
                     raise AutomationError(unreadable)
                 for p in profiles:
                     for u in p.get("users") or []:
@@ -834,12 +834,12 @@ def automation_work(ip: str, key: bytes, port: int, dev, s: Settings, nas_root: 
                 jm.log(job, f"  {r.get('part', '?')}: {what}")
                 if s.copy_profile and action == "unattend":
                     jm.log(job, f"  {r.get('part', '?')}: {winunattend.taskbar_log(r)}")
-            # B-028: nicht angepasst (Fehler, ohne Sysprep, kein Windows im Windows-Master) = Automatisierung
+            # nicht angepasst (Fehler, ohne Sysprep, kein Windows im Windows-Master) = Automatisierung
             # fehlgeschlagen – kein „erfolgreich“, kein Neustart, Automatisierung bleibt an
             problems = jobs.customize_problems(results, jobs.image_has_windows(src))
             if problems:
                 raise AutomationError("Nicht angepasst – " + "; ".join(problems))
-            # Software installieren (I-020): Installer und Startskript, installiert beim ersten Start
+            # Software installieren: Installer und Startskript, installiert beim ersten Start
             if s.install_software:
                 from okula_recovery import software
                 plan, _result = jobs.send_software(ip, key, port, target, nas_root, s.install_software, dev.name,
@@ -847,7 +847,7 @@ def automation_work(ip: str, key: bytes, port: int, dev, s: Settings, nas_root: 
                                                    lambda f: step(2, f, "Software wird übertragen"), job.cancel,
                                                    use=lambda *p: jm.use(job, *p))
                 error["software"] = software.history_text(plan.entries)
-            # Windows anpassen (Ä-046): nach der Software, Startskript und Offline-Teil wie „Windows anpassen“
+            # Windows anpassen: nach der Software, Startskript und Offline-Teil wie „Windows anpassen“
             if s.tweak:
                 step(2, 0.9, "Windows anpassen wird übertragen")
                 error["tweak"] = jobs.send_tweak_choice(ip, key, port, target, {**s.tweak, "device": dev.name},
@@ -856,7 +856,7 @@ def automation_work(ip: str, key: bytes, port: int, dev, s: Settings, nas_root: 
             # 4 Ordner senden
             if s.items:
                 begin(3, distribute.describe(s.items))
-                plan = distribute.plan(nas_root, s.items, strict=False)   # Ä-051: Fehlendes nur als Hinweis
+                plan = distribute.plan(nas_root, s.items, strict=False)   # Fehlendes nur als Hinweis
                 if plan.missing:
                     jm.log(job, f"  Fehlt auf dem NAS (übersprungen): {', '.join(plan.missing)}")
                 if plan.items:

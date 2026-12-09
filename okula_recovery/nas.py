@@ -265,9 +265,9 @@ def _image_kind(name: str) -> str | None:
     return None
 
 
-# ---------- B-030: Umbenennen nach grossem Schreiben ----------
+# ---------- Umbenennen nach grossem Schreiben ----------
 
-RENAME_ATTEMPTS = 31      # B-031: 30 Pausen × 3 s = 90 s (≥ 3 × CIFS dir_cache_timeout von 30 s)
+RENAME_ATTEMPTS = 31      # 30 Pausen × 3 s = 90 s (≥ 3 × CIFS dir_cache_timeout von 30 s)
 RENAME_PAUSE = 3.0
 RENAME_RETRY_ERRNOS = (errno.EACCES, errno.EPERM, errno.EBUSY)
 FINISHING = "Ordner wird fertiggestellt (bis 90 s) …"
@@ -292,9 +292,9 @@ def rename_failed_message(again: str = "nochmals versuchen", what: str = "den Or
 def rename_retry(src: str | Path, dst: str | Path, attempts: int = RENAME_ATTEMPTS, pause: float = RENAME_PAUSE,
                  on_wait: Callable[[], None] | None = None, again: str = "nochmals versuchen",
                  what: str = "den Ordner", sleep: Callable[[float], None] | None = None) -> None:
-    """B-030: .partial-/Arbeitsordner nach grossem Schreiben umbenennen. SMB verweigert das Umbenennen, solange darin
-    eine Datei offen ist (B-031: der Linux-CIFS-Client hält einen durchsuchten Ordner bis dir_cache_timeout, 30 s,
-    offen) – dann bis ~90 s warten und erneut versuchen.
+    """.partial-/Arbeitsordner nach grossem Schreiben umbenennen. SMB verweigert das Umbenennen, solange darin
+    eine Datei offen ist (der Linux-CIFS-Client hält einen durchsuchten Ordner bis dir_cache_timeout offen) – dann
+    RENAME_ATTEMPTS × RENAME_PAUSE warten und erneut versuchen.
     Nie, wenn das Ziel schon existiert; andere Fehler sofort. on_wait: einmal vor dem ersten erneuten Versuch."""
     src, dst = Path(src), Path(dst)
     for attempt in range(1, max(1, attempts) + 1):

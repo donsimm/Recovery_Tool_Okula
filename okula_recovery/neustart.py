@@ -1,4 +1,4 @@
-"""Ä-045: Zwei eindeutige Neustart-Knöpfe – „Neustart in Windows“ und „Neustart in den Agent“.
+"""Zwei eindeutige Neustart-Knöpfe – „Neustart in Windows“ und „Neustart in den Agent“.
 
 Ohne GTK (testbar). Die Oberfläche (ui.py) holt hier Beschriftungen, Gründe fürs Ausgrauen und die ehrlichen
 Hinweise, wenn sich das Startziel am Gerät nicht festlegen lässt.

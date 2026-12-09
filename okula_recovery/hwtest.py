@@ -1,4 +1,4 @@
-"""Hardware-Test im Agent (I-023): Schnelltest (≈ 5 min) und Gründlich (1–3 h), nur lesend.
+"""Hardware-Test im Agent: Schnelltest (≈ 5 min) und Gründlich (1–3 h), nur lesend.
 
 Bereiche: Akku, Temperaturen, Disk (SMART-Selbsttest kurz/lang, Werte), Disk-Oberfläche (jeden Sektor lesen),
 Arbeitsspeicher (Muster schreiben/prüfen im laufenden System), CPU unter Last (Temperatur, Takt, Drosselung,
@@ -325,8 +325,8 @@ def _throttles(sys_root: Path) -> int:
                sys_root.glob("devices/system/cpu/cpu[0-9]*/thermal_throttle/*_throttle_count"))
 
 
-# Hardware-Fehler (Machine Check, B-011). Kernel-Log ohne `journalctl -g` lesen (braucht PCRE2 zur Laufzeit, ein
-# Fehler fiel früher als „0 Fehler“ durch) und in Python filtern. Mit Zeitstempel, damit sich gleichlautende
+# Hardware-Fehler (Machine Check). Kernel-Log ohne `journalctl -g` lesen (braucht PCRE2 zur Laufzeit, ohne meldet es
+# fälschlich „0 Fehler“) und in Python filtern. Mit Zeitstempel, damit sich gleichlautende
 # Meldungen verschiedener Ereignisse unterscheiden.
 KERNEL_LOG_SOURCES = (["journalctl", "-k", "-b", "-o", "short-monotonic", "--no-pager"], ["dmesg"])
 MCE_WORDS = ("mce", "machine check", "hardware error")

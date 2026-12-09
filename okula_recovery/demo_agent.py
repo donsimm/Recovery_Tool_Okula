@@ -326,7 +326,7 @@ def customize(req: dict, log=print) -> dict:
     time.sleep(2)
     log("Demo: Antwortdatei (Name, Key) geschrieben (simuliert)")
     result = {"part": f"{DEMO_DISK_PATH}p3", "system": "windows", "action": "unattend"}
-    if req.get("copy_profile"):        # Ä-040: Taskleiste des Administrators (simuliert)
+    if req.get("copy_profile"):        # Taskleiste des Administrators (simuliert)
         result["taskbar"] = {"profile": "Administrator", "pins": ["Explorer", "Microsoft Edge", "VLC media player"],
                              "order": "registry", "written": [], "copied": [], "reason": ""}
     return {"type": "done", "results": [result]}
@@ -339,7 +339,7 @@ def deliver(sock, req: dict, log=print, report=None) -> None:
 
 
 def software(sock, req: dict, log=print, report=None) -> None:
-    """Software installieren (I-020): Installer und Skript annehmen, nichts ablegen."""
+    """Software installieren: Installer und Skript annehmen, nichts ablegen."""
     if not req.get("items") or not str(req.get("script") or "").strip():
         raise ImagingError("Keine Software gewählt")
     files = _receive_files(sock, req, report or (lambda f, p, n: None), ack=False)
@@ -357,8 +357,8 @@ def tweak(req: dict, log=print) -> dict:
     reply = {"type": "done", "part": f"{DEMO_DISK_PATH}p3", "state": "installed", "replaced": False, "gpo": False,
              "version": 1}
     spec = req.get("offline") if isinstance(req.get("offline"), dict) else {}
-    flags = ("widgets", "lock_screen_off", "consumer_off")      # B-021: Sperrbildschirm, Benutzererfahrungen
-    if spec.get("start_pins") or any(spec.get(f) for f in flags):    # B-020: Offline-Teil simuliert (Build 26100)
+    flags = ("widgets", "lock_screen_off", "consumer_off")      # Sperrbildschirm, Benutzererfahrungen
+    if spec.get("start_pins") or any(spec.get(f) for f in flags):    # Offline-Teil simuliert (Build 26100)
         off: dict = {"build": 26100, "edition": "Professional"}
         if spec.get("start_pins"):
             off.update(start="set", profiles=1, stamp=time.strftime("%Y%m%d-%H%M%S"))
@@ -387,13 +387,13 @@ def set_netfirst(on: bool, saved: list[str] | None = None) -> dict:
 
 
 def set_boot_next(target: str) -> dict:
-    """Ä-045: wie am echten Gerät – Windows-Boot-Manager bzw. der Stick, von dem der Demo-Agent „läuft“."""
+    """Wie am echten Gerät – Windows-Boot-Manager bzw. der Stick, von dem der Demo-Agent „läuft“."""
     entries = {n: (True, label) for n, label in LABELS.items()}
     return {"uefi": True, **wininstall.boot_next_choice({"current": "0002", "order": list(BOOT["order"]),
                                                          "entries": entries}, target)}
 
 
-# ---------- BIOS (I-032): simuliertes HP-BIOS ----------
+# ---------- BIOS: simuliertes HP-BIOS ----------
 
 def _enum(name: str, value: str, possible: tuple[str, ...]) -> dict:
     return {"name": name, "display": name, "type": "enumeration", "value": value, "possible": list(possible),
@@ -434,7 +434,7 @@ def bios_write(name: str, value: str, password: str = "", *_a) -> dict:
     raise biosread.BiosError(f"Einstellung „{name}“ gibt es auf diesem Gerät nicht")
 
 
-# ---------- Hardware-Test (I-023): simulierte Messwerte, Netzwerk echt über 127.0.0.1 ----------
+# ---------- Hardware-Test: simulierte Messwerte, Netzwerk echt über 127.0.0.1 ----------
 
 def _wait(seconds: float, emit, cancel, detail: str) -> None:
     end = time.monotonic() + seconds

@@ -26,15 +26,15 @@ STRONG = ("uuid:", "sn:")  # eindeutige Schlüssel; MAC/Disk sind nur Hinweise
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 
 
-# Kennungen, die ab Werk auf vielen Geräten gleich sind (B-001) – nie als Identität verwenden
+# Kennungen, die ab Werk auf vielen Geräten gleich sind – nie als Identität verwenden
 PLACEHOLDER_UUIDS = {"03000200-0400-0500-0006-000700080009", "12345678-1234-5678-90ab-cddeefaabbcc",
                      "4c4c4544-0000-2010-8020-80c04f202020"}
 PLACEHOLDER_SERIALS = {"default string", "to be filled by o.e.m.", "to be filled by oem", "system serial number",
                        "not specified", "not applicable", "none", "null", "n/a", "na", "oem", "o.e.m.", "invalid",
                        "chassis serial number", "base board serial number", "serial", "serial number", "unknown",
                        "123456789", "0123456789", "1234567890", "default", "empty", "type1productconfigid"}
-AMBIGUOUS_FILE = "mehrdeutig.ids"
-VM_FOLDER = "Virtuelle Maschinen"   # fester Ordner für die VMs des Tools (I-001): keine Unterordner, nicht umbenennbar   # Kennungen, die an zwei Geräten gleichzeitig gesehen wurden (JSON-Liste)
+AMBIGUOUS_FILE = "mehrdeutig.ids"   # Kennungen, die an zwei Geräten gleichzeitig gesehen wurden (JSON-Liste)
+VM_FOLDER = "Virtuelle Maschinen"   # fester Ordner für die VMs des Tools: keine Unterordner, nicht umbenennbar
 
 
 def placeholder_uuid(value: str) -> bool:
@@ -90,8 +90,8 @@ class Device:
     boot_status: dict = field(default_factory=dict)       # zuletzt vom Agent gemeldet (netfirst, network, labels, …)
     automation: dict = field(default_factory=dict)        # Einstellungen der Automatisierung (automation.Settings)
     warranty: dict = field(default_factory=dict)          # Garantie (warranty.result/manual): until, source, checked …
-    bios: dict = field(default_factory=dict)              # zuletzt gelesenes BIOS (biosread, I-032) – zum Vergleichen
-    hwtests: list = field(default_factory=list)           # Hardware-Tests (I-023), neuester zuerst, höchstens 10
+    bios: dict = field(default_factory=dict)              # zuletzt gelesenes BIOS (biosread) – zum Vergleichen
+    hwtests: list = field(default_factory=list)           # Hardware-Tests, neuester zuerst, höchstens 10
     win11_unsupported: str = ""        # Datum: Windows 11 trotz „nicht tauglich“ installiert (keine Update-Garantie)
     vm: dict = field(default_factory=dict)  # virtuelle Maschine des Tools: {"name": libvirt-Name, "profile": …}
     history: list[dict] = field(default_factory=list)
@@ -129,7 +129,7 @@ class Device:
 
 def identity(inv: dict, agent_id: str = "", mac: str = "", ambiguous: set[str] | frozenset = frozenset()) -> str:
     """Eindeutiger Schlüssel: System-UUID, sonst Hersteller+Seriennummer, sonst MAC.
-    Platzhalter ab Werk und Kennungen, die schon an zwei Geräten gleichzeitig auftauchten, zählen nicht (B-001)."""
+    Platzhalter ab Werk und Kennungen, die schon an zwei Geräten gleichzeitig auftauchten, zählen nicht."""
     d = (inv or {}).get("dmi") or {}
     uuid = "uuid:" + (d.get("product_uuid") or "").lower()
     if not placeholder_uuid(d.get("product_uuid") or "") and uuid not in ambiguous:
@@ -164,7 +164,7 @@ class DeviceStore:
         self.folders: list[str] = []
         self.ambiguous: set[str] = self._load_ambiguous()
         self.splits: list[str] = []        # Geräte, von denen ein zweites abgetrennt wurde (Inventar neu holen)
-        self.lookalikes: dict[str, str] = {}   # B-033: neues Gerät → Name des Geräts mit gleicher Kennung ab Werk
+        self.lookalikes: dict[str, str] = {}   # neues Gerät → Name des Geräts mit gleicher Kennung ab Werk
         self.load()
 
     def _load_ambiguous(self) -> set[str]:
@@ -185,7 +185,7 @@ class DeviceStore:
 
     def agent_ambiguous(self, agent_id: str) -> bool:
         """Agent-ID (= Board-UUID), die nicht für ein einzelnes Gerät steht: Platzhalter ab Werk oder schon an zwei
-        Geräten gesehen (B-001, B-033). Dann nur über MAC bzw. Disk-Seriennummern zuordnen, nie über die ID allein."""
+        Geräten gesehen. Dann nur über MAC bzw. Disk-Seriennummern zuordnen, nie über die ID allein."""
         a = (agent_id or "").lower()
         return bool(a) and ("agent:" + a in self.ambiguous or "uuid:" + a in self.ambiguous
                             or bool(UUID_RE.match(a)) and placeholder_uuid(a))
@@ -237,9 +237,9 @@ class DeviceStore:
               online: dict[str, str] | None = None, conflicts: list | None = None,
               lookalikes: list | None = None) -> Device | None:
         """Bekanntes Gerät zu einem Agent finden. online = {Geräte-ID: Agent-ID} der gerade verbundenen Geräte:
-        Ein Gerät, das gerade über einen anderen Agent verbunden ist, ist sicher ein anderes (B-001) – es landet
+        Ein Gerät, das gerade über einen anderen Agent verbunden ist, ist sicher ein anderes – es landet
         in conflicts, und die gemeinsamen Kennungen gelten fortan als mehrdeutig.
-        B-033: Treffer nur über die Kennung ab Werk (UUID/Seriennummer, Agent-ID), aber echte MACs und
+        Treffer nur über die Kennung ab Werk (UUID/Seriennummer, Agent-ID), aber echte MACs und
         Disk-Seriennummern passen nachweislich nicht → anderes Gerät (in lookalikes), Kennungen fortan mehrdeutig."""
         with self.lock:
             key = identity(inv, agent_id, mac, self.ambiguous) if inv else ""
@@ -259,9 +259,9 @@ class DeviceStore:
                 return bool(other) and other != agent_id
 
             def other_hardware(d: Device) -> bool:
-                # B-033: beide Seiten kennen echte MACs bzw. eindeutige Disk-Seriennummern, und keine stimmt überein.
+                # beide Seiten kennen echte MACs bzw. eindeutige Disk-Seriennummern, und keine stimmt überein.
                 # Eine passende Disk genügt (anderer USB-Netzwerkadapter), eine passende MAC auch (Disk getauscht).
-                # Nicht prüfbar (z. B. Eintrag ohne MAC/Disk) → wie bisher dasselbe Gerät. VMs des Tools: eigene UUID.
+                # Nicht prüfbar (z. B. Eintrag ohne MAC/Disk) → dasselbe Gerät. VMs des Tools: eigene UUID.
                 if not inv or d.is_vm:
                     return False
                 known_macs = {m.lower() for m in d.macs if real_mac(m)}
@@ -350,7 +350,7 @@ class DeviceStore:
         Identität = SMBIOS-UUID der VM (auch als Agent-ID): Der Agent meldet beim ersten Start genau diese UUID,
         darum erkennt match() den Eintrag wieder, und es entsteht kein zweites Gerät. Netzwerkstart ist frei,
         „Netzwerkstart zuerst“ an (feste Startreihenfolge der VM). twin_of = Geräte-ID des Originals, wenn die VM
-        ein digitaler Zwilling ist (I-001 Auftrag 3)."""
+        ein digitaler Zwilling ist."""
         with self.lock:
             uuid = ((inv.get("dmi") or {}).get("product_uuid") or "").lower()
             if not uuid:
@@ -384,7 +384,7 @@ class DeviceStore:
             self.load()
 
     def _split(self, other: Device, new: Device, agent_id: str, mac: str, inv: dict) -> None:
-        """Früher fälschlich vereinten Eintrag bereinigen: Kennungen des neuen Geräts dort entfernen (B-001)."""
+        """Fälschlich vereinten Eintrag bereinigen: Kennungen des neuen Geräts dort entfernen."""
         mine_macs = {n["mac"].lower() for n in (inv or {}).get("network", []) if n.get("mac")}
         if mac:
             mine_macs.add(mac.lower())
@@ -406,7 +406,7 @@ class DeviceStore:
         self.add_history(new, "getrennt", f"Von „{other.name}“ getrennt (gleiche Kennung ab Werk)", save=False)
 
     def _lookalike(self, other: Device, new: Device, agent_id: str, mac: str, inv: dict) -> None:
-        """B-033: new hat die gleiche Kennung ab Werk wie other (nicht verbunden), aber andere MACs und Disks.
+        """new hat die gleiche Kennung ab Werk wie other (nicht verbunden), aber andere MACs und Disks.
         other behält Kennungen und Inventar – nur sein Schlüssel wechselt, falls er jetzt mehrdeutig ist."""
         while True:   # gleiche UUID und zusätzlich gleiche Seriennummer: beides mehrdeutig
             mine = identity(inv, agent_id, mac, self.ambiguous)
@@ -422,7 +422,7 @@ class DeviceStore:
 
     def add_history(self, dev: Device, kind: str, text: str, ok: bool | None = None, save: bool = True,
                     **extra) -> None:
-        """extra: zusätzliche Felder des Eintrags (z. B. snapshot_blank beim Zurücksetzen einer VM, Ä-036)."""
+        """extra: zusätzliche Felder des Eintrags (z. B. snapshot_blank beim Zurücksetzen einer VM)."""
         with self.lock:
             dev.history.append({"time": now(), "kind": kind, "text": text, "ok": ok, **extra})
             del dev.history[:-MAX_HISTORY]
@@ -620,7 +620,7 @@ class DeviceStore:
         return str(PurePosixPath(dest) / src.name) if dest else src.name
 
     def folder_color(self, rel: str) -> str | None:
-        """Farbe des Ordners (I-043) oder None."""
+        """Farbe des Ordners oder None."""
         try:
             return folder_colors.get_color(self._folder(rel)) if rel else None
         except (DeviceError, nasfiles.FileError):
@@ -664,7 +664,7 @@ def short_time(iso: str) -> str:
 
 def windows_disk(dev: Device) -> str | None:
     """Disk mit dem (einzigen bzw. ersten) Windows laut Inventar, z. B. /dev/nvme0n1 – ohne BitLocker.
-    Bereitschaft für Ordner senden, Windows anpassen und Software installieren (Ä-044)."""
+    Bereitschaft für Ordner senden, Windows anpassen und Software installieren."""
     for s in dev.inventory.get("systems") or []:
         if s.get("family") == "Windows" and "BitLocker" not in s.get("name", "") and s.get("disk"):
             return f"/dev/{s['disk']}"

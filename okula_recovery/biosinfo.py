@@ -1,4 +1,4 @@
-"""BIOS-Reiter im Gerätefenster (I-032): Daten vom Agent (biosread) aufbereiten, vergleichen, exportieren.
+"""BIOS-Reiter im Gerätefenster: Daten vom Agent (biosread) aufbereiten, vergleichen, exportieren.
 
 Der letzte Stand wird beim Gerät gespeichert (Device.bios) – so lassen sich zwei Geräte auch vergleichen, wenn nur
 eines verbunden ist (z. B. „funktioniert“ gegen „funktioniert nicht“).
@@ -35,7 +35,7 @@ ROLE_NAMES = {"SPM": "Secure Platform Management (HP)"}
 
 def plausible(name: str) -> bool:
     """Lesbarer Name? hp-bioscfg liefert auf älteren HP-BIOS (z. B. EliteBook 850 G1) kaputte Namen wie „\\r“, „Î“
-    oder Steuerzeichen – solche Einträge sind keine echten Einstellungen (B-006)."""
+    oder Steuerzeichen – solche Einträge sind keine echten Einstellungen."""
     return bool(name) and not any(ord(c) < 32 or 0x7f <= ord(c) < 0xa0 for c in name) and bool(NAME_OK.match(name))
 
 

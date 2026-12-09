@@ -1,4 +1,4 @@
-"""B-029: Schutz der USB-Vorgänge (USB klonen, USB formatieren, Agent-USB-Stick, Boot-Stick).
+"""Schutz der USB-Vorgänge (USB klonen, USB formatieren, Agent-USB-Stick, Boot-Stick).
 
 Identität statt Gerätename: Beim Start hält das Tool je Datenträger Seriennummer, Modell und Grösse fest und gibt
 sie dem Root-Helfer mit (--ident). Der Helfer prüft vor dem ersten Schreiben und bei jedem neuen Öffnen, dass

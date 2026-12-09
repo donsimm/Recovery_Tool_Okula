@@ -1,4 +1,4 @@
-"""Garantie-Abfrage per Seriennummer (I-025): Dell, HP, Lenovo – sonst „Garantie bis“ von Hand.
+"""Garantie-Abfrage per Seriennummer: Dell, HP, Lenovo – sonst „Garantie bis“ von Hand.
 
 - Dell (TechDirect Warranty API v5) und HP (HP Warranty API) brauchen einen Schlüssel. Die Schlüssel liegen
   nur in CRED_FILE (root, 0600) – wie das NAS-Passwort, nie in der Konfiguration, im Repo oder im Export.

@@ -1,10 +1,9 @@
-"""Root-Helfer ausführen und seine Ausgabe gedrosselt an die Oberfläche geben (B-032) – ohne GTK, gut testbar.
+"""Root-Helfer ausführen und seine Ausgabe gedrosselt an die Oberfläche geben – ohne GTK, gut testbar.
 
-Der Helfer meldet sich zeilenweise: ``PROGRESS <anteil> <text>``, ``INFO``/``WARN``, ``DONE``, ``ERROR``. Früher ging
-jede Zeile mit einem eigenen ``GLib.idle_add`` in den GTK-Hauptthread. Jetzt sammelt ``Throttle`` die Ausgabe und gibt
-sie höchstens alle INTERVAL Sekunden in einem einzigen Rückruf weiter: Logzeilen in Reihenfolge, vom Fortschritt nur
-der letzte Wert. DONE/ERROR, Abbrechen (``HelperRun.cancel``) und ``keep_stdin`` wirken wie bisher; vor ``on_done``
-wird immer alles Ausstehende abgegeben.
+Der Helfer meldet sich zeilenweise: ``PROGRESS <anteil> <text>``, ``INFO``/``WARN``, ``DONE``, ``ERROR``. Damit ein
+gesprächiger Helfer den GTK-Hauptthread nicht flutet, sammelt ``Throttle`` die Ausgabe und gibt sie höchstens alle
+INTERVAL Sekunden in einem einzigen Rückruf weiter: Logzeilen in Reihenfolge, vom Fortschritt nur der letzte Wert.
+Vor ``on_done`` wird immer alles Ausstehende abgegeben.
 
 stick_dialog.run_helper startet ``run`` in einem Thread mit ``post=GLib.idle_add`` und ``later=GLib.timeout_add``.
 """

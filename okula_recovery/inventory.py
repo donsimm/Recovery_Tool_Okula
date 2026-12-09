@@ -94,7 +94,7 @@ def network(base: Path = Path("/sys/class/net")) -> list[dict]:
     return result
 
 
-# ---------- Grafikkarten (I-037) ----------
+# ---------- Grafikkarten ----------
 
 SYS_PCI = Path("/sys/bus/pci/devices")
 PCI_IDS = (Path("/usr/share/misc/pci.ids"), Path("/usr/share/hwdata/pci.ids"))

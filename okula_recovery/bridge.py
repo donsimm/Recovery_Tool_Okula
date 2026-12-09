@@ -1,8 +1,8 @@
-"""Netzwerkbrücke br0 für die virtuellen Maschinen (I-001) – nur mit NetworkManager.
+"""Netzwerkbrücke br0 für die virtuellen Maschinen – nur mit NetworkManager.
 
 Die Kabel-Schnittstelle der Standardroute (z. B. eno2) wird Port der Brücke br0; br0 übernimmt deren MAC und
 IP-Einstellungen, damit der DHCP-Server dieselbe Adresse vergibt. VMs hängen danach mit eigener MAC im LAN.
-Bekommt br0 nicht innert 45 s eine IPv4-Adresse, wird die alte Verbindung wiederhergestellt.
+Bekommt br0 nicht innert WAIT_SECONDS eine IPv4-Adresse, wird die alte Verbindung wiederhergestellt.
 
 Aufruf (nur als root, aus install.sh):
     okula-bridge setup | status | remove

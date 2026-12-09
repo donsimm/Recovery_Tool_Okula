@@ -1,9 +1,7 @@
-"""Zustand des Netzwerkstarts für die Oberfläche (B-032) – ohne GTK, gut testbar.
+"""Zustand des Netzwerkstarts für die Oberfläche – ohne GTK, gut testbar.
 
-Früher las die Oberfläche ``pxe.read_state()`` (Datei) und ``pxe.is_active()`` (``systemctl is-active``, ein eigener
-Prozess) direkt im GTK-Hauptthread – bei jeder Aktualisierung der Geräteliste (Beacons, Auftragsfortschritt, alle 5 s),
-sobald eine VM gewählt war. Unter hoher Plattenlast (Netzwerkstart vorbereiten: ISO entpacken, initrd bauen) dauert
-jeder solche Aufruf lange, und das Fenster friert ein.
+``pxe.read_state()`` und ``pxe.is_active()`` (eigener Prozess) dauern unter hoher Plattenlast lange; im GTK-Hauptthread
+würde das Fenster bei jeder Aktualisierung der Geräteliste einfrieren.
 
 ``NetbootStatus`` hält den zuletzt gelesenen Zustand. ``refresh()`` liest im Hintergrund neu (nie zwei Abfragen
 gleichzeitig; eine Anfrage während einer laufenden Abfrage löst danach genau eine weitere aus) und übernimmt das Ergebnis
@@ -101,7 +99,7 @@ class NetbootStatus:
         except Exception:
             sys.excepthook(*sys.exc_info())
 
-    # ---------- Auswertung (wie früher MainWindow.netboot_ready) ----------
+    # ---------- Auswertung ----------
 
     def ready(self) -> tuple[bool, str]:
         """Kann ein Gerät jetzt per Netzwerk starten? (bereit, Grund falls nicht)."""

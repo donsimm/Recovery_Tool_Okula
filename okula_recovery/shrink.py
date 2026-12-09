@@ -1,4 +1,4 @@
-"""Image für eine kleinere Disk anpassen (Ä-002, Plan: docs/KLEINERE-DISK.md).
+"""Image für eine kleinere Disk anpassen (Plan: docs/KLEINERE-DISK.md).
 
 Auf dem Server, als normaler Benutzer: die grosse Partition (meist C:) in eine Sparse-Datei zurückspielen, das
 Dateisystem verkleinern (ntfsresize / resize2fs), neu sichern und mit angepasster Partitionstabelle als NEUES
@@ -58,7 +58,7 @@ def parse_pcl_header(data: bytes) -> dict:
     if version == "0002":
         device_size, total, used, used_bitmap, block = struct.unpack_from("<QQQQI", data, 52)
         if used == 0 or used > total:
-            # B-007: partclone schreibt bei grossen Images usedblocks = 0; die belegten Blöcke stehen dann im Feld
+            # partclone schreibt bei grossen Images usedblocks = 0; die belegten Blöcke stehen dann im Feld
             # danach (used_bitmap). Nie 0 annehmen – lieber ablehnen als ein falsches „Anpassen möglich“.
             if used == 0 and 0 < used_bitmap <= total:
                 used = used_bitmap
@@ -106,7 +106,7 @@ def read_header(step: dict) -> dict:
 
 
 def used_bytes(image: str | Path, source_disk: str | None = None) -> int:
-    """Belegte Daten eines Images (Byte) – so viel schreibt das Zurückspielen (Ä-037: Platz für eine vergrösserte
+    """Belegte Daten eines Images (Byte) – so viel schreibt das Zurückspielen (Platz für eine vergrösserte
     VM-Disk). partclone: belegte Blöcke aus dem Kopf; Rohkopie: ganze Partition; sonst Grösse der Image-Dateien."""
     try:
         src = agentclient.image_source(Path(image), source_disk)
@@ -464,7 +464,7 @@ def create(p: Plan, nas_root: str | Path | None, progress: Progress = lambda ev:
                            "target_size": p.target_size},
                 "completed": datetime.now().isoformat(timespec="seconds")}
         (work / agentclient.IMAGE_META).write_text(json.dumps(meta, indent=2, ensure_ascii=False))
-        nas.rename_retry(work, out, again="nochmals anpassen",   # B-030: SMB hält Dateien noch kurz offen
+        nas.rename_retry(work, out, again="nochmals anpassen",   # SMB hält Dateien noch kurz offen
                          on_wait=lambda: progress({"phase": "shrink", "fraction": 1.0, "detail": nas.FINISHING}))
         progress({"phase": "shrink", "fraction": 1.0, "detail": out.name})
         return out

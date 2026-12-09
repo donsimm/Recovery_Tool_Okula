@@ -1,4 +1,4 @@
-"""B-032: Absturz- und Hänger-Protokoll des Tools – ohne GTK, gut testbar.
+"""Absturz- und Hänger-Protokoll des Tools – ohne GTK, gut testbar.
 
 Datei ``~/.local/state/okula-recovery/absturz.log`` (unter sudo im Home von SUDO_USER, Besitz SUDO_USER).
 Darin landen:
@@ -11,7 +11,7 @@ Darin landen:
   und, sobald die Hauptschleife weiterläuft, „Hauptschleife wieder frei nach N s“.
 
 Ab MAX_SIZE wird die Datei in ``absturz.log.1`` umbenannt (eine Generation). Fehler beim Schreiben des Protokolls
-werden nie nach aussen getragen; die bisherigen Hooks laufen danach unverändert weiter.
+werden nie nach aussen getragen; die zuvor gesetzten Hooks laufen danach unverändert weiter.
 """
 
 from __future__ import annotations
@@ -163,7 +163,7 @@ class CrashLog:
         self.write(f"{where}: {getattr(exc_type, '__name__', exc_type)}", body, thread)
 
     def install_hooks(self) -> None:
-        """sys.excepthook und threading.excepthook: zuerst ins Protokoll, dann wie bisher."""
+        """sys.excepthook und threading.excepthook: zuerst ins Protokoll, dann der zuvor gesetzte Hook."""
         prev_sys, prev_thread = sys.excepthook, threading.excepthook
 
         def sys_hook(exc_type, exc, tb):

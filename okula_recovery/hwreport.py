@@ -1,4 +1,4 @@
-"""Hardware-Test (I-023) im Tool: Ergebnis zusammenfassen, beim Gerät speichern, PDF-Prüfprotokoll.
+"""Hardware-Test im Tool: Ergebnis zusammenfassen, beim Gerät speichern, PDF-Prüfprotokoll.
 
 Bericht vom Agent (hwtest.run): {"level", "started", "finished", "results": [{id, title, status, summary, details}]}
 Status: ok / warn / fail / skip. Kein GTK hier.

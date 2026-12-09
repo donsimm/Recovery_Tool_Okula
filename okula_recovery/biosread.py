@@ -1,4 +1,4 @@
-"""BIOS-Einstellungen im Agent lesen und setzen (I-032) – Linux-Schnittstelle „firmware-attributes“.
+"""BIOS-Einstellungen im Agent lesen und setzen – Linux-Schnittstelle „firmware-attributes“.
 
     /sys/class/firmware-attributes/<Treiber>/attributes/<Name>/{type,current_value,display_name,possible_values,…}
     /sys/class/firmware-attributes/<Treiber>/authentication/<Rolle>/{is_enabled,current_password}
@@ -33,7 +33,7 @@ def text(raw: bytes) -> str:
 
 
 def name_of(p: Path) -> str:
-    """Verzeichnisname lesbar machen (Python liefert fremde Bytes sonst als Platzhalter → JSON scheitert, B-005)."""
+    """Verzeichnisname lesbar machen (Python liefert fremde Bytes sonst als Platzhalter → JSON scheitert)."""
     return text(os.fsencode(p.name))
 
 

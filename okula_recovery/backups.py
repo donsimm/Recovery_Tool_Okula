@@ -314,7 +314,7 @@ def run_backup(ip: str, key: bytes, port: int, disk: str, sources: list[dict], r
                     "note": note.strip(), "files": len(index_lines), "bytes": received, "skipped_count": int(done.get("skipped_count") or 0)
                     + len(defective), "skipped": skipped[:500], "tool_version": agentclient.__version__}
         (work / MANIFEST).write_text(json.dumps(manifest, indent=2, ensure_ascii=False))
-        nas.rename_retry(work, final, again="Backup wiederholen",   # B-030: SMB hält Dateien noch kurz offen
+        nas.rename_retry(work, final, again="Backup wiederholen",   # SMB hält Dateien noch kurz offen
                          on_wait=lambda: progress({"phase": "data", "fraction": 1.0, "file": nas.FINISHING}))
         progress({"phase": "done", "files": len(index_lines), "skipped": manifest["skipped_count"]})
         return final
@@ -466,7 +466,7 @@ def _ask(ip: str, key: bytes, port: int, req: dict, wanted: str, timeout: int = 
 
 
 def _with_keys(req: dict, bitlocker: dict | None) -> dict:
-    """I-012: BitLocker-Schlüssel {partition: schlüssel} nur mitschicken, wenn vorhanden (nie loggen)."""
+    """BitLocker-Schlüssel {partition: schlüssel} nur mitschicken, wenn vorhanden (nie loggen)."""
     if bitlocker:
         req["bitlocker"] = dict(bitlocker)
     return req
