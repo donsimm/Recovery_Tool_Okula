@@ -1,6 +1,6 @@
 # B-035 – Gerätefenster friert ein: NAS-Zugriffe im Hauptthread
 
-Status: freigegeben 09.12.2026 (Dominik: „ja, starte B-035“)
+Status: umgesetzt (Commit b7c9497)
 
 ## Rolle und Einstieg
 
