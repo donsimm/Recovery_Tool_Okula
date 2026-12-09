@@ -2236,7 +2236,8 @@ Code: `okula_recovery/control.py` (Server, Befehle), `okula_recovery/ctl.py` (Be
     `Server.headless` wird für `ui` nicht benutzt – die echten Dialoge erscheinen.
   - **Rechtsklick:** `GdkEventButton` (Taste 3, Mitte der ersten Zelle) als `button-press-event` an die Liste – also
     derselbe Handler wie mit der Maus; `Gtk.Menu.popup*` ist währenddessen ersetzt, das Menü wird abgefangen statt
-    angezeigt und der Eintrag per `activate()` ausgelöst.
+    angezeigt und der Eintrag per `activate()` ausgelöst. Die Aktion hält das Menü bis nach `activate()` (ohne
+    `popup` gehört ein GtkMenu nur der Python-Hülle – sonst zerstört, Einträge ohne Handler) und zerstört es danach.
   - **Protokoll:** jede auslösende Aktion → Tool-Protokoll „(Fernsteuerung) Klick …/Eingabe …/Häkchen …“ mit
     Fenstertitel (Passwortfelder als `***`); kein Geräteverlauf (Gerät nicht bekannt).
 - **Befehlszeile:** `python3 -m okula_recovery.ctl status | device <Gerät> [N] | jobs | job <ID> [N] [--wait

@@ -595,7 +595,17 @@ class Remote:
                 return f"Menü {' → '.join(parts)}", item.activate
         menu, where = self._context_menu(window, req.get("list"))
         item = self._walk_menu(menu, parts)
-        return f"Rechtsklick {where} → {' → '.join(parts)}", item.activate
+
+        def run():
+            # GtkMenu macht sich nach dem Einhängen in sein Popup-Fenster wieder „floating“: ohne popup hält nur
+            # die Python-Hülle das Menü. Endet sie (Ende dieser Methode), wird das Menü zerstört, die Einträge
+            # verlieren ihre Handler und activate() tut nichts. run() hält das Menü darum bis nach dem Auslösen
+            # und räumt es danach ab wie ein geschlossenes Kontextmenü.
+            try:
+                item.activate()
+            finally:
+                menu.destroy()
+        return f"Rechtsklick {where} → {' → '.join(parts)}", run
 
     @staticmethod
     def _menubars(window) -> list:
