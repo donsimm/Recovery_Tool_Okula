@@ -308,6 +308,12 @@ Gerätename = Name im Tool.
 Neueste zuoberst.
 
 ### 09.12.2026
+- **Ä-054 Paket 6a – Helfer Oberfläche** (Von: Okuli, 09.12.; Prompt [AE-054-6a](prompts/AE-054-6a-helfer-oberflaeche.md);
+  Agent sonnet, $0.87). Neue Helfer in `uikit.py`: `menu_item`, `hint`, `esc`, `append_log`; vier Menü-`add` in `ui.py`,
+  fünf Hinweis-Varianten, zwei `_esc` und sieben Log-Varianten umgestellt, `automation_tab` verdrahtet über `_wire`.
+  „Nicht gestartet“ (5 Stellen) schreibt den Fehler zusätzlich mit Stack ins Log; Begründungs-Kommentare (A 6.1, 6.3).
+  `settings_dialogs._info` bewusst unverändert (nicht grau). Neu `tests/test_uikit.py`. Okuli: Diff je Stelle,
+  1147 Tests mit Bildschirm grün, pyflakes3 ohne Meldung. *Offen:* Hintergrundarbeit (A 4.6, 6.2) = Paket 6b.
 - **Ä-054 Paket 4 – Konstanten statt magischer Zahlen** (Von: Okuli, 09.12.; Prompt
   [AE-054-4](prompts/AE-054-4-konstanten.md); Agent sonnet, $1.20). Fortschrittsintervall (`wire.PROGRESS_INTERVAL`),
   Socket- und Prozess-Timeouts (`TIMEOUT_*`), Byte-Grössen (`GB`, `GIB`, `MIB`, Chunk-Grössen), Fortschrittsanteile,
