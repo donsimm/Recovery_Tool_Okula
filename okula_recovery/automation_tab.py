@@ -35,7 +35,9 @@ def computer_name_text(name: str) -> str:
 
 ALL_LABEL = "Alle – Ordner Software auf dem Gerät wird ganz ersetzt"
 ALL_HINT = "Alle Einträge angehakt – gilt als „Alle“: Ordner Software auf dem Gerät wird ganz ersetzt."
-SOFTWARE_EMPTY = "keine – Unterordner oder Dateien unter NAS: /Verteilen/Software ablegen (Reiter Dateien)"
+READING_HINT = "wird vom NAS gelesen …"
+PROJECTS_EMPTY = "keine – Projektordner unter NAS: /Verteilen/Content anlegen"
+SOFTWARE_EMPTY ="keine – Unterordner oder Dateien unter NAS: /Verteilen/Software ablegen (Reiter Dateien)"
 
 
 class SoftwareEntryChooser(Gtk.Box):
@@ -69,24 +71,30 @@ class SoftwareEntryChooser(Gtk.Box):
         self.checks: dict[str, Gtk.CheckButton] = {}
 
     def load(self, nas_root, software: bool = False, items: list[str] | None = None,
-             names: list[str] | None = None) -> None:
-        """names: schon gelesene Einträge (Ordner senden liest im Hintergrund); None = selbst lesen."""
+             names: list[str] | None = None, reading: bool = False) -> None:
+        """names: schon gelesene Einträge (Ordner senden liest im Hintergrund); None = selbst lesen.
+        reading: NAS wird noch gelesen – nur die gespeicherten Einträge zeigen, ohne „fehlt“-Markierung."""
         self._updating = True
         try:
             for child in self.list.get_children():
                 self.list.remove(child)
-            if names is None:
+            if reading:
+                names = []
+            elif names is None:
                 names = distribute.software_entries(nas_root) if nas_root else []
             self.names = names
             saved = [i for i in items or [] if i not in names]
             self.checks = {}
             for name in names + saved:
-                check = Gtk.CheckButton(label=name if name in names else f"{name} (fehlt auf dem NAS)",
+                missing = name not in names and not reading
+                check = Gtk.CheckButton(label=f"{name} (fehlt auf dem NAS)" if missing else name,
                                         active=name in (items or []))
                 check.connect("toggled", lambda _c: self._entry_toggled())
                 self.checks[name] = check
                 self.list.add(check)
-            if not self.checks:
+            if reading:
+                self.list.add(_hint(READING_HINT))
+            elif not self.checks:
                 self.list.add(_hint(SOFTWARE_EMPTY))
             self.all.set_active(software and not items)
             self._sync()
@@ -137,6 +145,9 @@ class AutomationTab(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin=8)
         self.main, self.dev = main, dev
         self._updating = False
+        self._reload_token = 0      # nur das Ergebnis des jüngsten Lesens vom NAS zählt
+        self._destroyed = False
+        self.connect("destroy", lambda _w: setattr(self, "_destroyed", True))
 
         top = Gtk.Box(spacing=10)
         self.switch = Gtk.Switch(valign=Gtk.Align.CENTER)
@@ -319,23 +330,52 @@ class AutomationTab(Gtk.Box):
             self.copy_profile.set_active(s.copy_profile)
             self.install_software.load(self.main.root_for(self.dev), s.install_software)
             self.tweak.load(s.tweak)
-            self.software.load(self.main.root_for(self.dev), s.software, s.software_items)
             self.testfiles.set_active(s.testfiles)
-            for child in self.projects_box.get_children():
-                self.projects_box.remove(child)
-            self.project_checks = {}
-            root = self.main.root_for(self.dev)
-            names = distribute.projects(root) if root else []
-            for name in sorted(set(names) | set(s.projects), key=str.lower):
-                check = Gtk.CheckButton(label=name if name in names else f"{name} (fehlt auf dem NAS)",
-                                        active=name in s.projects)
-                check.connect("toggled", lambda _c: self._changed())
-                self.project_checks[name] = check
-                self.projects_box.add(check)
-            if not self.project_checks:
-                self.projects_box.add(_hint("keine – Projektordner unter NAS: /Verteilen/Content anlegen"))
-            self.projects_box.show_all()
             self.finish.set_active_id(s.finish)
+            # Software und Projekte liegen auf dem NAS: erst die gespeicherte Auswahl zeigen, dann im Hintergrund lesen
+            root = self.main.root_for(self.dev)
+            self.software.load(root, s.software, s.software_items, reading=bool(root))
+            self._fill_projects(s.projects, None if root else [])
+        finally:
+            self._updating = False
+        if root:
+            self._reload_token += 1
+            token = self._reload_token
+            run_async(lambda: (distribute.software_entries(root), distribute.projects(root)),
+                      lambda result: self._nas_read(token, result))
+        self.refresh()
+
+    def _fill_projects(self, saved: list[str], names: list[str] | None) -> None:
+        """names None: NAS wird noch gelesen – nur gespeicherte Projekte, ohne „fehlt“-Markierung."""
+        for child in self.projects_box.get_children():
+            self.projects_box.remove(child)
+        self.project_checks = {}
+        found = names or []
+        for name in sorted(set(found) | set(saved), key=str.lower):
+            missing = names is not None and name not in found
+            check = Gtk.CheckButton(label=f"{name} (fehlt auf dem NAS)" if missing else name, active=name in saved)
+            check.connect("toggled", lambda _c: self._changed())
+            self.project_checks[name] = check
+            self.projects_box.add(check)
+        if names is None:
+            self.projects_box.add(_hint(READING_HINT))
+        elif not self.project_checks:
+            self.projects_box.add(_hint(PROJECTS_EMPTY))
+        self.projects_box.show_all()
+
+    def _nas_read(self, token: int, result) -> None:
+        """Gelesene Software und Projekte übernehmen – verworfen, wenn der Reiter weg ist oder neu geladen wurde.
+        Gilt die aktuell gespeicherte Auswahl, damit Änderungen während des Lesens nicht verloren gehen."""
+        if token != self._reload_token or self._destroyed:
+            return
+        if isinstance(result, Exception):
+            result = ([], [])
+        entries, projects = result
+        s = automation.settings(self.dev)
+        self._updating = True
+        try:
+            self.software.load(self.main.root_for(self.dev), s.software, s.software_items, names=entries)
+            self._fill_projects(s.projects, projects)
         finally:
             self._updating = False
         self.refresh()
