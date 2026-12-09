@@ -11,7 +11,13 @@ class SystemUnattendTest(unittest.TestCase):
     def test_without_audit_unchanged(self):
         # skip_network setzt die Direktinstallation immer; sonst wie bisher
         opts = wu.WinOptions(**{**DIRECT_OPTS, "skip_network": False})
-        self.assertEqual(structure(winsetup.system_unattend(opts)), EXPECTED_DIRECT)
+        # dazu nur zuerst in specialize: Energiesparen aus (Reihenfolge prüft test_energiesparen)
+        got = structure(winsetup.system_unattend(opts))
+        energy = [x for x in got if x.endswith("Path=" + winsetup.energy_save())]
+        self.assertEqual(len(energy), 1)
+        got.remove(energy[0])
+        got.remove(energy[0].split("/Path=")[0])
+        self.assertEqual([x for x in got if "/Order=" not in x], [x for x in EXPECTED_DIRECT if "/Order=" not in x])
         self.assertNotIn("auditUser", winsetup.system_unattend(opts))
 
     def test_audit_cleans_setup_partition(self):

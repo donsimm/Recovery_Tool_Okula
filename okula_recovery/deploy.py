@@ -372,6 +372,11 @@ def startup_cmd_text(name: str, title: str, args: str = "", what: str = "Einstel
 
 TWEAK_CMD_TEXT = startup_cmd_text(TWEAK_NAME, "Windows anpassen")
 
+# Direktinstallation: Energiesparen während der Einrichtung aus (winsetup.energy_cmd) – liegt unter
+# C:\ProgramData\Okula; „Windows anpassen“ setzt damit zuerst die Werte von vorher zurück
+ENERGY_CMD = "okula-energie.cmd"
+ENERGY_FILE = "okula-energie.txt"          # gemerkte Werte, daneben
+
 # Software installieren: Startskript wie oben, Installer unter ProgramData\Okula\Software
 SOFTWARE_NAME = "okula-software"
 SOFTWARE_LOG = r"C:\Windows\Temp\okula-software.log"

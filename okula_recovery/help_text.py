@@ -1324,6 +1324,8 @@ Netzwerkstart mit dem aktuellen Tool). Geprüft wird nur lesend: Daten, Windows 
     Maschine ist so in einem Durchgang fertig – siehe unten „Windows anpassen beim Installieren“.
 5.  Starten. Das Gerät startet danach neu und installiert selbständig.
     Am Gerät wird nichts gefragt. Was nicht ausgewählt ist, wird nicht installiert.
+    Bei Windows schalten Bildschirm und Standby während der Einrichtung nie ab; am Ende gelten wieder die
+    Werte von vorher bzw. die Einstellung aus <i>Windows anpassen</i>.
     Nur bei VMs: <i>Vorher Snapshot</i> (Standard an) – direkt vor der Installation entsteht ein Snapshot der
     Disk (Kapitel <i>Virtuelle Maschinen</i>). Schlägt er fehl, startet die Installation nicht.
 

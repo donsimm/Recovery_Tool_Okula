@@ -187,11 +187,12 @@ def _audit_opts(opts: WinOptions) -> WinOptions:
 
 
 def build(opts: WinOptions, pe: bool = True, system: bool = True, launch: str | None = None,
-          audit_commands: list[str] | None = None) -> str:
+          audit_commands: list[str] | None = None, specialize_commands: list[str] | None = None) -> str:
     """pe: Setup-Umgebung (windowsPE); system: erster Start (specialize, oobeSystem bzw. auditUser);
     launch: Befehl, der in der Setup-Umgebung statt des Setup-Assistenten läuft (Direktinstallation);
     audit_commands: nur bei audit_mode – Befehle, die im Durchgang auditUser vor dem Löschen der Antwortdatei laufen
-    (Direktinstallation: Setup-Partition aufräumen)."""
+    (Direktinstallation: Setup-Partition aufräumen);
+    specialize_commands: Befehle zuerst in specialize (Direktinstallation: Energiesparen aus)."""
     opts = _audit_opts(opts)
     b = _Builder(opts.arch)
 
@@ -225,7 +226,7 @@ def build(opts: WinOptions, pe: bool = True, system: bool = True, launch: str | 
         b.sub(shell, "ProductKey", opts.product_key)
     if opts.swiss_region:
         b.sub(shell, "TimeZone", SWISS_TIMEZONE)
-    regs = []
+    regs = list(specialize_commands or [])
     if opts.local_account:
         regs.append("reg add HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\OOBE /v BypassNRO "
                     "/t REG_DWORD /d 1 /f")

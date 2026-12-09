@@ -815,6 +815,7 @@ Gerät mit dem Agent-Stick starten, dann im Gerätefenster (oder Rechtsklick auf
 3. Der Agent setzt per `efibootmgr` den **einmaligen** Start (BootNext) auf die Setup-Partition und startet neu.
 4. Die Windows-Setup-Umgebung (von Microsoft signiert) startet über `sources\autounattend.xml` nur `okula\install.cmd`: `dism` spielt die gewählte Edition auf, `bcdboot` richtet den Start ein, `bcdedit` setzt den Windows Boot Manager an die erste Stelle der Firmware-Startreihenfolge (B-015). Der Setup-Assistent läuft nicht (keine Klicks). Bei einem Fehler öffnet sich das Protokoll `okula\install.log` (mit Laufwerksliste, siehe unten).
 5. Erster Start: Windows richtet sich mit den Anpassungen ein (Konto, Region Schweiz, Computername, Windows-Schlüssel). Danach löscht `SetupComplete.cmd` die Setup-Partition und vergrössert C:.
+   Energiesparen (Ä-056): Zuerst in specialize merkt `C:\ProgramData\Okula\okula-energie.cmd` Bildschirm- und Standby-Zeit (Netz/Akku) des aktiven Plans in `okula-energie.txt` und setzt sie auf nie; `SetupComplete.cmd` (bzw. mit OEM-Schlüssel das Skript *Windows anpassen*) setzt sie **vor** den Einstellungen von *Windows anpassen* zurück, Protokoll `C:\Windows\Temp\okula-aufraeumen.log`. Nur Direktinstallation – nach dem Zurückspielen gäbe es ohne *Windows anpassen* keinen Schritt, der zurücksetzt.
 
 **Windows-Partition: alte Daten löschen, Prüfung, Suche in der Setup-Umgebung (B-014, Ä-039)**
 

@@ -118,6 +118,107 @@ SOFTWARE_WAIT_MIN = 30                            # SetupComplete: so lange wart
 SOFTWARE_WAIT_STEP = 15                           # s zwischen zwei Abfragen der geplanten Aufgabe
 
 
+# ---------- Energiesparen während der Einrichtung aus ----------
+#
+# Manche Geräte wachen aus dem Energiesparen während der unbeaufsichtigten Einrichtung nicht mehr auf (schwarz, nicht
+# im Netz). install.cmd legt das Skript nach C:\ProgramData\Okula; zuerst in specialize merkt es Bildschirm- und
+# Standby-Zeit (Netz und Akku) des aktiven Energieplans und setzt sie auf nie. Zurück setzt es SetupComplete.cmd vor
+# „Windows anpassen“ bzw. – mit OEM-Schlüssel, ohne SetupComplete – das Skript „Windows anpassen“ vor seinen
+# Einstellungen; so gilt „Bildschirm und Standby nie“ bzw. ein anderer Energieplan der Vorlage danach. powercfg /q
+# ist übersetzt: Die letzten zwei Zeilen mit „0x“ sind der aktuelle Wert für Netz und Akku (Sekunden).
+
+ENERGY_PATH = "%ProgramData%\\Okula\\"
+ENERGY_SAVE = (f'cmd /c if exist "{ENERGY_PATH}{{cmd}}" "{ENERGY_PATH}{{cmd}}" merken')
+ENERGY_RESTORE = f'if exist "{ENERGY_PATH}{{cmd}}" cmd /c "{ENERGY_PATH}{{cmd}}" zurueck\n'
+
+ENERGY_TEXT = r"""@echo off
+rem Okula Recovery Tool - Energiesparen waehrend der Einrichtung aus (Direktinstallation)
+rem merken: Bildschirm- und Standby-Zeit (Netz, Akku) des aktiven Energieplans merken, dann auf nie
+rem zurueck: gemerkte Werte zuruecksetzen, Datei und Skript loeschen
+setlocal
+set "OKE=%~dp0__FILE__"
+set "OKLOG=%WINDIR%\Temp\okula-aufraeumen.log"
+set OKF=0
+if /i "%~1"=="merken" goto merken
+if /i "%~1"=="zurueck" goto zurueck
+exit /b 0
+
+:merken
+rem specialize kann nach einem Neustart nochmals laufen - gemerkte Werte nie mit 0 ueberschreiben
+if exist "%OKE%" goto nie
+call :lesen SUB_VIDEO VIDEOIDLE
+if not defined A goto nichtgelesen
+set "OKV=%A% %B%"
+call :lesen SUB_SLEEP STANDBYIDLE
+if not defined A goto nichtgelesen
+set "OKV=%OKV% %A% %B%"
+> "%OKE%" echo %OKV%
+if errorlevel 1 goto nichtgelesen
+>>"%OKLOG%" echo %DATE% %TIME%  Energiesparen gemerkt (Bildschirm Netz/Akku, Standby Netz/Akku in s): %OKV%
+:nie
+powercfg /change monitor-timeout-ac 0 >nul 2>&1 || set OKF=1
+powercfg /change monitor-timeout-dc 0 >nul 2>&1 || set OKF=1
+powercfg /change standby-timeout-ac 0 >nul 2>&1 || set OKF=1
+powercfg /change standby-timeout-dc 0 >nul 2>&1 || set OKF=1
+>>"%OKLOG%" echo %DATE% %TIME%  Energiesparen waehrend der Einrichtung aus - Fehler %OKF%
+exit /b %OKF%
+
+:nichtgelesen
+rem ohne gemerkte Werte nicht abschalten - sonst bliebe das Geraet danach auf nie
+>>"%OKLOG%" echo %DATE% %TIME%  Hinweis Energiesparen nicht gelesen bzw. nicht gemerkt - bleibt unveraendert
+exit /b 1
+
+:zurueck
+if not exist "%OKE%" goto weg
+set OKV=
+for /f "usebackq tokens=1-4" %%a in ("%OKE%") do (
+  set "OKV=%%a %%b %%c %%d"
+  powercfg /setacvalueindex SCHEME_CURRENT SUB_VIDEO VIDEOIDLE %%a >nul 2>&1 || set OKF=1
+  powercfg /setdcvalueindex SCHEME_CURRENT SUB_VIDEO VIDEOIDLE %%b >nul 2>&1 || set OKF=1
+  powercfg /setacvalueindex SCHEME_CURRENT SUB_SLEEP STANDBYIDLE %%c >nul 2>&1 || set OKF=1
+  powercfg /setdcvalueindex SCHEME_CURRENT SUB_SLEEP STANDBYIDLE %%d >nul 2>&1 || set OKF=1
+)
+if not defined OKV set OKF=1
+powercfg /setactive SCHEME_CURRENT >nul 2>&1 || set OKF=1
+>>"%OKLOG%" echo %DATE% %TIME%  Energiesparen von vorher zurueckgesetzt (%OKV%) - Fehler %OKF%
+del /f /q "%OKE%" >nul 2>&1
+:weg
+rem Loeschen und Ende auf einer Zeile - cmd liest danach keine Zeile mehr aus der geloeschten Datei
+del /f /q "%~f0" >nul 2>&1 & exit /b %OKF%
+
+:lesen
+rem %1 %2 = Untergruppe und Einstellung; A = Netz, B = Akku (dezimal)
+set A=
+set B=
+for /f "tokens=2 delims=:" %%v in ('powercfg /q SCHEME_CURRENT %1 %2 2^>nul ^| find "0x"') do call :schieben %%v
+if not defined B set A=
+goto :eof
+
+:schieben
+set "A=%B%"
+set /a B=%1
+goto :eof
+"""
+
+
+def energy_cmd() -> str:
+    """okula-energie.cmd (nur ASCII, CRLF) – merken und auf nie bzw. zurücksetzen."""
+    from okula_recovery import deploy
+    return _crlf(ENERGY_TEXT.replace("__FILE__", deploy.ENERGY_FILE))
+
+
+def energy_save() -> str:
+    """Befehl zuerst in specialize."""
+    from okula_recovery import deploy
+    return ENERGY_SAVE.format(cmd=deploy.ENERGY_CMD)
+
+
+def energy_restore() -> str:
+    """Zeile für SetupComplete.cmd – ohne gemerkte Werte tut das Skript nichts."""
+    from okula_recovery import deploy
+    return ENERGY_RESTORE.format(cmd=deploy.ENERGY_CMD)
+
+
 def _reg_add(key: str, name: str, kind: str, data: str, flag: str = "TWF") -> str:
     return (f'reg add "{TWEAK_HIVE}\\{key}" /v {name} /t {kind} /d {data} /f >> "%LOG%" 2>&1\n'
             f"if errorlevel 1 set {flag}=1\n")
@@ -209,6 +310,8 @@ def install_cmd(install_id: str, index: int, wim_path: str, split: bool, languag
     software: Installer und Startskript von der Setup-Partition ins neue Windows kopieren.
     tweak: None = kein „Windows anpassen“; sonst der Teil vor der ersten Anmeldung (wintweaks.offline_request,
     evtl. leer) – Richtlinien offline setzen, Startskript mitkopieren."""
+    from okula_recovery import deploy
+    energy = deploy.ENERGY_CMD
     win_path = wim_path.replace("/", "\\")
     software_copy = (SOFTWARE_COPY if software else "") + \
         (tweak_offline_cmd(tweak) if tweak else "") + \
@@ -265,6 +368,10 @@ mkdir %W%:\\Windows\\Setup\\Scripts >nul 2>&1
 copy /y "%S%:\\okula\\SetupComplete.cmd" %W%:\\Windows\\Setup\\Scripts\\SetupComplete.cmd >> "%LOG%" 2>&1
 if errorlevel 1 echo Okula: FEHLER - SetupComplete.cmd nicht kopiert >> "%LOG%"
 if errorlevel 1 goto fehler
+rem Energiesparen waehrend der Einrichtung aus - ohne Skript laeuft die Einrichtung wie bisher
+mkdir "%W%:\\ProgramData\\Okula" >nul 2>&1
+copy /y "%S%:\\okula\\{energy}" "%W%:\\ProgramData\\Okula\\{energy}" >> "%LOG%" 2>&1
+if errorlevel 1 echo Okula: Hinweis - {energy} nicht kopiert, Energiesparen bleibt an >> "%LOG%"
 {software_copy}echo Okula: fertig >> "%LOG%"
 wpeutil reboot
 exit /b 0
@@ -356,7 +463,8 @@ def tweak_start(software: bool) -> str:
                  "rem (Datum, UTF-8 mit BOM); eine Zeile danach bliebe im Format von cmd\n"
                  f'if defined OKULA_NEUSTART >>"%WINDIR%\\Temp\\{deploy.TWEAK_NAME}.log" echo %DATE% %TIME%  '
                  f"Neustart {sw.REBOOT_DELAY} s nach Windows anpassen - Software meldete Neustart noetig\n")
-    text += 'cmd /c "%OKULA_TW%"\n'
+    # vor den Einstellungen – „Bildschirm und Standby nie“ bzw. ein anderer Energieplan gilt danach
+    text += energy_restore() + 'cmd /c "%OKULA_TW%"\n'
     if software:
         text += ("if not defined OKULA_NEUSTART goto ohneanpassen\n"
                  f"shutdown /r /t {sw.REBOOT_DELAY} /c \"Okula Recovery Tool: Software installiert, Windows angepasst "
@@ -380,10 +488,12 @@ if "%S%"=="" goto ende
   echo select volume C
   echo extend
 )
-diskpart /s "%TEMP%\\okula-dp.txt" > "%WINDIR%\\Temp\\okula-aufraeumen.log" 2>&1
+diskpart /s "%TEMP%\\okula-dp.txt" >> "%WINDIR%\\Temp\\okula-aufraeumen.log" 2>&1
 del "%TEMP%\\okula-dp.txt"
 :ende
-""" + (SOFTWARE_START if software else "") + (tweak_start(software) if tweak else ""))
+""" + (SOFTWARE_START if software else "") + (tweak_start(software) if tweak else "")
+                 # ohne „Windows anpassen“ (bzw. Startskript fehlt) hier; danach ist das Skript weg
+                 + "rem Energiesparen von vorher zurueck (falls noch nicht geschehen)\n" + energy_restore())
 
 
 # Ob SetupComplete.cmd auch beim Start in den Audit-Modus läuft, sagt Microsoft nicht eindeutig. Damit die
@@ -397,7 +507,8 @@ def system_unattend(opts: winunattend.WinOptions) -> str:
     """Panther\\unattend.xml für den ersten Start nach der Direktinstallation (specialize, oobeSystem bzw. auditUser)."""
     system_opts = winunattend.WinOptions(**{**opts.__dict__, "skip_network": True})
     return winunattend.build(system_opts, pe=False, system=True,
-                             audit_commands=[AUDIT_CLEANUP] if opts.audit_mode else None)
+                             audit_commands=[AUDIT_CLEANUP] if opts.audit_mode else None,
+                             specialize_commands=[energy_save()])
 
 
 def launch_command() -> str:
@@ -465,6 +576,7 @@ def plan(iso_path: str | Path, index: int, opts: winunattend.WinOptions, softwar
                                          tweak=offline),
         "okula/unattend.xml": system_unattend(opts),
         "okula/SetupComplete.cmd": setupcomplete_cmd(install_id, software=bool(chosen), tweak=choice is not None),
+        f"okula/{deploy.ENERGY_CMD}": energy_cmd(),
         f"okula/{install_id}.setup": install_id,
         **soft_extra,
     }

@@ -24,8 +24,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
 
-from okula_recovery.deploy import (START_GPO_BUILD, START_LAYOUT_DIR, START_MARKER, START_PINS_FILE, TWEAK_AFTER,
-                                   TWEAK_LOG, TWEAK_NAME)
+from okula_recovery.deploy import (ENERGY_CMD, ENERGY_FILE, START_GPO_BUILD, START_LAYOUT_DIR, START_MARKER,
+                                   START_PINS_FILE, TWEAK_AFTER, TWEAK_LOG, TWEAK_NAME)
 
 LOG_PATH = TWEAK_LOG
 AUTOLOGON_USER_MAX = 104         # Zeichen: Grenze von Windows für den Anmeldenamen
@@ -952,6 +952,14 @@ Write-OkulaLog '----- Windows anpassen (Okula Recovery Tool): Start – Vorlage 
 Invoke-OkulaStep 'Startskript und Gruppenrichtlinie aufräumen' {
     Restore-OkulaStart
 }
+# Direktinstallation mit OEM-Schlüssel (kein SetupComplete): Energiesparen von vorher zurück – vor den
+# Einstellungen, damit „Bildschirm und Standby nie“ bzw. ein anderer Energieplan danach gilt
+$okulaEnergy = Join-Path $env:ProgramData 'Okula\__ENERGY__'
+if ((Test-Path -LiteralPath $okulaEnergy) -and (Test-Path -LiteralPath (Join-Path $env:ProgramData 'Okula\__ENERGYFILE__'))) {
+    Invoke-OkulaStep 'Energiesparen der Einrichtung zurückgesetzt' {
+        Invoke-OkulaNative $env:ComSpec @('/c', $okulaEnergy, 'zurueck') | Out-Null
+    }
+}
 """
 
 # Datum und Zeit, wie cmd sie mit %DATE% %TIME% ins Protokoll schreibt (install.cmd, SetupComplete.cmd) –
@@ -1428,7 +1436,8 @@ def build_script(selected, user: str = "", password: str = "", device: str = "",
     safe_device = re.sub(r"[^\w .-]", "", device)[:60] or "–"
     label = template_text if template_text is not None else template_label(template, selected)
     head = _fill(HEADER.replace("__RESTORE__", RESTORE_START), CREATED=stamp, DEVICE=safe_device,
-                 TEMPLATE=label, LOG=LOG_PATH, NAME=TWEAK_NAME, AFTER=TWEAK_AFTER, SETUPMARK=SETUP_MARKER)
+                 TEMPLATE=label, LOG=LOG_PATH, NAME=TWEAK_NAME, AFTER=TWEAK_AFTER, SETUPMARK=SETUP_MARKER,
+                 ENERGY=ENERGY_CMD, ENERGYFILE=ENERGY_FILE)
     chosen = [o for o in OPTIONS if o.key in selected]
     removal = set(APP_KEYS) | set(WIN_KEYS)
     order = [o for o in chosen if o.key not in removal and o.key != LATER] + \
