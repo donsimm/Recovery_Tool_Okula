@@ -43,11 +43,17 @@ class ProgressTest(unittest.TestCase):
         self.assertEqual(_run([ENGLISCH]).pct, 42.5)
 
     def test_decimal_comma(self):
-        self.assertEqual(_run([b"Complete:  12,34%\r"]).pct, 12.34)
+        self.assertEqual(_run([b"Abgeschlossen:  12,34%\r"]).pct, 12.34)
+
+    def test_block_line_ignored(self):
+        # Blockzeile ("Complete:") steht nach der Zeitzeile und darf sie nicht überstimmen
+        self.assertEqual(_run([DEUTSCH[:DEUTSCH.index(b"\n")]]).pct, 1.0)
+        zeit = b"Elapsed: 1, Completed:  1.00%, Rate: 0\rCurrent block: 0, Total block: 9, Complete:   0.00%\n"
+        self.assertEqual(_run([zeit]).pct, 1.0)
 
     def test_split_between_blocks(self):
-        # "Complete: 100.00%" zerrissen: der Rest darf nie einen falschen Wert liefern
-        p = _run([b"Complete:  10.00%\rCurrent block: 5, Complete:  5", b"0.00%\r"])
+        # Wert zerrissen: der Rest darf nie einen falschen Wert liefern
+        p = _run([b"Completed:  10.00%\rElapsed: 5, Completed:  5", b"0.00%\r"])
         self.assertEqual(p.pct, 50.0)
 
     def test_split_never_partial(self):

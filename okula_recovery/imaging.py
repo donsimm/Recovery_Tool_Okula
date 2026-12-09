@@ -36,8 +36,9 @@ PARTCLONE = {
     "ntfs": "ntfs", "vfat": "fat", "exfat": "exfat",
     "btrfs": "btrfs", "xfs": "xfs", "hfsplus": "hfsp", "f2fs": "f2fs",
 }
-# Englisch und Deutsch, Punkt oder Komma (partclone folgt der Sprache des Sticks)
-PROGRESS_RE = re.compile(rb"(?:Completed|Complete|Abgeschlossen):\s*(\d+(?:[.,]\d+)?)%")
+# Englisch und Deutsch, Punkt oder Komma (partclone folgt der Sprache des Sticks).
+# Bewusst nicht "Complete:": das ist die Blockzeile und würde den Zeitwert überstimmen.
+PROGRESS_RE = re.compile(rb"(?:Completed|Abgeschlossen):\s*(\d+(?:[.,]\d+)?)%")
 
 
 def _c_env() -> dict:
