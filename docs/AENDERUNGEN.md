@@ -15,7 +15,7 @@ Kategorie ein (mit ID), leert den Eingang und hält die Kurzübersicht aktuell.
 
 | Kategorie | Offen | In Arbeit | Zurückgestellt |
 |---|---|---|---|
-| 🐞 Bugs | 2 | 2 | 0 |
+| 🐞 Bugs | 3 | 1 | 0 |
 | 🔧 Änderungen | 8 | 0 | 0 |
 | 💡 Ideen | 21 | 0 | 1 |
 | 🧪 Tests am realen System | siehe [TESTS.md](TESTS.md) | | |
@@ -45,8 +45,8 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung | Gemeldet |
 |---|---|---|---|---|---|
+| B-037 | 🟡 | offen | Okuli | **Gerätefenster: Software und Projekte werden beim Öffnen synchron vom NAS gelesen.** `AutomationTab.reload()` ruft `distribute.software_entries(root)` (zweimal, über `install_software.load`/`software.load`) und `distribute.projects(root)` im Hauptthread auf (`os.scandir` auf `/Verteilen/…`). Bei langsamem NAS kann das Fenster dort weiter einfrieren (Rest aus B-035). Lösung: im Hintergrund lesen (`run_async`) oder zwischenspeichern. | 09.12.2026 |
 | B-036 | 🟡 | in Arbeit | Dominik | **Image erstellen: Fortschritt steht lange auf 0 %, obwohl Daten fliessen.** Agent-Stick startet mit `locales=de_CH.UTF-8` (`stick.py`), partclone meldet dann deutsch mit Komma (`Abgeschlossen:   1,00%`), `imaging.PROGRESS_RE` erwartet `Completed: 1.00%` → kein Prozentwert bis zum Ende der Partition. Fällt bei grossen Partitionen auf (09.12.: BitLocker 1 TB, Rohkopie). Am Server mit partclone 0.3.36 nachgestellt. Prompt [B-036](prompts/B-036-partclone-fortschritt.md). | 09.12.2026 |
-| B-035 | 🔴 | in Arbeit | Dominik | **Doppelklick auf Gerät: Oberfläche friert bis 38 s ein, Gerätefenster kommt nicht (während ein Image aufs NAS geschrieben wird).** Absturzprotokoll 09.12. 11:11: Hauptthread in `device_window.__init__` → `automation_tab.refresh` → `ui.restorable_images` → `demostore.allowed_images` → `is_demo_path`: `Path(path).resolve()` je Image fragt das NAS (SMB, Kernel `compound_send_recv`) im Hauptthread ab. Vermutlich auch Ursache der Hänger beim Fensterwechsel (10:52, 24 s). Prompt [B-035](prompts/B-035-nas-im-hauptthread.md). | 09.12.2026 |
 | B-013 | 🟡 | offen | Okuli | **Windows-Direktinstallation mit OEM-Schlüssel: Setup-Partition bleibt evtl. stehen.** Laut Microsoft Learn („Add a Custom Script to Windows Setup“) läuft `%WINDIR%\Setup\Scripts\SetupComplete.cmd` nicht, wenn Windows mit einem OEM-Schlüssel installiert wird (ausser Enterprise). Die Direktinstallation setzt den Schlüssel (hinterlegt oder aus dem BIOS, MSDM) in specialize als `ProductKey`; ist es ein OEM-Schlüssel, würde das Aufräumen (Setup-Partition „OKULASETUP“ löschen, C: vergrössern) ausbleiben. Hinweis des Agenten bei I-038 (12.11.), am realen System ungeprüft. Prüfen an einem Gerät mit Schlüssel im BIOS; falls bestätigt: Aufräumen zusätzlich anders auslösen (z. B. wie bei I-038 als RunSynchronous bzw. FirstLogonCommand) | 12.11. |
 | B-004 | 🔴 | offen | Dominik | **HP EliteBook 850 G1 in „UEFI Native (Without CSM)“: Agent-Stick wird nicht angezeigt, Netzwerkstart (UEFI IPv4) scheitert – im Tool kein Hinweis.** Stick: MBR + FAT32 (Typ 0x0c) mit Debian-shim; PXE: Proxy-DHCP mit `pxe-prompt`/`pxe-service` BC_EFI/X86-64_EFI. Befund 05.11. (BIOS-Fotos): Secure Boot aus, Fast Boot aus, USB device boot an; **„PXE Internal IPV4 NIC boot“ aus** (nur „PXE Internal NIC boot“ = Legacy an) → im UEFI-Modus gibt es keinen Netzwerkstart; F9 zeigt nur „Boot From EFI File“ – auch der Stick fehlt. Nächster Test: IPV4 NIC boot an; Stick über „Boot From EFI File“ → EFI/boot/bootx64.efi starten (liest die Firmware die FAT-Partition?). BIOS-Vergleich 05.11.: einziger lesbarer Unterschied die **BIOS-Version** – EliteBook 2 (geht nicht) L71 **01.49** (2020), EliteBook 1 (geht) L71 **01.11** (2014); Einstellungen über Linux nicht lesbar (B-006) | 05.11. |
 
@@ -310,6 +310,17 @@ Gerätename = Name im Tool.
 Neueste zuoberst.
 
 ### 09.12.2026
+- **B-035 – Gerätefenster fror beim Öffnen ein (bis 38 s), wenn das NAS beschäftigt war** (Von: Dominik, 09.12.;
+  Prompt [B-035](prompts/B-035-nas-im-hauptthread.md); Agent opus, $0.91). Ursache: `demostore.is_demo_path` löste
+  jeden Image-Pfad per `resolve()` auf dem CIFS-Mount im Hauptthread auf. Jetzt nur textuell normalisiert und mit dem
+  einmal aufgelösten Demo-Speicher verglichen (Symlink im Demo-Pfad weiter erkannt); Sperren Demo ↔ echt unverändert,
+  Tests für `..`, `demo2`, Symlink und „kein Dateizugriff“ (21 Images). Rest: B-037. Okuli: Diff, 1152 Tests mit
+  Bildschirm. Prüfung [TESTS.md](TESTS.md) „B-035“.
+- **Ä-054 Paket 6b – Hintergrundarbeit über `run_async`** (Prompt [AE-054-6b](prompts/AE-054-6b-hintergrundarbeit.md);
+  Agent opus, $1.27). Backup-Dialoge (`_bg` entfällt), ISO-Prüfsummen, Disks laden (Installation, Image), NAS-Kopie,
+  ISO-Download (PXE, Stick) nutzen `uikit.run_async`. Ausgelassen, weil sonst Verhalten abweicht: ISO-Upload (Fehler
+  je Datei), `restore_dialog` (Images laden, Anpassen/Vergrössern prüfen). `test_gtk_callbacks` prüft auch `done` von
+  `run_async`. Okuli: Diff, 1149 Tests mit Bildschirm. Klicktest [TESTS.md](TESTS.md) „Ä-054 Paket 6b“.
 - **Ä-054 Paket 6a – Helfer Oberfläche** (Von: Okuli, 09.12.; Prompt [AE-054-6a](prompts/AE-054-6a-helfer-oberflaeche.md);
   Agent sonnet, $0.87). Neue Helfer in `uikit.py`: `menu_item`, `hint`, `esc`, `append_log`; vier Menü-`add` in `ui.py`,
   fünf Hinweis-Varianten, zwei `_esc` und sieben Log-Varianten umgestellt, `automation_tab` verdrahtet über `_wire`.

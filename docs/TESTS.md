@@ -1263,3 +1263,19 @@ kurzer Rundgang genügt.
       `okula-*.cmd` mehr im Startup-Ordner)
 - [ ] Demo-Gerät einschalten: Bereich „Demo (lokal …)“ mit Software-Bibliothek wie bisher; *Demo-Daten zurücksetzen*
 - [ ] *Extras → Software-Bibliothek*: Installer hinzufügen, Typ wird erkannt wie bisher
+
+### Ä-054 Paket 6b Hintergrundarbeit in Dialogen (Klicktest)
+Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick). Jeder Dialog darf nicht einfrieren;
+mit ausgeschaltetem Agent erscheint eine Fehlermeldung statt eines Hängers.
+- [ ] Datei-Backup erstellen: Profile laden, Ordner aufklappen, „Grösse schätzen“
+- [ ] Datei-Backup zurückspielen: Zielgeräte und Profile erscheinen
+- [ ] Betriebssysteme → ISO-Details → „Prüfsummen berechnen“: Balken läuft, Werte erscheinen, Knopf wieder aktiv
+- [ ] Windows-Installation: Disk-Liste des Agents füllt sich (Agent aus: „Agent nicht erreichbar: …“)
+- [ ] Disk-Image erstellen: Disks und Partitionen erscheinen
+- [ ] Auf das NAS kopieren: Fortschritt, Ende, „Abbrechen“
+- [ ] Netzwerkstart und Boot-Stick: ISO herunterladen → „ISO bereit: …“ (ohne Netz: „Download fehlgeschlagen: …“)
+
+### B-035 Gerätefenster ohne NAS-Hänger
+Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick).
+- [ ] Während ein Image aufs NAS geschrieben wird: Doppelklick auf ein Gerät öffnet das Gerätefenster sofort
+- [ ] Reiter Automatisierung: Demo-Gerät sieht nur Demo-Images, ein echtes Gerät keine
