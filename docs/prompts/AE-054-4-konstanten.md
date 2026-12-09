@@ -1,6 +1,6 @@
 # Ä-054 Paket 4 – Konstanten statt magischer Zahlen
 
-Status: freigegeben 09.12.2026 (Dominik: „starte Paket 4 mit sonnet“)
+Status: umgesetzt (Commit 68f691f)
 
 ## Rolle und Einstieg
 
