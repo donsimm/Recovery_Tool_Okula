@@ -52,7 +52,8 @@ Der Projektleitung ist es auch dann nicht erlaubt, den App-Code anzufassen, wenn
    setze ihn um.` Der Agent pullt und pusht nicht, er committet nur lokal.
 6. **Abnahme:** JSON-Rückmeldung lesen, `~/.claude/agenten/holen.sh . <ID>`, Commits prüfen
    (`git diff claude/blissful-goldberg-mo3xda...agent/<ID>`, Tests, Hilfe, Doku), wo möglich am Server ausprobieren.
-   Dann `git merge --ff-only agent/<ID>`, pushen, `holen.sh . <ID> --aufraeumen`, den Status in `docs/prompts/<ID>-…md` nachtragen und Dominik die Update-Schritte für den Server
+   Dann – **nur wenn der volle Testlauf im selben Befehl „OK“ meldet** (Merge an das Testergebnis koppeln) –
+   `git merge --ff-only agent/<ID>`, pushen, `holen.sh . <ID> --aufraeumen`, den Status in `docs/prompts/<ID>-…md` nachtragen und Dominik die Update-Schritte für den Server
    nennen (`git pull && sudo ./install.sh`, neuer Agent-Stick ja/nein, Tests am realen System aus `docs/TESTS.md`).
 
 ## Arbeitsweise mit Dominik (Erfahrung)
