@@ -29,7 +29,7 @@ Erledigt und abgenommen 08./09.12. (Okuli: Diff, alle Tests, Fenster-Tests mit `
    AST-Vergleich: nur Docstrings/Kommentare und Skript-Kommentarzeilen) und **B-034** (Wackeltest
    `test_b_without_real_beacon_mac`, Ursache Phase „checking“ aus Ä-048 Teil 3, nur Test). Suite 1142 Tests grün.
    Merke: Merge nur, wenn der Testlauf im selben Befehl „OK“ meldet (einmal trotz Fehlschlag übernommen).
-2. **Als Nächstes Paket 4 (Konstanten)**, danach der Reihe nach (je ein Agent, nie zwei Pakete über dieselben Dateien parallel):
+2. **Paket 4 (Konstanten) erledigt 09.12.**; als Nächstes der Reihe nach (je ein Agent, nie zwei Pakete über dieselben Dateien parallel):
    4 Konstanten → 6 Helfer Oberfläche → 5 Formate (Entscheid: dezimal „12.3 GB“, ab 1000 GB „1.2 TB“) → 7 Helfer
    Tool/Stick → 8 Namen → 9 Tests ordnen → 10 Attribute vorbelegen → 11 `ui.py` aufteilen → 12/13 → 14 nur mit Gerätetest.
    Limit beachten: Dominik wollte am 08.12. wegen 5-h-Limit erst um 23:35 starten – grosse Pakete mit frischem Limit.

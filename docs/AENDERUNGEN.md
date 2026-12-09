@@ -308,6 +308,13 @@ Gerätename = Name im Tool.
 Neueste zuoberst.
 
 ### 09.12.2026
+- **Ä-054 Paket 4 – Konstanten statt magischer Zahlen** (Von: Okuli, 09.12.; Prompt
+  [AE-054-4](prompts/AE-054-4-konstanten.md); Agent sonnet, $1.20). Fortschrittsintervall (`wire.PROGRESS_INTERVAL`),
+  Socket- und Prozess-Timeouts (`TIMEOUT_*`), Byte-Grössen (`GB`, `GIB`, `MIB`, Chunk-Grössen), Fortschrittsanteile,
+  UI-Timer und Temperaturgrenzen (`hwtest`) benannt; `MIN_DISK` → `MIN_DISK_INSTALL` (`winsetup`) bzw. `WIN11_MIN_DISK`
+  (`win11`). Werte und Texte unverändert (Okuli: Diff Zeile für Zeile, 1142 Tests, pyflakes3 ohne Meldung).
+  *Offen für ein Folgepaket:* Bereichsarten in `ui.py` (A 7.2, vor der Aufteilung von `ui.py`), LNK-/Hive-Offsets in
+  `winprofile.py` (B 7.7), C 7.6, Reste von B 7.5/7.6 (mehrfache `MIB` → Paket 5).
 - **B-034 – Wackeltest `test_b_without_real_beacon_mac`** (Von: Okuli, 09.12.; Prompt
   [B-034](prompts/B-034-wackeltest-erkennung.md)). *Ursache (Test, nicht Code):* Seit Ä-048 Teil 3 prüft der Lauf
   zuerst im Hintergrund das NAS (Phase „checking“). Nimmt das Inventar die vorläufige Zuordnung zu A zurück, bevor der
