@@ -1,10 +1,26 @@
-# Übergabe – 09.12.2026, ca. 14:30
+# Übergabe – 09.12.2026, ca. 20:00
 
 Sitzung „Okuli“ (Projektleitung). Nächste Sitzung: `CLAUDE.md` → `docs/PROJEKTLEITUNG.md` → diese Datei →
 `docs/EINGANG.md` → Rückmeldungen der Projektübersicht übertragen (`~/.local/share/okula-recovery/projekt-rueckmeldungen.json`)
 → `~/okuli/UEBERGABE.md` → Dominik den Stand nennen.
 
-## Stand (alles gepusht, Branch `claude/blissful-goldberg-mo3xda`)
+## Nachtrag 09.12. Nachmittag/Abend (alles gepusht)
+
+- **HP ProBook 4 G1i fertig:** Direktinstallation lief erst nach BIOS-Update durch (vorher schwarzer Bildschirm,
+  Gerät wachte nicht auf – auch Fehlerbild des Benutzers), dann Treiber (HP Image Assistant), Windows Updates,
+  Datei-Backup `2026-12-09_1332` zurückgespielt (16:11 ok, erster Versuch „Read-only file system“ → B-039).
+  Fehlende Programme installiert Dominik selbst (Acrobat, Christie Twist/Conductor, TeamViewer, Brother, Xerox).
+- **Abgenommen und gepusht:** B-039 (ntfs-3g nur-lesend-Fallback), B-038 Diagnose (B-038 bleibt offen bis Meldung
+  an BitLocker-Gerät), Ä-054 Paket 5 (`fmt.py`, Klicktest ok), Ä-056 (Energiesparen während Einrichtung aus).
+  Installiert bis einschliesslich Paket 5, Agent-Stick und Netzwerkstart neu (19:26). **Ä-056 noch nicht installiert.**
+- **Tests über Nacht nicht gelaufen:** VM-Win11-clean ist kein Gerät mit Automatisierung im Tool; ohne Einrichtung in
+  der Oberfläche nicht verlässlich. Plan: morgen mit Dominik (~30 Min.) Automatisierung an der VM einrichten, dann
+  Okuli: B-027 Esc/Netz im Countdown, B-028, Ä-056 (TESTS.md „Neu 09.12.“). Viele „O“-Punkte der Sichtung sind
+  eigentlich Klicktests (M). Vorschlag offen: Idee „Test-Fernsteuerung für Okuli“.
+- Offen aus Ä-056: OEM-Schlüssel ohne „Windows anpassen“ setzt Energiesparen nicht zurück (Empfehlung: mit B-013 lösen).
+
+## Stand vom Mittag (überholt, wo oben anders)
+ (alles gepusht, Branch `claude/blissful-goldberg-mo3xda`)
 
 - **Tokens sparen** (Entscheid in AENDERUNGEN „📌“): `agent.sh` sperrt Unteragenten/Warten, Budget-Deckel, baut den
   graphify-Graphen in der Agentenkopie; Agenten-Läufe seither $0.3–1.3 statt bis $18. `AENDERUNGEN.md` 168 → 62 KB.
