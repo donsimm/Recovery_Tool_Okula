@@ -1,4 +1,4 @@
-# Übergabe – 09.12.2026, ca. 00:15
+# Übergabe – 09.12.2026 (nachgeführt nach Paket 2 und B-034)
 
 Sitzung „Okuli“ (Projektleitung). Nächste Sitzung: `CLAUDE.md` → `docs/PROJEKTLEITUNG.md` → diese Datei →
 `docs/EINGANG.md` → Rückmeldungen der Projektübersicht übertragen (`~/.local/share/okula-recovery/projekt-rueckmeldungen.json`)
@@ -25,10 +25,11 @@ Erledigt und abgenommen 08./09.12. (Okuli: Diff, alle Tests, Fenster-Tests mit `
 
 ## Läuft / als Nächstes
 
-1. **Agent AE-054-2 (Paket 2 Kommentare)** läuft seit 09.12. ~00:10 (Prompt `docs/prompts/AE-054-2-kommentare.md`).
-   Ergebnis in `~/.claude/agenten/auftraege.md`; abnehmen: `holen.sh . AE-054-2`, AST-Vergleich im Bericht prüfen,
-   Tests, pyflakes, ff-merge (sonst rebase, Doku-Konflikte beide Seiten behalten), pushen, aufräumen.
-2. Danach Pakete der Reihe nach (je ein Agent, nie zwei Pakete über dieselben Dateien parallel):
+1. **Erledigt seit der ersten Fassung:** Ä-054 **Paket 2** (Kommentare ohne Auftragsnummern, 134 Dateien; Okuli
+   AST-Vergleich: nur Docstrings/Kommentare und Skript-Kommentarzeilen) und **B-034** (Wackeltest
+   `test_b_without_real_beacon_mac`, Ursache Phase „checking“ aus Ä-048 Teil 3, nur Test). Suite 1142 Tests grün.
+   Merke: Merge nur, wenn der Testlauf im selben Befehl „OK“ meldet (einmal trotz Fehlschlag übernommen).
+2. **Als Nächstes Paket 4 (Konstanten)**, danach der Reihe nach (je ein Agent, nie zwei Pakete über dieselben Dateien parallel):
    4 Konstanten → 6 Helfer Oberfläche → 5 Formate (Entscheid: dezimal „12.3 GB“, ab 1000 GB „1.2 TB“) → 7 Helfer
    Tool/Stick → 8 Namen → 9 Tests ordnen → 10 Attribute vorbelegen → 11 `ui.py` aufteilen → 12/13 → 14 nur mit Gerätetest.
    Limit beachten: Dominik wollte am 08.12. wegen 5-h-Limit erst um 23:35 starten – grosse Pakete mit frischem Limit.
