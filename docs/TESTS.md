@@ -1279,6 +1279,8 @@ mit ausgeschaltetem Agent erscheint eine Fehlermeldung statt eines Hängers.
 Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick).
 - [ ] Während ein Image aufs NAS geschrieben wird: Doppelklick auf ein Gerät öffnet das Gerätefenster sofort
 - [ ] Reiter Automatisierung: Demo-Gerät sieht nur Demo-Images, ein echtes Gerät keine
+- [ ] B-037: Reiter Automatisierung zeigt bei Software/Projekte kurz „wird vom NAS gelesen …“, danach die Listen mit
+      unveränderten Häkchen; fehlende Einträge mit „(fehlt auf dem NAS)“
 
 ### B-036 Fortschritt beim Image
 Nach `git pull && sudo ./install.sh` das Tool neu starten und **Agent-Stick bzw. Netzwerkstart neu vorbereiten**.
