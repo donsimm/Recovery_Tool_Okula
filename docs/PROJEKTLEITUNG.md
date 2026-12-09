@@ -47,7 +47,10 @@ Der Projektleitung ist es auch dann nicht erlaubt, den App-Code anzufassen, wenn
    (z. B. `I-011-multicast.md`). Den Prompt Dominik zur Freigabe zeigen, bei Bedarf anpassen.
 5. **Übergabe an einen Agenten:** Mit Dominiks OK den Prompt committen und pushen. **Okuli startet den Agenten selbst**
    (Entscheid Dominik 10.11.) als Hintergrund-Agent mit `~/.claude/agenten/agent.sh` (Regeln:
-   `~/okuli/agenten/REGELN.md`): Stufe `umsetzen`, Zusatz-Tools `"Bash(python3 -m unittest:*)"`, Kurzname = ID.
+   `~/okuli/agenten/REGELN.md`): Stufe `umsetzen`, Zusatz-Tools `"Bash(python3 -m unittest:*),Bash(pyflakes3:*),Bash(vulture:*),Bash(graphify:*)"`, Kurzname = ID.
+   **Tokens sparen (Dominik 09.12.):** ein Paket = ein Agent; mechanische Arbeit mit `sonnet medium`, `opus` nur für
+   Fehlersuche/Architektur. `agent.sh` sperrt Unteragenten/Warten, deckelt je Lauf (`AGENT_BUDGET`, Standard $6) und baut
+   den graphify-Graphen in der Agentenkopie. Bei der Abnahme `git diff --stat` + Tests, Diff nur gezielt lesen.
    Der Agent läuft als eigener Benutzer `okuli-agent` (ohne sudo) in einer eigenen Kopie auf lokalem Branch `agent/<ID>`. Auftrag: `Lies docs/prompts/<ID>-<kurzname>.md und
    setze ihn um.` Der Agent pullt und pusht nicht, er committet nur lokal.
 6. **Abnahme:** JSON-Rückmeldung lesen, `~/.claude/agenten/holen.sh . <ID>`, Commits prüfen
@@ -111,7 +114,8 @@ Jede Prompt-Datei trägt oben eine Zeile `Status:` mit einem der Werte **Entwurf
 
 | Datei | Inhalt |
 |---|---|
-| `docs/AENDERUNGEN.md` | Bugs, Änderungen, Ideen, Entscheidungen, Änderungsprotokoll |
+| `docs/AENDERUNGEN.md` | Bugs, Änderungen, Ideen, Entscheidungen, Änderungsprotokoll (letzte zwei Arbeitstage) |
+| `docs/AENDERUNGEN-archiv.md` | älteres Änderungsprotokoll – nur gezielt durchsuchen |
 | `docs/EINGANG.md` | spontane Notizen von Dominik |
 | `docs/PAPIERKORB.md` | gestrichene Punkte – nicht wieder vorschlagen |
 | `docs/TESTS.md` | Tests am realen System (offen / geprüft) |

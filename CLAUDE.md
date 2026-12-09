@@ -41,6 +41,8 @@ Arbeitsbranch: `claude/blissful-goldberg-mo3xda` (einziger Branch). Sprache in C
    - Danach die Einträge aus `EINGANG.md` entfernen (Kopfteil und Kommentar bleiben).
 3. **Kurzübersicht** (Zähler + „Als Nächstes“) in `AENDERUNGEN.md` bei jeder Änderung aktualisieren.
 4. **Erledigt:** Eintrag aus der Tabelle entfernen und mit Datum und ID ins „✅ Erledigt – Änderungsprotokoll“ übernehmen; Prüfung in `TESTS.md` ergänzen.
+   Im Protokoll bleiben nur die letzten zwei Arbeitstage, ältere Tage nach `docs/AENDERUNGEN-archiv.md` verschieben (Dominik 09.12.: Tokens sparen).
+   Umsetzungs-Agenten ändern `AENDERUNGEN.md` nicht – sie liefern den Protokolltext in der Abschlussmeldung, die Projektleitung trägt ihn bei der Abnahme ein.
 5. Entscheidungen (bewusst so gelöst / bewusst nicht gemacht) unter „📌 Entscheidungen“ festhalten.
 6. **Gestrichen:** Zeile aus der Tabelle in `docs/PAPIERKORB.md` verschieben (Datum, Grund). Punkte im Papierkorb
    nicht wieder vorschlagen; neue Vorschläge vorher gegen Papierkorb und Tabellen auf Doppel prüfen.

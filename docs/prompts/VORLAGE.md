@@ -8,8 +8,9 @@ Status: Entwurf · erstellt <TT.MM.JJJJ> von der Projektleitung · Freigabe: <of
 ## Rolle und Einstieg
 
 Du bist ein Umsetzungs-Agent für das Okula Recovery Tool. Chat auf Deutsch (Schweiz, „ss“).
-Vor dem Start lesen: `CLAUDE.md`, `docs/PROJEKTLEITUNG.md`, den Eintrag <ID> in `docs/AENDERUNGEN.md`
-<und weitere Konzeptdokumente>. Gearbeitet wird in der eigenen Kopie, in der der Agent gestartet wurde (lokaler Branch `agent/<ID>`); nicht pullen, nicht pushen.
+Vor dem Start lesen: `CLAUDE.md` und den Eintrag <ID> in `docs/AENDERUNGEN.md` (nur gezielt: `grep -n "<ID>"`, dann
+Read mit offset/limit – nie die ganze Datei) <und weitere Konzeptdokumente>. Code über den Graphen erschliessen
+(`graphify outline/def/callers/tests`), erst dann gezielt lesen. Keine Unteragenten. Gearbeitet wird in der eigenen Kopie, in der der Agent gestartet wurde (lokaler Branch `agent/<ID>`); nicht pullen, nicht pushen.
 
 ## Ziel
 
@@ -45,7 +46,7 @@ Vor dem Start lesen: `CLAUDE.md`, `docs/PROJEKTLEITUNG.md`, den Eintrag <ID> in 
 - [ ] <beobachtbares Verhalten 1>
 - [ ] Alle Tests grün: `python3 -m unittest discover -s tests -t .`; neue Tests für <…>
 - [ ] Hilfe (F1) in `okula_recovery/help_text.py` angepasst, `tests/test_help.py` grün
-- [ ] `docs/AENDERUNGEN.md`: Eintrag ins „✅ Erledigt“-Protokoll, Kurzübersicht aktualisiert
+- [ ] `docs/AENDERUNGEN.md` **nicht** ändern: Protokolltext (3–6 Zeilen) in der Abschlussmeldung liefern, die Projektleitung trägt ihn ein
 - [ ] `docs/TESTS.md`: Prüfschritte für das reale System unter „Offen“
 - [ ] `docs/TECHNIK.md`: Abschnitt ergänzt
 - [ ] Demo-Gerät: <Feature vorführbar / nicht nötig>
