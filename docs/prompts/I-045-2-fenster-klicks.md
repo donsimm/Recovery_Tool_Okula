@@ -1,6 +1,6 @@
 # I-045 Abschnitt 2 – Test-Fernsteuerung: Fenster und Dialoge lesen, Knöpfe auslösen
 
-Status: freigegeben 09.12.2026 (Dominik: Fernsteuerung auch für die Überarbeitung der Oberfläche)
+Status: umgesetzt (Commits 53e1703, Prompt-Status) – GTK-Tests am Bildschirm noch durch Okuli auszuführen
 
 ## Rolle und Einstieg
 
