@@ -4,6 +4,7 @@ import ast
 import json
 import socket
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -11,6 +12,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from okula_recovery import agentclient, automation, config, devices, discovery, jobs, nas
+from tests.test_automation_nas import FakeNas
 
 ROOT = Path(__file__).resolve().parent.parent
 UI = ROOT / "okula_recovery" / "ui.py"
@@ -281,26 +283,63 @@ class SameFactoryIdSequenceTest(unittest.TestCase):
         self.assertNotEqual(automation.mac_mismatch(self.a, SimpleNamespace(mac=self.B[1])), "")   # 2. Sicherung
         self.assertEqual(len(self.store.devices), 2)
 
-    def test_b_without_real_beacon_mac(self):
-        """Beacon ohne prüfbare MAC: vorläufig A, Countdown läuft an – nach dem Inventar zurückgenommen."""
+    def b_without_real_beacon_mac(self, before_cancel=None, after_cancel=None) -> list:
+        """Beacon ohne prüfbare MAC: vorläufig A, nach dem Inventar zurückgenommen. Ob der Lauf von A dann noch das
+        NAS prüft (Phase „checking“) oder schon im Countdown ist, hängt vom Zeitablauf ab – geprüft wird darum das
+        Sicherheitsziel, nicht die Reihenfolge. Gibt die angelaufenen Countdowns zurück."""
         cancelled = []
+        self.countdown_started = threading.Event()
         self.patch.stop()
 
         def countdown(ip, key, seconds, title, cancel, tick, port):
             self.counted.append((ip, title))
+            self.countdown_started.set()
             cancelled.append(cancel.wait(5))                        # wartet wie der echte Countdown
             return "tool"
 
         self.patch = mock.patch.object(agentclient, "countdown", countdown)
         self.patch.start()
+        cancel = self.engine.cancel
+
+        def hooked_cancel(dev_id):
+            if before_cancel is not None:
+                before_cancel()
+            cancel(dev_id)
+            if after_cancel is not None:
+                after_cancel()
+
+        self.engine.cancel = hooked_cancel
         b = self.connect(self.B, beacon_mac="")
-        self.assertNotEqual(b.id, self.a.id)
-        self.assertTrue(wait_for(lambda: cancelled == [True]))     # Countdown von A abgebrochen, nichts gestartet
-        self.assertTrue(wait_for(lambda: self.engine.run(self.a.id).phase == "cancelled"))
+        self.assertNotEqual(b.id, self.a.id)                          # B: eigener Eintrag
+        # Abbruch steht erst im Verlauf, wenn der Lauf von A beendet ist
+        self.assertTrue(wait_for(lambda: "Automatisierung im Tool abgebrochen"
+                                 in [h["text"] for h in self.a.history if h["kind"] == "automatisierung"]))
+        run = self.engine.run(self.a.id)
+        self.assertTrue(run is None or run.phase == "cancelled", run)
+        self.assertLessEqual(len(self.counted), 1)
+        self.assertEqual(cancelled, [True] * len(self.counted))      # Countdown – falls angelaufen – abgebrochen
+        self.assertEqual(self.engine.jobs.for_device(self.a.id), [])  # nie über den Countdown hinaus
         self.disconnect(b)
+        counted = list(self.counted)
         again = self.connect(self.B, beacon_mac="")                  # jetzt mehrdeutig: keine vorläufige Zuordnung
         self.assertEqual(again.id, b.id)
-        self.assertEqual(len(self.counted), 1)
+        self.assertEqual(self.counted, counted)
+        return counted
+
+    def test_b_without_real_beacon_mac(self):
+        self.b_without_real_beacon_mac()
+
+    def test_b_without_real_beacon_mac_while_checking(self):
+        """Zurückgenommen, solange der Lauf von A noch das NAS prüft: kein Countdown."""
+        fake = FakeNas()
+        with mock.patch.object(automation, "nas_problems", fake):
+            counted = self.b_without_real_beacon_mac(after_cancel=fake.release.set)
+        self.assertEqual(counted, [])
+
+    def test_b_without_real_beacon_mac_during_countdown(self):
+        """Zurückgenommen, während der Countdown von A (auf Gerät B) läuft: Countdown abgebrochen."""
+        counted = self.b_without_real_beacon_mac(before_cancel=lambda: self.countdown_started.wait(5))
+        self.assertEqual(counted, [(self.B[0], "Automatisierung für Gerät A")])
 
 
 class UiSameFactoryIdTest(unittest.TestCase):

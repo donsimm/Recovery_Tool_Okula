@@ -308,6 +308,19 @@ Gerätename = Name im Tool.
 Neueste zuoberst.
 
 ### 09.12.2026
+- **B-034 – Wackeltest `test_b_without_real_beacon_mac`** (Von: Okuli, 09.12.; Prompt
+  [B-034](prompts/B-034-wackeltest-erkennung.md)). *Ursache (Test, nicht Code):* Seit Ä-048 Teil 3 prüft der Lauf
+  zuerst im Hintergrund das NAS (Phase „checking“). Nimmt das Inventar die vorläufige Zuordnung zu A zurück, bevor der
+  Lauf-Thread diese Prüfung beendet hat, endet der Lauf von A ohne Countdown als `cancelled` – richtig, aber der Test
+  wartete fest auf einen abgebrochenen Countdown (`cancelled == [True]`). Bestätigt mit verzögerter NAS-Prüfung
+  (schlägt dann immer fehl); 20 Läufe unter Last ohne Verzögerung waren hier alle grün, die Lücke ist also eng.
+  *Neu:* `SameFactoryIdSequenceTest.b_without_real_beacon_mac` prüft das Sicherheitsziel: B eigener Eintrag, Verlauf
+  von A „Automatisierung im Tool abgebrochen“, Lauf von A `cancelled` oder nicht vorhanden, höchstens ein Countdown
+  und dieser abgebrochen, kein Auftrag für A, B danach ohne vorläufige Zuordnung. Dazu zwei feste Abläufe ohne
+  Wartezeiten: Abbruch während der NAS-Prüfung (`FakeNas` aus `test_automation_nas`, kein Countdown) und während des
+  Countdowns (Countdown auf der IP von B abgebrochen). Übrige Tests in `test_erkennung.py`/`test_automation_nas.py`
+  ohne dieses Muster (dort kein Abbruch von aussen bzw. NAS-Prüfung per Event festgehalten). Klasse 30× hintereinander
+  unter Last (zwei parallele Suite-Läufe) grün, ganze Suite grün. Nur Tests geändert, kein neuer Agent-Stick.
 - **Ä-054 Paket 2 – Kommentare** (Von: Dominik/Okuli, 08.12.; Prompt [Ä-054 Paket 2](prompts/AE-054-2-kommentare.md),
   Befunde [REVIEW-2026-12-08.md](REVIEW-2026-12-08.md) A 3.x, B 3.x, C 3.x, T-5). Ä-054 bleibt offen (weitere Pakete).
   Nur Kommentare und Docstrings, Verhalten unverändert. *Code:* Auftragsnummern (B-/Ä-/I-, „Ae-“, R-ui/agent/client/win
