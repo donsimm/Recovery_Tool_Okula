@@ -1,6 +1,6 @@
 # B-034 – Wackeltest `test_b_without_real_beacon_mac`
 
-Status: umgesetzt (Commit 885091d) · erstellt 09.12.2026 von der Projektleitung · Freigabe: Okuli (Testfehler, Verhalten unverändert)
+Status: abgenommen 09.12.2026 (Okuli: Diff, volle Suite grün)
 
 ## Rolle und Einstieg
 
