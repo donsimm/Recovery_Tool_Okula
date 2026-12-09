@@ -1,4 +1,4 @@
-"""Bandbreite begrenzen (I-030): Limiter, Zeitfenster, Einstellungen, Auftrags-Log, Ende-zu-Ende über den Demo-Agent."""
+"""Bandbreite begrenzen:Limiter, Zeitfenster, Einstellungen, Auftrags-Log, Ende-zu-Ende über den Demo-Agent."""
 
 import os
 import socket

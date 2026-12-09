@@ -1,4 +1,4 @@
-"""I-037: Grafikkarten im Inventar (lspci bzw. /sys + pci.ids), Anzeige in der Übersicht, Demo-Gerät, Zwilling."""
+"""Grafikkarten im Inventar (lspci bzw. /sys + pci.ids), Anzeige in der Übersicht, Demo-Gerät, Zwilling."""
 
 import copy
 import tempfile

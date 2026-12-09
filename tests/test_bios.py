@@ -1,4 +1,4 @@
-"""BIOS-Reiter (I-032): firmware-attributes lesen/setzen (nachgebautes sysfs), Vergleich, CSV, Demo-Agent."""
+"""BIOS-Reiter:firmware-attributes lesen/setzen (nachgebautes sysfs), Vergleich, CSV, Demo-Agent."""
 
 import json
 import os
@@ -102,7 +102,7 @@ class BiosReadTest(unittest.TestCase):
 
 
 class OldEncodingTest(unittest.TestCase):
-    """B-005: HP EliteBook 850 G1 meldet Namen in Windows-1252 (Byte 0xCE) – vorher brach der Agent beim Senden ab."""
+    """HP EliteBook 850 G1 meldet Namen in Windows-1252 (Byte 0xCE) – vorher brach der Agent beim Senden ab."""
 
     def test_cp1252_names_and_values(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -142,7 +142,7 @@ class OldEncodingTest(unittest.TestCase):
 
 
 class GarbledDriverTest(unittest.TestCase):
-    """B-006: hp-bioscfg auf dem HP EliteBook 850 G1 (BIOS L71 01.11/01.49) liefert kaputte Namen und leere Werte."""
+    """hp-bioscfg auf dem HP EliteBook 850 G1 (BIOS L71 01.11/01.49) liefert kaputte Namen und leere Werte."""
 
     def data(self, version, ati):
         return {"read": "2026-11-05T16:08:00", "bios": {"vendor": "Hewlett-Packard", "version": version},

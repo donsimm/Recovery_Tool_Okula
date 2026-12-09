@@ -1,4 +1,4 @@
-"""Ä-002: Image für eine kleinere Disk anpassen – Bausteine und Ende-zu-Ende über den Agent auf Loop-Disks."""
+"""Image für eine kleinere Disk anpassen – Bausteine und Ende-zu-Ende über den Agent auf Loop-Disks."""
 
 import hashlib
 import json
@@ -61,7 +61,7 @@ class UnitTest(unittest.TestCase):
             block.to_bytes(4, "little")
 
     def test_pcl_header_used_bitmap(self):
-        # B-007: echter Kopf nvme0n1p4 (1-TB-Image) – usedblocks = 0, belegte Blöcke im Feld danach
+        # echter Kopf nvme0n1p4 (1-TB-Image) – usedblocks = 0, belegte Blöcke im Feld danach
         info = shrink.parse_pcl_header(self.pcl02(999559266304, 244033023, 0, 97088142))
         self.assertEqual(info["used"], 97088142 * 4096)
         self.assertEqual(info["used_blocks"], 97088142)

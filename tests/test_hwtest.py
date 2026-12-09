@@ -1,4 +1,4 @@
-"""Hardware-Test (I-023): Bewertung je Bereich, Selbsttest-Ablauf, Oberfläche, RAM/CPU, Protokoll, Demo-Agent."""
+"""Hardware-Test:Bewertung je Bereich, Selbsttest-Ablauf, Oberfläche, RAM/CPU, Protokoll, Demo-Agent."""
 
 import os
 import socket
@@ -154,7 +154,7 @@ BOOT = [kline(0.1, "mce: CPU0: Thermal monitoring enabled (TM1)"), kline(0.2, "M
 
 
 class MceTest(unittest.TestCase):
-    """B-011: Prozessor-Fehler (Machine Check) seit dem Start und während der Last."""
+    """Prozessor-Fehler (Machine Check) seit dem Start und während der Last."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

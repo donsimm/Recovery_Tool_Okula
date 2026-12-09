@@ -65,7 +65,7 @@ class PlanTest(unittest.TestCase):
 
 
 class FindToolTest(unittest.TestCase):
-    """B-009: Werkzeuge in sbin-Ordnern auch ohne sbin im PATH finden (normaler Benutzer)."""
+    """Werkzeuge in sbin-Ordnern auch ohne sbin im PATH finden (normaler Benutzer)."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -386,7 +386,7 @@ BEGIN = {"type": "begin", "disk": {"name": "sda"}, "plan": PLAN}
 
 
 class ImageCompleteTest(unittest.TestCase):
-    """B-027: Ein Image gilt nur als fertig, wenn alle Dateien des Plans vollständig angekommen sind."""
+    """Ein Image gilt nur als fertig, wenn alle Dateien des Plans vollständig angekommen sind."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -468,7 +468,7 @@ class ImageCompleteTest(unittest.TestCase):
 
 
 class CountdownTest(unittest.TestCase):
-    """B-027: Verbindungsverlust im Countdown heisst „abgebrochen“, nie „start“."""
+    """Verbindungsverlust im Countdown heisst „abgebrochen“, nie „start“."""
 
     def test_connection_lost_after_accept(self):
         fake = FakeAgent([], close_after=0.3)
@@ -524,7 +524,7 @@ class KeyTest(unittest.TestCase):
             self.assertEqual([p.name for p in agentclient.key_path().parent.iterdir()], ["agent.key"])  # kein .tmp
 
     def test_broken_key_file_is_not_replaced(self):
-        """B-027: leere oder kaputte Schlüsseldatei → Fehler mit Pfad, Datei bleibt unverändert."""
+        """Leere oder kaputte Schlüsseldatei → Fehler mit Pfad, Datei bleibt unverändert."""
         for content in ("", "kaputt\n", "abcd\n"):
             with self.subTest(content=content), tempfile.TemporaryDirectory() as d, \
                     mock.patch.dict("os.environ", {"XDG_CONFIG_HOME": d}):

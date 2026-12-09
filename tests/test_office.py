@@ -1,4 +1,4 @@
-"""I-042: Office (Microsoft 365 Apps, Click-to-Run) – Erkennung des ODT-Ordners (Quelle A mit Office\\Data, Quelle B
+"""Office (Microsoft 365 Apps, Click-to-Run) – Erkennung des ODT-Ordners (Quelle A mit Office\\Data, Quelle B
 nur setup.exe), fremde setup.exe nicht als Office."""
 
 import tempfile

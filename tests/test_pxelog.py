@@ -1,4 +1,4 @@
-"""Netzwerkstart sichtbar machen (Ä-034): echte dnsmasq-Protokolle (UEFI/OVMF mit shim+grub, BIOS/iPXE mit pxelinux,
+"""Netzwerkstart sichtbar machen:echte dnsmasq-Protokolle (UEFI/OVMF mit shim+grub, BIOS/iPXE mit pxelinux,
 nicht freigeschaltet) und HTTP-Meldungen in Schritte je Gerät übersetzen."""
 
 import io

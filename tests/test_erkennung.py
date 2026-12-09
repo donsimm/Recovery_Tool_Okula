@@ -1,4 +1,4 @@
-"""Ä-048 Abschnitt C: Geräte-Erkennung absichern (R-client 6) und richtiges Gerät/Disk vor dem Löschen (R-client 3)."""
+"""Geräte-Erkennung absichern und richtiges Gerät bzw. richtige Disk vor dem Löschen."""
 
 import ast
 import json
@@ -48,7 +48,7 @@ class Clock:
         return self.t
 
 
-# ---------- R-client 6 ----------
+# ---------- Geräte-Erkennung absichern ----------
 
 class PortRangeTest(unittest.TestCase):
     def test_control_port_only_1024_to_65535(self):
@@ -144,7 +144,7 @@ class UiNoDeviceFromBeaconTest(unittest.TestCase):
         self.assertLess(body.index("discovery.room_for(self.agents, aid)"), body.index("self.agents[aid] = info"))
 
 
-# ---------- R-client 3 ----------
+# ---------- richtiges Gerät und richtige Disk vor dem Löschen ----------
 
 class MacCheckTest(unittest.TestCase):
     def setUp(self):
@@ -180,7 +180,7 @@ class MacCheckTest(unittest.TestCase):
         return SimpleNamespace(ip="10.0.0.6", control_port=47812, mac=mac)
 
     def test_same_board_uuid_other_mac_not_deleted(self):
-        """B-001-Fall: baugleiches Gerät B mit gleicher Board-UUID meldet sich, Gerät A ist offline."""
+        """Baugleiches Gerät B mit gleicher Board-UUID meldet sich, Gerät A ist offline."""
         self.assertFalse(self.engine.consider(self.dev, self.agent("3C:52:82:00:00:0B")))
         run = self.engine.run(self.dev.id)
         self.assertEqual(run.phase, "error")
@@ -206,7 +206,7 @@ class MacCheckTest(unittest.TestCase):
 
 
 class SameFactoryIdSequenceTest(unittest.TestCase):
-    """B-033: Gerät B mit gleicher Werks-UUID wie A, Folge B, A, B – nie die Automatisierung von A auf B.
+    """Gerät B mit gleicher Werks-UUID wie A, Folge B, A, B – nie die Automatisierung von A auf B.
     Nachgebildet wie in ui.py: Beacon → vorläufige Zuordnung (match ohne Inventar) → consider, danach Inventar →
     register; war die vorläufige Zuordnung falsch, wird sie samt Automatisierung zurückgenommen."""
 
@@ -304,7 +304,7 @@ class SameFactoryIdSequenceTest(unittest.TestCase):
 
 
 class UiSameFactoryIdTest(unittest.TestCase):
-    """Quelltext-Prüfung ui.py (B-033)."""
+    """Quelltext-Prüfung ui.py: gleiche Werks-UUID, vorläufige Zuordnung."""
 
     def test_no_cached_device_for_ambiguous_agent_before_inventory(self):
         body = ui_function("_device_for_agent")

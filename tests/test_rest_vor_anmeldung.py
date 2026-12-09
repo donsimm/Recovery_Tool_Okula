@@ -1,4 +1,4 @@
-"""B-021: Rest vor der ersten Anmeldung – Sperrbildschirm und „Microsoft-Benutzererfahrungen“ offline (hivexsh
+"""Rest vor der ersten Anmeldung – Sperrbildschirm und „Microsoft-Benutzererfahrungen“ offline (hivexsh
 nachgebildet wie in tests/test_offline_tweak.py), Edition aus dem Hive, ehrliche Hinweise zu den Werbe-Platzhaltern
 im Startmenü, Uhr des Agents nach dem Server. Läuft ohne root, hivexsh und Windows."""
 
@@ -114,12 +114,12 @@ class ToolLogTest(unittest.TestCase):
         home = jobs.offline_lines(req, {"offline": {"edition": "Core", "lock_screen_off": True}})
         self.assertIn("Windows Core laut Microsoft nicht unterstützt, wirkt evtl. nicht", home[0])
 
-    @mock.patch.object(wintweaks, "start_pins_ppkg", lambda: None)          # B-022: ohne Bereitstellungspaket
+    @mock.patch.object(wintweaks, "start_pins_ppkg", lambda: None)          # ohne Bereitstellungspaket
     def test_ads_hint_per_edition(self):
         req = {"start_pins": PINS, "consumer_off": True}
         base = {"build": 26100, "start": "set", "profiles": 1, "stamp": "s", "consumer_off": True}
         pro = jobs.offline_lines(req, {"offline": {**base, "edition": "Professional"}})
-        # Startmenü gesetzt, B-022-Hinweis zur Wirkung der Gruppenrichtlinie (eigene Aussage), Werbe-Hinweis
+        # Startmenü gesetzt, Hinweis zur Wirkung der Gruppenrichtlinie (eigene Aussage), Werbe-Hinweis
         self.assertEqual(len(pro), 3)
         self.assertEqual(pro[1], "Hinweis Startmenü: " + wintweaks.START_GPO_HINT)
         ads = [line for line in pro if "Werbe-Platzhalter" in line]
@@ -128,7 +128,7 @@ class ToolLogTest(unittest.TestCase):
         self.assertIn("Werbe-Platzhalter im Startmenü (z. B. WhatsApp, LinkedIn, Adobe Express)", pro[2])
         ent = jobs.offline_lines(req, {"offline": {**base, "edition": "Enterprise"}})
         self.assertIn("keine Werbe-Apps und Werbe-Platzhalter ab der ersten Anmeldung", ent[2])
-        # kein Werbe-Hinweis bei Enterprise („von Hand“ steht auch im B-022-Hinweis zum Startmenü – darum gezielt)
+        # kein Werbe-Hinweis bei Enterprise („von Hand“ steht auch im Hinweis zur Wirkung des Startmenüs – darum gezielt)
         self.assertFalse(any("Werbe-Platzhalter" in line and "von Hand" in line for line in ent))
         self.assertFalse(any(jobs.ADS_HINT in line for line in ent))
         # nur Startmenü gewählt: Hinweis bei Pro, nicht bei Education
@@ -136,11 +136,11 @@ class ToolLogTest(unittest.TestCase):
         lines = jobs.offline_lines(only, {"offline": {**base, "consumer_off": False, "edition": "Professional"}})
         self.assertTrue(lines[-1].startswith("Hinweis (Windows Professional): Werbe-Platzhalter"))
         edu = jobs.offline_lines(only, {"offline": {**base, "consumer_off": False, "edition": "Education"}})
-        self.assertEqual(len(edu), 2)                                    # Startmenü + B-022-Hinweis, kein Werbe-Hinweis
+        self.assertEqual(len(edu), 2)                                    # Startmenü + Hinweis Wirkung, kein Werbe-Hinweis
         self.assertFalse(any("Werbe-Platzhalter" in line for line in edu))
 
     def test_agent_of_b020(self):
-        """Agent von B-020: kennt Sperrbildschirm und Benutzererfahrungen nicht (setzt nur Widgets)."""
+        """Älterer Agent (nur Widgets offline): kennt Sperrbildschirm und Benutzererfahrungen nicht (setzt nur Widgets)."""
         req = {"widgets": True, "lock_screen_off": True}
         lines = jobs.offline_lines(req, {"offline": {"build": 26100, "widgets": True}})
         self.assertTrue(lines[0].startswith("Hinweis: Agent zu alt für Sperrbildschirm bzw. Werbe-Richtlinie"))
@@ -176,7 +176,7 @@ class ScriptTextTest(unittest.TestCase):
         self.assertLess(note, body.index("$json = '"))
         self.assertIn("if ($edition -notmatch 'Enterprise|Education') {", body)
         self.assertIn("abschalten lässt sich das laut Microsoft nur bei Enterprise/Education", body)
-        # in allen Rückgaben: mit Marke, ohne Marke, vor 24H2 (Paket bzw. MDM-Bridge) – B-022: mit Hinweis zur Wirkung
+        # in allen Rückgaben: mit Marke, ohne Marke, vor 24H2 (Paket bzw. MDM-Bridge) – mit Hinweis zur Wirkung
         self.assertIn("return ($pinHint + $done + $pinNote + $adsNote)", body)
         self.assertIn("return $pinHint + $text + $pinNote + $adsNote", body)
         self.assertIn("'Anmeldung, auch für bestehende Benutzer' + $pinNote + $adsNote)", body)
@@ -185,11 +185,11 @@ class ScriptTextTest(unittest.TestCase):
     def test_no_reinstall_text(self):
         body = steps(wintweaks.build_script({"no_reinstall"}))["Wiederinstallation von Werbe-Apps sperren"]
         self.assertIn("Werbe-Platzhalter im Startmenü (WhatsApp, LinkedIn, Adobe Express …) bleiben evtl.", body)
-        # B-028 (R-win 4): Einschränkung als Hinweis (B-022-Mechanismus), nicht als „ok“
+        # Einschränkung als Hinweis, nicht als „ok“
         self.assertIn('else { "Hinweis: stille Installation aus: $users; Richtlinie wirkt bei $edition nicht', body)
 
     def test_limits_reported_as_hint(self):
-        """B-028 (R-win 4): Zeilen mit Einschränkung beginnen mit „Hinweis: “ → Invoke-OkulaStep zählt Hinweis."""
+        """Zeilen mit Einschränkung beginnen mit „Hinweis: “ → Invoke-OkulaStep zählt Hinweis."""
         script = wintweaks.build_script({"lockscreen_off", "no_reinstall"})
         self.assertIn("if ($note -like 'Hinweis: *') {", script)
         lock = steps(script)["Sperrbildschirm aus"]
@@ -200,7 +200,7 @@ class ScriptTextTest(unittest.TestCase):
                 self.assertIn("Hinweis: ", line)
 
     def test_unload_failure_reported(self):
-        """B-028 (R-win 3): scheitert „reg unload“ in allen Versuchen, wird das als Fehler gemeldet."""
+        """Scheitert „reg unload“ in allen Versuchen, wird das als Fehler gemeldet."""
         script = wintweaks.build_script({"no_reinstall"})
         fn = script[script.index("function Invoke-OkulaAllUsers"):script.index("function Disable-OkulaServices")]
         loop = fn[fn.index("$unloaded = $false"):]

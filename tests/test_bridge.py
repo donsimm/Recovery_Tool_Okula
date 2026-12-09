@@ -1,4 +1,4 @@
-"""Netzwerkbrücke br0 (I-001) mit nachgebildetem nmcli und ip: Einrichten, schon vorhanden, Rückfall, Entfernen."""
+"""Netzwerkbrücke br0 mit nachgebildetem nmcli und ip: Einrichten, schon vorhanden, Rückfall, Entfernen."""
 
 import subprocess
 import tempfile

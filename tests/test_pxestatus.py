@@ -1,4 +1,4 @@
-"""B-032: Zustand des Netzwerkstarts im Hintergrund lesen (okula_recovery.pxestatus) – ohne GTK."""
+"""Zustand des Netzwerkstarts im Hintergrund lesen (okula_recovery.pxestatus) – ohne GTK."""
 
 import ast
 import subprocess

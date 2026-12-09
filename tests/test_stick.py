@@ -72,7 +72,7 @@ class LayoutTest(unittest.TestCase):
         self.assertTrue(cfg.isascii(), "Menü muss auch ohne Unicode-Font lesbar sein")
 
     def test_grub_cfg_font_only_if_present(self):
-        """B-016: loadfont nur nach Dateiprüfung, sonst meldet GRUB „file not found“."""
+        """loadfont nur nach Dateiprüfung, sonst meldet GRUB „file not found“."""
         lines = [l.strip() for l in stick.grub_cfg("vmlinuz", "initrd.img").splitlines()
                  if l.strip() and not l.strip().startswith("#")]
         loads = [i for i, l in enumerate(lines) if "loadfont" in l]
@@ -180,7 +180,7 @@ class LayoutTest(unittest.TestCase):
 
 
 class VerifyStickTest(unittest.TestCase):
-    """Ä-038: Prüfung am Schluss (Ordner statt eingehängtem Stick)."""
+    """Prüfung am Schluss (Ordner statt eingehängtem Stick)."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -240,7 +240,7 @@ class VerifyStickTest(unittest.TestCase):
 
 
 class UnpluggedTest(unittest.TestCase):
-    """Ä-038: Abziehen während des Baus → verständliche Meldung."""
+    """Abziehen während des Baus → verständliche Meldung."""
 
     def test_device_gone(self):
         err = stick.explain_unplugged("/dev/okula-test-gibt-es-nicht", stick.StickError("mount: irgendwas"))
@@ -261,7 +261,7 @@ class UnpluggedTest(unittest.TestCase):
 
 
 class StickResultTextTest(unittest.TestCase):
-    """Ä-038: Texte des Popups am Ende."""
+    """Texte des Popups am Ende."""
 
     def setUp(self):
         try:

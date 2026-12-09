@@ -1,5 +1,5 @@
-"""Ä-048 Teil 1, Abschnitt C: B-023 (Startmenü-Hinweis nur ohne wirksames Bereitstellungspaket, Zeile „Vor dem ersten
-Start gesetzt“ aus dem PowerShell-Skript) und B-024 (OneDrive: Rückgabewert ≠ 0 prüfen). Nur Skripttext."""
+"""Startmenü-Hinweis nur ohne wirksames Bereitstellungspaket, Zeile „Vor dem ersten Start gesetzt“ aus dem
+PowerShell-Skript, OneDrive: Rückgabewert ≠ 0 prüfen. Nur Skripttext."""
 
 import unittest
 from unittest import mock
@@ -12,7 +12,7 @@ def balanced(text: str) -> bool:
 
 
 class OneDriveTest(unittest.TestCase):
-    """B-024: Rückgabewert ≠ 0 → prüfen, ob OneDrive noch installiert ist; ja → Hinweis, nein → ok."""
+    """Rückgabewert ≠ 0 → prüfen, ob OneDrive noch installiert ist; ja → Hinweis, nein → ok."""
 
     def setUp(self):
         self.body = wintweaks.BY_KEY["onedrive"].body
@@ -45,7 +45,7 @@ class OneDriveTest(unittest.TestCase):
 
 
 class StartHintTest(unittest.TestCase):
-    """B-023: langer Pro/Home-Hinweis nur, wenn das Bereitstellungspaket nicht gewirkt hat."""
+    """Langer Pro/Home-Hinweis nur, wenn das Bereitstellungspaket nicht gewirkt hat."""
 
     def test_start_clean_drops_ads_note_with_package(self):
         body = wintweaks.start_clean_body(b"PKG")
@@ -85,7 +85,7 @@ class StartHintTest(unittest.TestCase):
 
 
 class SetupLineTest(unittest.TestCase):
-    """B-023: Zeile „Vor dem ersten Start gesetzt“ mit Umlauten aus dem PowerShell-Skript, kein toter Verweis."""
+    """Zeile „Vor dem ersten Start gesetzt“ mit Umlauten aus dem PowerShell-Skript, kein toter Verweis."""
 
     OFFLINE = {"start_pins": wintweaks.start_pins_json(), "widgets": True, "lock_screen_off": True,
                "consumer_off": True}

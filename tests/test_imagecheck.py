@@ -1,4 +1,4 @@
-"""Image prüfen (I-007): Okula- und Clonezilla-Images auf dem Server prüfen, Ergebnis speichern und anzeigen."""
+"""Image prüfen:Okula- und Clonezilla-Images auf dem Server prüfen, Ergebnis speichern und anzeigen."""
 
 import hashlib
 import json

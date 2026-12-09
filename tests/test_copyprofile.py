@@ -1,4 +1,4 @@
-"""Ä-040: Einstellungen des Administrators im Master übernehmen – CopyProfile in der Antwortdatei, Taskleiste als
+"""Einstellungen des Administrators im Master übernehmen – CopyProfile in der Antwortdatei, Taskleiste als
 LayoutModification.xml im Standardprofil, Option im Dialog/in der Automatisierung. Läuft ohne root und ohne GTK."""
 
 import os

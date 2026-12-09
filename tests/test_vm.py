@@ -1,4 +1,4 @@
-"""Virtuelle Maschinen (I-001): Profile, libvirt-XML, MAC-Eindeutigkeit, Aktionen mit nachgebildetem virsh."""
+"""Virtuelle Maschinen:Profile, libvirt-XML, MAC-Eindeutigkeit, Aktionen mit nachgebildetem virsh."""
 
 import random
 import subprocess
@@ -26,7 +26,7 @@ class ProfileXmlTest(unittest.TestCase):
         w, l, k = (vm.PROFILES[n] for n in vm.PROFILES)
         self.assertEqual((w.firmware, w.tpm, w.chipset, w.disk.bus, w.disk.size_gb, w.nic.model, w.cpu.cores,
                           w.ram_mb), ("uefi-sb", True, "q35", "nvme", 256, "e1000e", 4, 8192))
-        self.assertEqual(w.disk.model, "Okula NVMe SSD 256GB")                       # Ä-037
+        self.assertEqual(w.disk.model, "Okula NVMe SSD 256GB")
         self.assertEqual((l.firmware, l.tpm, l.chipset, l.disk.bus, l.disk.size_gb, l.disk.rpm, l.nic.model,
                           l.cpu.cores, l.ram_mb), ("bios", False, "i440fx", "sata", 80, 7200, "e1000", 2, 4096))
         self.assertEqual((k.firmware, k.tpm, k.chipset, k.disk.bus, k.disk.size_gb, k.disk.rpm, k.nic.model,

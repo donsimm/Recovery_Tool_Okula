@@ -1,4 +1,4 @@
-"""Ä-043: Installer-Typen erkennen – Probe-Dateien mit den Kennungen jedes Typs, Versionsinfo aus einer
+"""Installer-Typen erkennen – Probe-Dateien mit den Kennungen jedes Typs, Versionsinfo aus einer
 konstruierten Ressource, MSI-Tabelle Property aus einer erzeugten Compound-Datei, Qt Installer Framework mit
 config.xml/Updates.xml, NSIS-Kopf (deflate und LZMA), MSIX/MSU/MSP im Installationsskript, „Neu erkennen“."""
 
@@ -390,7 +390,7 @@ class QtIfwTest(unittest.TestCase):
         self.assertEqual(software.ifw_target("relativ/App"), "")
 
     def test_loaded_entry_and_redetect_respects_edited(self):
-        """Araneo-Fall: Eintrag aus der Zeit vor Ä-043 → „Neu erkennen“; von Hand geändert → nur mit Rückfrage."""
+        """Araneo-Fall: Eintrag aus der Zeit vor der Typ-Erkennung →„Neu erkennen“; von Hand geändert → nur mit Rückfrage."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "nas"
             src = Path(tmp) / "quelle" / "AraneoInstaller.exe"
@@ -400,7 +400,7 @@ class QtIfwTest(unittest.TestCase):
             self.assertEqual((e.program, e.version, e.publisher, e.status), ("Araneo", "1.10.2",
                                                                              "Luminex Network Intelligence",
                                                                              software.READY))
-            # Beschreibung wie vor Ä-043 (nicht erkannt)
+            # Beschreibung wie vor der Typ-Erkennung (nicht erkannt)
             old = dict(e.meta, kind="", detected="", args="", program="AraneoInstaller", program_version="",
                        publisher="", hint="", detected_args="", exit_codes=[0, 3010])
             (e.path / ".okula.json").write_text(json.dumps(old))

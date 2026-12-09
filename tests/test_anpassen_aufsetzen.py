@@ -1,4 +1,4 @@
-"""Ä-046: „Windows anpassen“ beim Aufsetzen mitgeben – OS installieren (Direktinstallation), Image zurückspielen →
+"""„Windows anpassen“ beim Aufsetzen mitgeben – OS installieren (Direktinstallation), Image zurückspielen →
 Danach anpassen, Automatisierung (auch Vorlagen). Ohne root, ohne GTK (Dialogteile nur mit Bildschirm)."""
 
 import tempfile
@@ -36,10 +36,10 @@ class ChoiceTest(unittest.TestCase):
         self.assertIn("– wird beim ersten Windows-Start umgesetzt", wintweaks.choice_history(CLEAN))
 
     def test_old_clean_choice_upgraded(self):
-        """Ä-047: vor dem Update gespeicherte, unveränderte Clean-Auswahl (ohne Sperrbildschirm, ohne „stand“)
+        """Vor dem Sperrbildschirm-Schalter gespeicherte, unveränderte Clean-Auswahl (ohne Sperrbildschirm, ohne „stand“)
         gilt als „Clean“ und enthält danach lockscreen_off; geänderte Auswahlen bleiben, wie sie sind."""
         old_keys = [k for k in CLEAN["keys"] if k != wintweaks.LOCKSCREEN]
-        old = {"template": "Clean", "keys": old_keys}                       # Format vor Ä-047
+        old = {"template": "Clean", "keys": old_keys}                       # altes Format ohne „stand“
         c = wintweaks.clean_choice(old)
         self.assertIn(wintweaks.LOCKSCREEN, c["keys"])
         self.assertEqual(c, CLEAN)
@@ -62,7 +62,7 @@ class ChoiceTest(unittest.TestCase):
         self.assertEqual(wintweaks.clean_choice(player)["keys"], old_keys)
 
     def test_old_clean_in_automation_settings(self):
-        """Ä-047: gespeicherte Einstellungen der Automatisierung mit alter Clean-Auswahl."""
+        """Gespeicherte Einstellungen der Automatisierung mit alter Clean-Auswahl."""
         from okula_recovery import automation
         old_keys = [k for k in CLEAN["keys"] if k != wintweaks.LOCKSCREEN]
         s = automation.Settings.from_dict({"tweak": {"template": "Clean", "keys": old_keys}})
@@ -84,7 +84,7 @@ class ChoiceTest(unittest.TestCase):
         body = wintweaks.BY_KEY[wintweaks.START_CLEAN].body
         self.assertIn("$offline['source'] -eq 'setup'", body)
         self.assertIn("schon bei der Installation vor dem", body)
-        # Setup-Fall kommt vor der Meldung des Agents (B-020) – Rückgabetext, nicht der Kommentar davor
+        # Setup-Fall kommt vor der Meldung des Agents (offline gesetzt) – Rückgabetext, nicht der Kommentar davor
         self.assertLess(body.index("'source'"), body.index("Startmenü schon beim Senden vor dem"))
 
 
@@ -237,7 +237,7 @@ class PlanTest(unittest.TestCase):
 
 
 class InstallJobLogTest(unittest.TestCase):
-    """Log der Direktinstallation: Auswahl, Reihenfolge, Hinweis OEM-Schlüssel (B-013)."""
+    """Log der Direktinstallation: Auswahl, Reihenfolge, Hinweis OEM-Schlüssel."""
 
     def run_job(self, opts, soft_entries=()):
         from okula_recovery import agentclient, jobs
@@ -286,7 +286,7 @@ class FakeTweakAgent:
 
 def stub_jm(lines):
     return SimpleNamespace(log=lambda _j, line: lines.append(line), progress=lambda *a, **k: None,
-                           use=lambda *a: None)     # Ä-048: Programme der Software-Bibliothek sperren
+                           use=lambda *a: None)     # Programme der Software-Bibliothek sperren
 
 
 class RestoreTest(unittest.TestCase):
@@ -325,7 +325,7 @@ class RestoreTest(unittest.TestCase):
         self.assertIn("Windows anpassen beim ersten Start", text)
         log = "\n".join(lines)
         self.assertIn("Windows anpassen (Vorlage Clean", log)
-        self.assertIn("Vor dem Windows-Start gesetzt: Startmenü-Richtlinie", log)      # Offline-Teil (B-020)
+        self.assertIn("Vor dem Windows-Start gesetzt: Startmenü-Richtlinie", log)      # Offline-Teil
         self.assertIn("Software installieren) steht noch aus", log)
         self.assertIn("generalisiert", log)
 

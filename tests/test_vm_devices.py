@@ -1,4 +1,4 @@
-"""VMs in der Geräteliste (I-001 Auftrag 2): Geräteeintrag mit Vor-Inventar, Wiedererkennung über die UUID,
+"""VMs in der Geräteliste:Geräteeintrag mit Vor-Inventar, Wiedererkennung über die UUID,
 Netzwerkstart-Freigabe der VM-MAC, Startart und fester Ordner „Virtuelle Maschinen“ – ohne libvirt und GTK."""
 
 import random

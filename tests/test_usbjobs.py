@@ -1,4 +1,4 @@
-"""Ä-052: USB-Vorgänge als Auftrag (Auftragsliste „USB-Vorgänge“), belegte Datenträger gesperrt."""
+"""USB-Vorgänge als Auftrag (Auftragsliste „USB-Vorgänge“), belegte Datenträger gesperrt."""
 
 import threading
 import time

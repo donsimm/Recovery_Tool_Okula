@@ -1,4 +1,4 @@
-"""Windows anpassen (I-039): Optionen, Vorlagen, Skript-Erzeugung, Startmechanismus auf Probe-Daten, Auftrag."""
+"""Windows anpassen:Optionen, Vorlagen, Skript-Erzeugung, Startmechanismus auf Probe-Daten, Auftrag."""
 
 import base64
 import json
@@ -30,7 +30,7 @@ EXPECTED = {
     "apps_3d": ["'Microsoft.Microsoft3DViewer'", "'Microsoft.MSPaint'", "'Microsoft.MixedReality.Portal'"],
     "apps_help": ["'Microsoft.WindowsFeedbackHub'", "'Microsoft.Getstarted'", "'Microsoft.GetHelp'"],
     "apps_store": ["'Microsoft.WindowsStore'"],
-    # Ä-042
+    # weitere Microsoft-Apps
     "apps_outlook": ["'Microsoft.OutlookForWindows'", "'microsoft.windowscommunicationsapps'"],
     "apps_teams": ["'MSTeams'", "'MicrosoftTeams'"],
     "apps_clipchamp": ["'Clipchamp.Clipchamp'"],
@@ -48,7 +48,7 @@ EXPECTED = {
     "apps_widgets": ["'MicrosoftWindows.Client.WebExperience'", "Microsoft\\Dsh' 'AllowNewsAndInterests' 0"],
     "apps_ads": ["'5319275A.WhatsAppDesktop'", "'7EE7776C.LinkedInforWindows'", "'SpotifyAB.SpotifyMusic'",
                  "'BytedancePte.Ltd.TikTok'", "'king.com.*'"],
-    # Ergänzung Ä-042: Windows-Programme (ausdrücklich, -Explicit)
+    # Windows-Programme (ausdrücklich, -Explicit)
     "win_calc": ["Remove-OkulaApps @('Microsoft.WindowsCalculator') -Explicit"],
     "win_notepad": ["@('Microsoft.WindowsNotepad') -Explicit", "'Microsoft.Windows.Notepad~~~~*'",
                     "'Microsoft.Windows.Notepad.System~~~~*'"],
@@ -138,7 +138,7 @@ class OptionsTemplatesTest(unittest.TestCase):
             self.assertEqual(wintweaks.by_group(laptop)[group], wintweaks.by_group()[group])
         self.assertEqual({o.key for o in wintweaks.by_group(laptop)["Dienste"]}, {"svc_xbox", "svc_remotereg"})
         self.assertNotIn(wintweaks.AUTOLOGON, laptop)
-        self.assertTrue({"start_clean", "later_cleanup", "apps_notes", "apps_recorder"} <= laptop)      # Ä-042
+        self.assertTrue({"start_clean", "later_cleanup", "apps_notes", "apps_recorder"} <= laptop)
         self.assertTrue({"start_clean", "later_cleanup", "apps_ads", "apps_outlook"} <= player)
         self.assertEqual(wintweaks.template_keys("Keine"), frozenset())
         self.assertEqual(wintweaks.TEMPLATE_NAMES, ("Player", "Laptop", "Clean", "Keine"))
@@ -149,7 +149,7 @@ class OptionsTemplatesTest(unittest.TestCase):
         self.assertEqual(apps - clean, {"apps_camera", "apps_store"})               # Store und Kamera bleiben
         self.assertTrue({"start_clean", "later_cleanup", "no_reinstall", "tips_off", "telemetry",
                          "bing_search_off", "adid_off"} <= clean)
-        self.assertIn(wintweaks.LOCKSCREEN, clean)                                    # Ä-047: kein Spotlight
+        self.assertIn(wintweaks.LOCKSCREEN, clean)                                    # kein Spotlight
         self.assertEqual(wintweaks.LOCKSCREEN, "lockscreen_off")
         self.assertFalse(clean & {"wu_off", "wu_drivers", "store_updates", "power_high", "power_never",
                                   "autologon", "show_ext", "show_hidden"})
@@ -236,7 +236,7 @@ class OptionsTemplatesTest(unittest.TestCase):
         self.assertLess(body.index("Build -ge 26100"), body.index("MDM_Policy_Config01_Start02"))
 
     def test_start_pins_policy_like_admx(self):
-        """B-017: wie StartMenu.admx – ConfigureStartPins = 1 (DWORD), ConfigureStartPinsJSON = Pfad (REG_EXPAND_SZ)."""
+        """Wie StartMenu.admx – ConfigureStartPins = 1 (DWORD), ConfigureStartPinsJSON = Pfad (REG_EXPAND_SZ)."""
         body = steps(wintweaks.build_script({"start_clean"}))["Startmenü: Werbe-Kacheln entfernen (Windows 11)"]
         gpo = body[body.index("Build -ge 26100"):body.index("MDM_Policy_Config01_Start02")]
         self.assertIn("$key = 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Explorer'", gpo)
@@ -250,8 +250,8 @@ class OptionsTemplatesTest(unittest.TestCase):
         self.assertIn("Set-OkulaReg $key 'ConfigureStartPinsJSON' $file 'ExpandString'", gpo)
         self.assertNotIn("$json 'String'", body)                                   # kein JSON-Text mehr
         self.assertNotIn("'ConfigureStartPins' $json", body)
-        # 24H2-Zweig endet mit return (B-021: mit Hinweis zu Werbe-Platzhaltern; B-022: Hinweis zur Wirkung und
-        # Ergebnis des Bereitstellungspakets) – Paket bzw. MDM-Bridge danach laufen nur vor 24H2
+        # 24H2-Zweig endet mit return (mit Hinweis zu Werbe-Platzhaltern, Hinweis zur Wirkung und Ergebnis des
+        # Bereitstellungspakets) – Paket bzw. MDM-Bridge danach laufen nur vor 24H2
         self.assertRegex(gpo, r"\n\s*return \$pinHint \+ \$text \+ \$pinNote \+ \$adsNote\n\s*\}\n"
                               r"\s*if \(\$ppkgOk\) \{\n")
         self.assertLess(body.index("über Bereitstellungspaket gesetzt"), body.index("$ns = 'root"))
@@ -263,8 +263,8 @@ class OptionsTemplatesTest(unittest.TestCase):
         self.assertIn("-and -not @(Get-ChildItem -LiteralPath $folder -Force)", later)
 
     def test_start_layout_reset_existing_profiles(self):
-        """B-018: ab Build 26100 start2.bin (und start.bin) bestehender Profile umbenennen – nur bei START_CLEAN, nicht
-        vor 24H2; im Nachlauf nur für beim Startskript angemeldete Profile (B-019, eigener Test); gesperrt = Hinweis,
+        """Ab Build 26100 start2.bin (und start.bin) bestehender Profile umbenennen – nur bei START_CLEAN, nicht
+        vor 24H2; im Nachlauf nur für beim Startskript angemeldete Profile (eigener Test); gesperrt = Hinweis,
         kein Fehler; Protokoll mit Anzahl."""
         body = steps(wintweaks.build_script({"start_clean"}))["Startmenü: Werbe-Kacheln entfernen (Windows 11)"]
         gpo = body[body.index("Build -ge 26100"):body.index("MDM_Policy_Config01_Start02")]
@@ -288,7 +288,7 @@ class OptionsTemplatesTest(unittest.TestCase):
         self.assertIn("eigene Anheftungen der Benutzer gehen dabei verloren", wintweaks.BY_KEY["start_clean"].tooltip)
         # vor 24H2 (MDM-Bridge) unverändert, ohne Umbenennen
         self.assertNotIn("start2.bin", body[body.index("MDM_Policy_Config01_Start02"):])
-        # nur bei START_CLEAN; im Nachlauf nur mit -StartSids (B-019)
+        # nur bei START_CLEAN; im Nachlauf nur mit -StartSids
         self.assertNotIn("start2.bin", wintweaks.build_script(set(wintweaks.KEYS) - {"start_clean", "autologon"}))
         self.assertNotIn("start2.bin", wintweaks.build_later_script(set(wintweaks.KEYS) - {"start_clean"}))
         later = wintweaks.build_later_script(set(wintweaks.KEYS))
@@ -296,7 +296,7 @@ class OptionsTemplatesTest(unittest.TestCase):
         self.assertNotIn("start2.bin", wintweaks.RESTORE_START)
 
     def test_widgets_policy(self):
-        """B-017: Richtlinie „Widgets zulassen“ aus (Policy CSP NewsAndInterests), auch wenn das Paket bleibt."""
+        """Richtlinie „Widgets zulassen“ aus (Policy CSP NewsAndInterests), auch wenn das Paket bleibt."""
         body = steps(wintweaks.build_script({"apps_widgets"}))["Store-Apps entfernen: Widgets"]
         policy = body.index("Set-OkulaReg 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Dsh' 'AllowNewsAndInterests' 0")
         self.assertLess(policy, body.index("Remove-OkulaApps @('MicrosoftWindows.Client.WebExperience')"))
@@ -383,7 +383,7 @@ class ScriptTest(unittest.TestCase):
         self.assertIn("Remove-AppxProvisionedPackage -Online", self.script)
 
     def test_provisioned_already_gone_is_no_error(self):
-        """B-017: nach Remove-AppxPackage -AllUsers die Bereitstellungsliste neu lesen; 0x80070002/0x80070003 beim
+        """Nach Remove-AppxPackage -AllUsers die Bereitstellungsliste neu lesen; 0x80070002/0x80070003 beim
         Entfernen der Bereitstellung = schon entfernt; entfernte Pakete stehen immer im Protokoll."""
         s = self.script
         fn = s[s.index("function Remove-OkulaApps"):s.index("function Remove-OkulaCapabilities")]
@@ -412,7 +412,7 @@ class ScriptTest(unittest.TestCase):
         self.assertIn("Get-OkulaResult $removed $errors $suffix 'nicht vorhanden'", caps)
 
     def test_cleanup_folder_in_use_is_no_error(self):
-        """B-017: leerer Ordner Scripts\\Startup „wird verwendet“ → Hinweis; Fehler nur, wenn scripts.ini bleibt."""
+        """Leerer Ordner Scripts\\Startup „wird verwendet“ → Hinweis; Fehler nur, wenn scripts.ini bleibt."""
         fn = wintweaks.RESTORE_START
         self.assertIn("try { Remove-Item -LiteralPath $folder -Force -ErrorAction Stop }", fn)
         self.assertIn("catch { $notes += ('leerer Ordner {0} bleibt (wird gerade verwendet, ohne Wirkung)'", fn)
@@ -423,7 +423,7 @@ class ScriptTest(unittest.TestCase):
         self.assertTrue(fn.rstrip().endswith("if ($notes) { return ($notes -join '; ') }\n}"))
 
     def test_cleanup_registry_reads_script_value_only(self):
-        """B-018: Wert „Script“ einzeln lesen (ExecTime als 16-Byte-QWORD → InvalidCastException bei
+        """Wert „Script“ einzeln lesen (ExecTime als 16-Byte-QWORD → InvalidCastException bei
         Get-ItemProperty), eigene Einträge und Altlasten (okula-*.cmd nicht mehr im Startup-Ordner) entfernen,
         nachnummerieren, Fehler nur als Hinweis – in beiden Startskripten."""
         fn = wintweaks.RESTORE_START
@@ -431,7 +431,7 @@ class ScriptTest(unittest.TestCase):
         self.assertIn("$s = [string]$entry.GetValue('Script')", reg)
         self.assertNotIn("Get-ItemProperty", reg)
         self.assertNotIn(").Script", fn)
-        # eigener Name oder Altlast: okula-*.cmd, das nicht mehr im Startup-Ordner liegt (B-020: als Funktion, auch
+        # eigener Name oder Altlast: okula-*.cmd, das nicht mehr im Startup-Ordner liegt (als Funktion, auch
         # für die Nachkontrolle nach einem Fehler)
         own = fn[fn.index("function Test-OkulaGpScript"):fn.index("function Get-OkulaGpLeft")]
         self.assertIn("$leaf = ($Script -split '[\\\\/]')[-1]", own)
@@ -503,7 +503,7 @@ class ScriptTest(unittest.TestCase):
 
 
 class LaterCleanupTest(unittest.TestCase):
-    """Nachlauf (Ä-042): geplante Aufgabe nach der ersten Anmeldung, entfernt die Apps nochmals und sich selbst."""
+    """Nachlauf: geplante Aufgabe nach der ersten Anmeldung, entfernt die Apps nochmals und sich selbst."""
 
     def setUp(self):
         self.sel = {"later_cleanup", "apps_ads", "apps_bing", "cortana"}

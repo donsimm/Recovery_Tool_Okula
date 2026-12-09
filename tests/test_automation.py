@@ -90,7 +90,7 @@ class SettingsTest(unittest.TestCase):
 
 
 class ConfirmSummaryTest(unittest.TestCase):
-    """Ä-007: Rückfrage beim Einschalten von Hand."""
+    """Rückfrage beim Einschalten von Hand."""
 
     def dev(self, is_vm=False):
         return SimpleNamespace(name="HP-PC-07", is_vm=is_vm, inventory={"disks": [
@@ -166,7 +166,7 @@ class EngineTest(unittest.TestCase):
                 if dev.name == "Kaputt":
                     error.update(step="Schritt 2/5 Image zurückspielen", message="Image beschädigt")
                     raise RuntimeError("Image beschädigt")
-                if dev.name in ("Spät", "Abbruch"):          # B-028: Abbrechen gedrückt, bevor der Fehler ankommt
+                if dev.name in ("Spät", "Abbruch"):          # Abbrechen gedrückt, bevor der Fehler ankommt
                     wait_for(lambda: self.engine.run(dev.id).job is not None)
                     self.engine.cancel(dev.id)
                     message = "Verbindung zum Agent verloren" if dev.name == "Spät" else "Abgebrochen – Zieldisk leer"
@@ -231,7 +231,7 @@ class EngineTest(unittest.TestCase):
         self.assertTrue(wait_for(lambda: self.engine.run(b.id).phase == "done"))
 
     def test_snapshot_before_vm_job(self):
-        """I-001 Auftrag 4: VM mit „Vorher Snapshot“ – Snapshot direkt vor dem Auftrag, bei Fehler kein Auftrag."""
+        """VM mit „Vorher Snapshot“ – Snapshot direkt vor dem Auftrag, bei Fehler kein Auftrag."""
         taken = []
 
         def snapshot(dev):
@@ -296,7 +296,7 @@ class EngineTest(unittest.TestCase):
 
 
     def test_error_then_cancel_keeps_cause(self):
-        """B-028 (R-client 10): Fehler und danach Abbrechen → Ursache bleibt in Verlauf, Banner und Auftrag."""
+        """Fehler und danach Abbrechen → Ursache bleibt in Verlauf, Banner und Auftrag."""
         late, real = self.device("Spät"), self.device("Abbruch")
         for d in (late, real):
             self.release.setdefault(d.id, threading.Event()).set()
@@ -314,7 +314,7 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(automation.settings(real).last_error, "Schritt 2/5 Image zurückspielen: im Tool abgebrochen")
 
     def test_exception_in_execute_not_stuck(self):
-        """B-028 (R-client 5): Ausnahme ausserhalb des Auftrags → Fehler statt „läuft“, Platz wird frei."""
+        """Ausnahme ausserhalb des Auftrags → Fehler statt „läuft“, Platz wird frei."""
         broken, nxt = self.device("Defekt"), self.device("Danach")
         for d in (broken, nxt):
             self.release.setdefault(d.id, threading.Event()).set()
@@ -338,7 +338,7 @@ class EngineTest(unittest.TestCase):
 
 
 class BackupBlockerTest(unittest.TestCase):
-    """B-025: Backup „Benutzerdaten“ und eine nicht lesbare Partition auf der Zieldisk → abbrechen, nichts löschen."""
+    """Backup „Benutzerdaten“ und eine nicht lesbare Partition auf der Zieldisk → abbrechen, nichts löschen."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -346,7 +346,7 @@ class BackupBlockerTest(unittest.TestCase):
         (self.nas / "images/Master").mkdir(parents=True)
         self.restored, self.backed_up = [], []
         self.profiles = []
-        self.unlocked = None            # I-012: Profile, wenn der Schlüssel mitgeschickt wurde
+        self.unlocked = None            # BitLocker: Profile, wenn der Schlüssel mitgeschickt wurde
         self.asked_keys, self.backup_keys = [], []
         self.stored_keys = {}
         disk = {"path": "/dev/nvme0n1", "serial": "S1", "model": "SSD", "size": 512e9, "partitions": []}
@@ -403,7 +403,7 @@ class BackupBlockerTest(unittest.TestCase):
                                            "nichts gelöscht. BitLocker in Windows ausschalten, BitLocker-Schlüssel "
                                            "im Gerätefenster hinterlegen oder Backup „ganze Disk“ wählen.")
 
-    # ---------- I-012: gespeicherter BitLocker-Schlüssel ----------
+    # ---------- gespeicherter BitLocker-Schlüssel ----------
 
     KEY = "111111-222222-333333-444444-555555-666666-111111-222222"   # offensichtlicher Testwert
 
@@ -461,7 +461,7 @@ class BackupBlockerTest(unittest.TestCase):
 
 
 class CustomizeResultTest(unittest.TestCase):
-    """B-028: Anpassen nicht gelungen (error, not_generalized, kein Windows im Windows-Master) → Fehler, kein Abschluss."""
+    """Anpassen nicht gelungen (error, not_generalized, kein Windows im Windows-Master) → Fehler, kein Abschluss."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -536,7 +536,7 @@ class CustomizeResultTest(unittest.TestCase):
 
 
 class RestoreCustomizeWarningTest(unittest.TestCase):
-    """B-028: Image zurückspielen mit Anpassen – nicht angepasst = Warnung im Ergebnis statt „und angepasst“."""
+    """Image zurückspielen mit Anpassen – nicht angepasst = Warnung im Ergebnis statt „und angepasst“."""
 
     def restore(self, results, windows=True):
         lines = []

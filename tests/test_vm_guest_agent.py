@@ -1,4 +1,4 @@
-"""I-041: Test-VMs mit QEMU-Gastagent – Option im Profil (Standard aus), XML mit/ohne Kanal, Ein-/Ausschalten ändert
+"""Test-VMs mit QEMU-Gastagent – Option im Profil (Standard aus), XML mit/ohne Kanal, Ein-/Ausschalten ändert
 nur Kanal und Controller, Snapshots/Zwilling/Start mit Overlay-Kette unverändert, guest-ping, Gasttools über die
 Software-Bibliothek (Erkennung mit Probe-Dateien), Warnung beim Master, Hilfe."""
 

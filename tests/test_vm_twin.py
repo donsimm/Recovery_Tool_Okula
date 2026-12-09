@@ -1,5 +1,5 @@
-"""Digitaler Zwilling (I-001 Auftrag 3): VM-Profil aus dem Inventar eines Geräts, abgewandelte Identität, die nie
-auf das Original passt, Vorschau Gerät → VM und Ä-036 (leere Disk) – ohne libvirt und GTK."""
+"""Digitaler Zwilling:VM-Profil aus dem Inventar eines Geräts, abgewandelte Identität, die nie
+auf das Original passt, Vorschau Gerät → VM und Einschalten mit leerer Disk – ohne libvirt und GTK."""
 
 import copy
 import random
@@ -263,7 +263,7 @@ class TwinIdentityTest(unittest.TestCase):
 
 
 class BlankDiskTest(unittest.TestCase):
-    """Ä-036: „Einschalten“ einer VM ohne System fragt nach."""
+    """„Einschalten“ einer VM ohne System fragt nach."""
 
     def setUp(self):
         self.inv = vm.pre_inventory(vm.fill_identity(vm.PROFILES["VM-Win11"], rng=random.Random(1)))

@@ -1,4 +1,4 @@
-"""Ä-048 Teil 1, Abschnitt A (R-agent 1–9): Agent reagiert sauber auf Abbruch, Verbindungsverlust und Fehler.
+"""Agent reagiert sauber auf Abbruch, Verbindungsverlust und Fehler.
 
 Ohne Gerät: Fake-Prozesse, Sockets auf localhost, Probe-Ordner."""
 
@@ -17,7 +17,7 @@ from tests.test_offline_tweak import OfflineBase, PINS, START_VALUES, make_hive
 
 
 class SplitTest(unittest.TestCase):
-    """R-agent 1: wimlib-imagex wird bei Abbruch beendet, Sendefehler führen zu einer klaren Meldung."""
+    """wimlib-imagex wird bei Abbruch beendet, Sendefehler führen zu einer klaren Meldung."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -84,7 +84,7 @@ class SplitTest(unittest.TestCase):
 
 
 class UmountAndRunTest(unittest.TestCase):
-    """R-agent 1 (_umount meldet Fehler) und R-agent 7 (Fehlertext ohne Listenklammern)."""
+    """_umount meldet Fehler, Fehlertext ohne Listenklammern."""
 
     def test_umount_failure_logged(self):
         logs = []
@@ -113,7 +113,7 @@ class UmountAndRunTest(unittest.TestCase):
 
 
 class LayoutTest(unittest.TestCase):
-    """R-agent 9: Start der ersten Partition in MiB (4Kn-Disks), Setup-Partition behält ihre Grösse."""
+    """Start der ersten Partition in MiB (4Kn-Disks), Setup-Partition behält ihre Grösse."""
 
     def test_start_in_mib(self):
         t = wininstall.layout(256 * 1000**3, 7 * 1024**3, 40 * 1000**3)
@@ -122,7 +122,7 @@ class LayoutTest(unittest.TestCase):
 
 
 class TargetMarkerTest(unittest.TestCase):
-    """R-agent 6: target_marker läuft über _safe – kein Schreiben ausserhalb der Windows-Partition."""
+    """target_marker läuft über _safe – kein Schreiben ausserhalb der Windows-Partition."""
 
     def test_absolute_marker_rejected(self):
         tmp = tempfile.TemporaryDirectory()
@@ -161,7 +161,7 @@ class TargetMarkerTest(unittest.TestCase):
 
 
 class ControlServiceTest(unittest.TestCase):
-    """R-agent 2: Handshake-Timeout, Obergrenze gleichzeitiger Verbindungen, accept()-Fehler beenden nichts."""
+    """Handshake-Timeout, Obergrenze gleichzeitiger Verbindungen, accept()-Fehler beenden nichts."""
 
     def setUp(self):
         self.logs = []
@@ -250,7 +250,7 @@ class ControlServiceTest(unittest.TestCase):
 
 
 class PowerTest(unittest.TestCase):
-    """R-agent 3: Neustart/Herunterfahren prüft unmittelbar vorher, ob ein Auftrag läuft."""
+    """Neustart/Herunterfahren prüft unmittelbar vorher, ob ein Auftrag läuft."""
 
     def setUp(self):
         p = mock.patch.object(agent, "log", lambda *a, **k: None)
@@ -293,7 +293,7 @@ class DiskPrefixTest(unittest.TestCase):
 
 
 class NoticeThreadTest(unittest.TestCase):
-    """R-agent 8: notice/end_notice gleichzeitig aus mehreren Verbindungen ohne Absturz."""
+    """notice/end_notice gleichzeitig aus mehreren Verbindungen ohne Absturz."""
 
     def test_parallel_notices(self):
         st = agent.JobState()
@@ -318,7 +318,7 @@ class NoticeThreadTest(unittest.TestCase):
 
 
 class DeliverRollbackTest(unittest.TestCase):
-    """R-agent 4: scheitert das Ersetzen eines Desktop-Ordners, bleibt der alte Stand."""
+    """Scheitert das Ersetzen eines Desktop-Ordners, bleibt der alte Stand."""
 
     def test_old_folder_restored(self):
         tmp = tempfile.TemporaryDirectory()
@@ -362,7 +362,7 @@ class DeliverRollbackTest(unittest.TestCase):
 
 
 class TweakOfflineRestTest(OfflineBase):
-    """R-agent 5: Fehler beim Umbenennen der Startmenü-Dateien bzw. bei der Marke → offline_error statt Abbruch."""
+    """Fehler beim Umbenennen der Startmenü-Dateien bzw. bei der Marke → offline_error statt Abbruch."""
 
     def test_error_after_hive_reported(self):
         self.hive.write_bytes(make_hive({deploy.EXPLORER_KEY: START_VALUES}))

@@ -1,4 +1,4 @@
-"""I-012 BitLocker entsperren – Agent-Seite (dislocker nur lesend, Aufräumen, Schlüssel nie in Meldungen/Log).
+"""BitLocker entsperren – Agent-Seite (dislocker nur lesend, Aufräumen, Schlüssel nie in Meldungen/Log).
 
 Alle Schlüssel sind offensichtliche Testwerte (jeder Block durch 11 teilbar, aber kein echter Schlüssel)."""
 

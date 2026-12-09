@@ -1,4 +1,4 @@
-"""Ä-037: VM-Disk beim Zurückspielen vergrössern – Entscheidung „welche Wege gehen, warum nicht“, Virsh-Schritte
+"""VM-Disk beim Zurückspielen vergrössern – Entscheidung „welche Wege gehen, warum nicht“, Virsh-Schritte
 mit nachgebildetem virsh, Ablauf des Auftrags mit gefälschtem Virsh/Agent und belegte Daten eines Images
 (ohne libvirt und GTK)."""
 

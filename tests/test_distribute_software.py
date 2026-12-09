@@ -1,4 +1,4 @@
-"""Ä-051: Ordner senden – Software wie Content (Einträge einzeln wählen)."""
+"""Ordner senden – Software wie Content (Einträge einzeln wählen)."""
 
 import os
 import socket
@@ -78,7 +78,7 @@ class SoftwarePlanTest(unittest.TestCase):
             self.assertEqual(s.software_items, [])
             self.assertEqual(s.items, ["Software"])
             p = distribute.plan(nas, s.items)
-            self.assertEqual(p.items, ["Software"])         # Ä-053: ein Eintrag – der ganze Ordner wird ersetzt
+            self.assertEqual(p.items, ["Software"])         # ein Eintrag – der ganze Ordner wird ersetzt
             self.assertEqual(p.requested, ["Software"])
             self.assertEqual(distribute.describe(p.requested), "Software: alle (Ordner ersetzt)")
             paths = [(e[0], e[1]) for e in p.entries]
@@ -100,7 +100,7 @@ class SoftwarePlanTest(unittest.TestCase):
         self.assertEqual(distribute.software_choice(names, True, []), (True, []))           # Häkchen „Alle“
         self.assertEqual(distribute.software_choice(names, False, ["a.exe"]), (True, ["a.exe"]))
         self.assertEqual(distribute.software_choice(names, False, []), (False, []))
-        # Ä-053: alle einzeln angehakt (auch mit gespeicherten, fehlenden Einträgen) = „Alle“
+        # alle einzeln angehakt (auch mit gespeicherten, fehlenden Einträgen) = „Alle“
         self.assertEqual(distribute.software_choice(names, False, names), (True, []))
         self.assertEqual(distribute.software_choice(names, False, names + ["Weg"]), (True, []))
         self.assertEqual(distribute.software_choice([], False, ["Weg"]), (True, ["Weg"]))
@@ -217,7 +217,7 @@ class DeliverEntriesTest(unittest.TestCase):
         self.assertTrue((self.desk / "Software/OBS & plugin/sub/obs.exe").is_file())
 
     def test_all_replaces_whole_folder(self):
-        """Ä-053: „Alle“ – alter Inhalt unter Desktop\\Software weg (auch Eigenes), neuer Stand vom NAS."""
+        """„Alle“ – alter Inhalt unter Desktop\\Software weg (auch Eigenes), neuer Stand vom NAS."""
         nas, _sw = _nas(str(self.d))
         plan = distribute.plan(nas, distribute.items_for(True, False, [], []))
         result = self.send(plan)
@@ -233,7 +233,7 @@ class DeliverEntriesTest(unittest.TestCase):
         plan = distribute.plan(nas, distribute.items_for(True, False, [], ["anleitung.pdf"]))
 
         def old_agent(sock, req, log):
-            """Verhalten vor Ä-051: jeder Eintrag wird vorab als Ordner angelegt."""
+            """Älteres Verhalten: jeder Eintrag wird vorab als Ordner angelegt."""
             stage = self.desk / ".okula-alt"
             for item in req["items"]:
                 (stage / item).mkdir(parents=True, exist_ok=True)

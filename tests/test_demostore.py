@@ -1,4 +1,4 @@
-"""Demo ohne NAS (Ä-027): Demo-Speicher, fertige Demo-Images, Sperren, ganzer Vorführ-Ablauf ohne NAS."""
+"""Demo ohne NAS:Demo-Speicher, fertige Demo-Images, Sperren, ganzer Vorführ-Ablauf ohne NAS."""
 
 import json
 import os

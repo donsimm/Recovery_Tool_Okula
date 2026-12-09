@@ -1,4 +1,4 @@
-"""Ä-045: Zwei Neustart-Knöpfe – „Neustart in Windows“ und „Neustart in den Agent“.
+"""Zwei Neustart-Knöpfe – „Neustart in Windows“ und „Neustart in den Agent“.
 
 Startziel am Agent (BootNext), Texte und Regeln (neustart.py) ohne GTK; der Ablauf in der Oberfläche (ui.py) mit
 nachgebildetem Fenster, Agent und virsh (braucht nur PyGObject, keinen Bildschirm).

@@ -1,4 +1,4 @@
-"""B-020: Startmenü und Widgets offline beim Senden von „Windows anpassen“ (Agent, hivexsh nachgebildet), Marke für
+"""Startmenü und Widgets offline beim Senden von „Windows anpassen“ (Agent, hivexsh nachgebildet), Marke für
 das Startskript, Sperre gegen gleichzeitige Okula-Startskripte, Log im Tool. Läuft ohne root, hivexsh und Windows."""
 
 import json
@@ -314,7 +314,7 @@ class RestoreLockTest(unittest.TestCase):
 
 
 class JobLogTest(unittest.TestCase):
-    @mock.patch.object(wintweaks, "start_pins_ppkg", lambda: None)          # B-022: ohne Bereitstellungspaket
+    @mock.patch.object(wintweaks, "start_pins_ppkg", lambda: None)          # ohne Bereitstellungspaket
     def test_offline_lines(self):
         req = {"start_pins": PINS, "widgets": True}
         self.assertEqual(jobs.offline_lines({}, {}), [])
@@ -323,10 +323,10 @@ class JobLogTest(unittest.TestCase):
         self.assertEqual(len(lines), 4)
         self.assertIn("Startmenü von 2 Profil(en) zurückgesetzt", lines[0])
         self.assertIn("gilt ab der ersten Anmeldung, sofern Windows die Richtlinie annimmt", lines[0])
-        # B-022: ohne Bereitstellungspaket ehrlicher Hinweis – die Gruppenrichtlinie greift evtl. nicht
+        # ohne Bereitstellungspaket ehrlicher Hinweis – die Gruppenrichtlinie greift evtl. nicht
         self.assertEqual(lines[1], "Hinweis Startmenü: " + wintweaks.START_GPO_HINT)
         self.assertIn("„Widgets zulassen“ aus", lines[2])
-        self.assertTrue(lines[3].startswith("Hinweis: Werbe-Platzhalter im Startmenü"))       # B-021: Edition unbekannt
+        self.assertTrue(lines[3].startswith("Hinweis: Werbe-Platzhalter im Startmenü"))       # Edition unbekannt
         with mock.patch.object(wintweaks, "start_pins_ppkg", lambda: b"PKG"):             # mit Paket kein Hinweis
             with_pkg = jobs.offline_lines(req, {"offline": {"start": "set", "profiles": 0}})
         self.assertEqual(len(with_pkg), 2)                                              # Startmenü, Werbe-Platzhalter
@@ -337,7 +337,7 @@ class JobLogTest(unittest.TestCase):
         self.assertTrue(err[0].startswith("Hinweis: Einstellungen vor dem Windows-Start nicht gesetzt "
                                           "(nicht sauber geschlossen)"))
         self.assertIn("Sperrbildschirm", err[0])
-        self.assertIn("Agent zu alt", jobs.offline_lines(req, {})[0])               # Agent vor B-020
+        self.assertIn("Agent zu alt", jobs.offline_lines(req, {})[0])               # Agent ohne Offline-Teil
         hint = jobs.offline_lines(req, {"offline": {"start": "set", "profiles": 0, "hints": ["x gesperrt"]}})
         self.assertIn("Hinweis: x gesperrt", hint[1])
         self.assertFalse(hasattr(jobs, "sync_line"))

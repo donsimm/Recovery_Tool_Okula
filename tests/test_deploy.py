@@ -98,7 +98,7 @@ class DistributePlanTest(unittest.TestCase):
             self.assertEqual(items, ["Software", "Content/Projekt B"])
             self.assertEqual(distribute.describe(items), "Software: alle (Ordner ersetzt), Content: Projekt B")
             plan = distribute.plan(nas, items)
-            self.assertEqual(plan.items, ["Software", "Content/Projekt B"])      # Ä-053: ganzer Ordner Software
+            self.assertEqual(plan.items, ["Software", "Content/Projekt B"])      # ganzer Ordner Software
             self.assertEqual((plan.files, plan.bytes), (2, 21))
             paths = [(e[0], e[1]) for e in plan.entries]
             self.assertIn(("dir", "Software/Leer"), paths)
@@ -228,7 +228,7 @@ class DeployE2ETest(unittest.TestCase):
         self.assertEqual(result["files"], 2)
         desk = "Users/Public/Desktop"
         self.assertEqual(self.read("p2", desk), ["Content", "Software", "desktop.ini"])  # kein Zwischenordner
-        # Ä-051: „Software“ (alle) ersetzt nur die Einträge vom NAS, alt.txt bleibt
+        # „Software“ (alle) ersetzt nur die Einträge vom NAS, alt.txt bleibt
         self.assertEqual(self.read("p2", f"{desk}/Software"), ["Leer", "Tool", "alt.txt"])
         self.assertEqual(self.read("p2", f"{desk}/Software/Tool/setup.exe"), b"MZ" * 50000)
         self.assertEqual(self.read("p2", f"{desk}/Content"), ["Projekt A", "Projekt B"])  # A bleibt

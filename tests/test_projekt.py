@@ -1,4 +1,4 @@
-"""Projektübersicht (I-034): Parser, Schlüssel, Rückmeldungen-Datei und lokaler Webserver – ohne GTK."""
+"""Projektübersicht:Parser, Schlüssel, Rückmeldungen-Datei und lokaler Webserver – ohne GTK."""
 
 import http.client
 import json

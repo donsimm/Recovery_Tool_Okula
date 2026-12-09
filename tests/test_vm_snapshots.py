@@ -1,4 +1,4 @@
-"""Snapshots der VMs (I-001 Auftrag 4): externe Overlays, Zurücksetzen, Löschen per block-stream – mit einem
+"""Snapshots der VMs:externe Overlays, Zurücksetzen, Löschen per block-stream – mit einem
 nachgebildeten virsh, das qcow2-Ketten samt Inhalt im Speicher führt."""
 
 import re

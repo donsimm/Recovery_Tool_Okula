@@ -1,4 +1,4 @@
-"""B-026: Image/ISO/Backup, das ein laufender Auftrag liest, lässt sich nicht löschen oder verschieben.
+"""Image/ISO/Backup, das ein laufender Auftrag liest, lässt sich nicht löschen oder verschieben.
 
 Gemeinsame Prüfung jobs.JobManager.in_use (ohne GTK); die Stellen in der Oberfläche (ui.py) nachgebildet,
 sofern PyGObject installiert ist.

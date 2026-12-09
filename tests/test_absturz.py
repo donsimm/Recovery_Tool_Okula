@@ -1,4 +1,4 @@
-"""B-032: Absturz- und Hänger-Protokoll (okula_recovery.absturz) – ohne GTK."""
+"""Absturz- und Hänger-Protokoll (okula_recovery.absturz) – ohne GTK."""
 
 import faulthandler
 import subprocess

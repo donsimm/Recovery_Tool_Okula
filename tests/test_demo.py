@@ -105,7 +105,7 @@ class DemoAgentTest(unittest.TestCase):
         self.assertFalse(st["netfirst"])
 
     def test_bootnext(self):
-        """Ä-045: Startziel für den nächsten Start über das echte Protokoll."""
+        """Startziel für den nächsten Start über das echte Protokoll."""
         res = agentclient.bootnext("127.0.0.1", self.key, "windows", self.port)
         self.assertEqual((res["set"], res["label"], res["via"]), ("0001", "Windows Boot Manager", "disk"))
         res = agentclient.bootnext("127.0.0.1", self.key, "agent", self.port)

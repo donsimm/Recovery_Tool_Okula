@@ -1,4 +1,4 @@
-"""Garantie-Abfrage (I-025): Auswertung, Anzeige, Schlüsselablage, Abfragen mit gemockten Antworten."""
+"""Garantie-Abfrage:Auswertung, Anzeige, Schlüsselablage, Abfragen mit gemockten Antworten."""
 
 import json
 import os

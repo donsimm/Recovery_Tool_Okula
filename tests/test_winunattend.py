@@ -51,7 +51,7 @@ class UnattendTest(unittest.TestCase):
         oobe = component(root, "oobeSystem", "Microsoft-Windows-Shell-Setup")
         acc = oobe.find("u:UserAccounts/u:LocalAccounts/u:LocalAccount", N)
         self.assertEqual(acc.get(f"{{{wu.WCM}}}action"), "add")
-        # B-012: Standardname „Okula“ (nicht „Benutzer“ – kollidiert mit der Gruppe in deutschem Windows)
+        # Standardname „Okula“ (nicht „Benutzer“ – kollidiert mit der Gruppe in deutschem Windows)
         self.assertEqual(acc.find("u:Name", N).text, "Okula")
         self.assertEqual(acc.find("u:Group", N).text, "Administrators")
         self.assertEqual(acc.find("u:Password/u:PlainText", N).text, "true")
@@ -88,7 +88,7 @@ class UnattendTest(unittest.TestCase):
 
 
 class KontonameTest(unittest.TestCase):
-    """B-012: Kontonamen, die Windows nicht anlegen kann, vor dem Start abfangen."""
+    """Kontonamen, die Windows nicht anlegen kann, vor dem Start abfangen."""
 
     def test_default_ok(self):
         self.assertEqual(wu.WinOptions().local_account, "Okula")
@@ -151,7 +151,7 @@ def structure(xml: str) -> list[str]:
 
 SPEC = "specialize|Microsoft-Windows-Deployment|RunSynchronous"
 OOBE = "oobeSystem|Microsoft-Windows-Shell-Setup|"
-# I-038: Antwortdatei der Direktinstallation ohne Audit-Modus – Stand vor I-038 (darf sich nicht ändern)
+# Antwortdatei der Direktinstallation ohne Audit-Modus – fester Stand (darf sich nicht ändern)
 EXPECTED_DIRECT = [
     "specialize|Microsoft-Windows-Shell-Setup|ComputerName=PC-1",
     "specialize|Microsoft-Windows-Shell-Setup|ProductKey=VK7JG-NPHTM-C97JM-9MPGT-3V66T",
@@ -202,7 +202,7 @@ class DirectUnchangedTest(unittest.TestCase):
 
 
 class AuditModeTest(unittest.TestCase):
-    """I-038: Direktinstallation für ein Master-Image – Windows startet im Audit-Modus."""
+    """Direktinstallation für ein Master-Image – Windows startet im Audit-Modus."""
 
     def setUp(self):
         # Konto, Name und Schlüssel bewusst gesetzt: Audit-Modus hat Vorrang

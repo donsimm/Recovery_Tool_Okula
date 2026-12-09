@@ -1,4 +1,4 @@
-"""Ä-048 Abschnitt B (R-ui 5–8, Startdialog Schlüssel, Verlauf bei Fehler) – ohne GTK.
+"""Kleine Korrekturen der Oberfläche (Startdialog Schlüssel, Dateien ziehen, Verlauf bei Fehler) – ohne GTK.
 
 Die Funktionen stehen in ui.py (braucht GTK); geprüft wird der Quelltext bzw. die Funktion allein, mit Attrappen."""
 

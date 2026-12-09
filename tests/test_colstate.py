@@ -1,4 +1,4 @@
-"""Spaltenbreiten merken (Ä-032): Laden, Speichern, Grenzen, kaputte Datei."""
+"""Spaltenbreiten merken:Laden, Speichern, Grenzen, kaputte Datei."""
 
 import os
 import tempfile

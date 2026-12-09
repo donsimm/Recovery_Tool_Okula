@@ -219,7 +219,7 @@ class PrepareTest(unittest.TestCase):
 
 
 class InterfaceChangeTest(unittest.TestCase):
-    """Nach dem Einrichten der Brücke br0 hängt die Server-IP nicht mehr an eno2 (I-001)."""
+    """Nach dem Einrichten der Brücke br0 hängt die Server-IP nicht mehr an eno2."""
 
     IP_BEFORE = "2: eno2    inet 192.168.110.199/24 brd 192.168.110.255 scope global dynamic eno2\n"
     IP_AFTER = ("2: eno2    inet6 fe80::1/64 scope link\n"

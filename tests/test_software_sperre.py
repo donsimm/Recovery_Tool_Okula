@@ -1,5 +1,5 @@
-"""Ä-048 Teil 3: Programme der Software-Bibliothek, die ein laufender Auftrag überträgt, lassen sich nicht löschen,
-umbenennen oder ersetzen (wie B-026 bei Images) – ohne GTK."""
+"""Programme der Software-Bibliothek, die ein laufender Auftrag überträgt, lassen sich nicht löschen,
+umbenennen oder ersetzen (wie bei Images) – ohne GTK."""
 
 import threading
 import unittest
@@ -52,7 +52,7 @@ class SoftwareLockTest(unittest.TestCase):
         self.addCleanup(self.release.set)
 
     def start_software(self, names=None) -> jobs.Job:
-        """Software installieren (Ä-044) – überträgt, bis release gesetzt wird."""
+        """Software installieren – überträgt, bis release gesetzt wird."""
         work = jobs.software_work("10.0.0.1", b"k" * 32, 47812, "/dev/sda", self.root,
                                   names or [self.entry.name], DEVICE, lambda job, text, error: None)
         job = self.jm.start("dev1", "software", "/dev/sda", f"Software installieren ({DEVICE})", work)
@@ -146,7 +146,7 @@ class RegisteredAtStartTest(unittest.TestCase):
             job = self.jm.start("dev1", "restore", "/dev/sda", "Zurückspielen", work, source="/nas/Archiv/Img")
             restoring.wait(5)
             self.assertIs(self.jm.in_use(software.library_dir("/nas") / "vlc-3.0.24"), job)
-            self.assertIs(self.jm.in_use("/nas/Archiv/Img"), job)                # B-026 unverändert
+            self.assertIs(self.jm.in_use("/nas/Archiv/Img"), job)                # Sperre für Images unverändert
             self.release.set()
             wait_done(job)
         self.assertEqual(self.jm.busy_paths(), [])

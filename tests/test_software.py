@@ -1,4 +1,4 @@
-"""I-020 Software installieren und Ä-041 Software-Bibliothek: Laden, Erkennung der Installer, neue Version,
+"""Software installieren und Software-Bibliothek: Laden, Erkennung der Installer, neue Version,
 Auswahl, Aufräumen von Verteilen/Software."""
 
 import hashlib
@@ -87,7 +87,7 @@ class NameTest(unittest.TestCase):
         self.assertEqual(software.split_name("AcroRdrDC2400221005_de_DE.exe"),
                          ("AcroRdrDC", "2400221005", "acrordrdc-de-de"))
         self.assertEqual(software.split_name("Firefox Setup 120.0.1.exe"), ("Firefox", "120.0.1", "firefox"))
-        self.assertEqual(software.split_name("AraneoInstaller.exe")[:2], ("Araneo", ""))           # Ä-043
+        self.assertEqual(software.split_name("AraneoInstaller.exe")[:2], ("Araneo", ""))
         self.assertEqual(software.split_name("PB_Installer_V10.0.0-beta.128.exe")[:2], ("PB", "10.0.0"))
         self.assertEqual(software.split_name("App 2.1.msixbundle"), ("App", "2.1", "app"))
         self.assertEqual(software.split_name("npp.8.6.2.Installer.x64.exe")[::2], ("npp", "npp"))
@@ -109,7 +109,7 @@ class NameTest(unittest.TestCase):
 
 
 class Library:
-    """Probe-NAS (root) und Quell-Ordner (src) für die Software-Bibliothek (Ä-041)."""
+    """Probe-NAS (root) und Quell-Ordner (src) für die Software-Bibliothek."""
 
     def __init__(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -281,7 +281,7 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual((p.names, p.renamed), (["vlc-3.0.24"], [("vlc-3.0.23", "vlc-3.0.24")]))
 
     def test_info_saved_and_read(self):
-        """Ä-050: freier Text „Info“ – mehrzeilig, getrennt vom automatischen Hinweis (note)."""
+        """Freier Text „Info“ – mehrzeilig, getrennt vom automatischen Hinweis (note)."""
         name = self.l.load("vlc-3.0.24-win64.exe", NSIS).name
         entry = software.update(self.root, name, info="  Lizenz im Tresor\r\nnur für Lenovo-Modelle\x07  ")
         self.assertEqual(entry.info, "Lizenz im Tresor\nnur für Lenovo-Modelle")
@@ -331,7 +331,7 @@ class CatalogTest(unittest.TestCase):
         self.l.load("vlc-3.0.24-win64.exe", NSIS)
         self.l.put("System Tools/a.exe", UNKNOWN)
         software.load(self.root, self.l.src / "System Tools")
-        # Namen aus der Zeit von Verteilen\Software (I-020) und ein gelöschter Eintrag
+        # Namen aus der Zeit von Verteilen\Software und ein gelöschter Eintrag
         chosen, missing, renamed = software.resolve(software.scan(self.root),
                                                     ["vlc-3.0.23-win64.exe", "System Tools", "setup.exe", "weg.exe"])
         self.assertEqual([e.name for e in chosen], ["vlc-3.0.24", "system-tools"])
@@ -429,10 +429,10 @@ class DemoLibraryTest(unittest.TestCase):
             entries = {e.name: e.status for e in software.scan(root)}
             self.assertEqual(entries, {"vlc-3.0.24": software.READY, "acrordrdc-de-de": software.READY,
                                        "demo-tool": software.MISSING})
-            # Ä-051: Beispiel-Einträge für Ordner senden (zwei Ordner, eine Datei) – keine Installer mehr
+            # Beispiel-Einträge für Ordner senden (zwei Ordner, eine Datei) – keine Installer mehr
             self.assertEqual(sorted(p.name for p in send.iterdir()), ["Browser", "Demo-Installer.txt", "Treiber"])
             vlc = software.find(software.scan(root), "vlc-3.0.24")
-            self.assertEqual(vlc.info, demostore.DEMO_INFO["vlc-3.0.24-win64.exe"])     # Ä-050
+            self.assertEqual(vlc.info, demostore.DEMO_INFO["vlc-3.0.24-win64.exe"])
             demostore.ensure()                                        # zweites Mal: nichts doppelt
             self.assertEqual(len(software.scan(root)), 3)
 
@@ -496,7 +496,7 @@ class ScriptTest(unittest.TestCase):
         self.assertLess(main.index("shutdown.exe"), main.index("Unregister-ScheduledTask"))
 
     def test_missing_files_count_as_error(self):
-        """B-028 (R-win 2): fehlende Installer = FEHLER, „schon installiert“ nur mit ok-Eintrag im Protokoll."""
+        """Fehlende Installer = FEHLER, „schon installiert“ nur mit ok-Eintrag im Protokoll."""
         body = self.script[self.script.index("function Install-OkulaProgram"):
                            self.script.index("function Install-Okula {")]
         missing = body[body.index("if (-not (Test-Path -LiteralPath $item)) {"):body.index("$t0 = Get-Date")]
@@ -707,7 +707,7 @@ class DirectInstallTest(unittest.TestCase):
         self.assertTrue(sc.isascii())
         self.assertLess(sc.index(":ende"), sc.index('if exist "%OKULA_SW%" cmd /c "%OKULA_SW%"'))
         self.assertNotIn("okula-software", winsetup.setupcomplete_cmd("abcd"))
-        # Audit-Modus (I-038): auditUser ruft SetupComplete.cmd vor dem Löschen der Antwortdatei auf
+        # Audit-Modus: auditUser ruft SetupComplete.cmd vor dem Löschen der Antwortdatei auf
         self.assertTrue(winsetup.AUDIT_CLEANUP.endswith('SetupComplete.cmd"'))
 
 
@@ -784,7 +784,7 @@ class ChooserTest(unittest.TestCase):
             win._on_edited(None, path, "/S", "args")
             wait(lambda: software.find(software.scan(lib.root), "unbekannt").args == "/S")
             wait(lambda: any(r[win.C_NAME] == "unbekannt" and r[win.C_STATUS] == software.READY for r in win.store))
-            # Ä-050: Info in der Zeile (einzeilig), Suche, mehrzeilig nicht in der Zeile bearbeitbar
+            # Info in der Zeile (einzeilig), Suche, mehrzeilig nicht in der Zeile bearbeitbar
             self.assertEqual([c.get_title() for c in win.view.get_columns()][:2], ["Programm", "Info"])
             path = next(str(row.path) for row in win.sorted if row[win.C_NAME] == "unbekannt")
             win._on_edited(None, path, "Lizenz im Tresor", "info")
@@ -819,7 +819,7 @@ class UiSourceTest(unittest.TestCase):
     def test_no_catalog_in_files_tab(self):
         """Keine zwei Orte: der Knopf „Software …“ im Reiter Dateien ist ersetzt durch Extras → Software-Bibliothek."""
         src = (Path(__file__).resolve().parent.parent / "okula_recovery/ui.py").read_text(encoding="utf-8")
-        # Ä-051: „Software …“ gibt es nur noch im Untermenü Ordner senden (Auswahl unter Verteilen/Software)
+        # „Software …“ gibt es nur noch im Untermenü Ordner senden (Auswahl unter Verteilen/Software)
         self.assertEqual(src.count('"Software …"'), 1)
         self.assertIn('(("Software …", "software"), ("Test Files", "testfiles")', src)
         self.assertNotIn("SoftwareCatalogDialog", src)

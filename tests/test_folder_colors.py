@@ -1,4 +1,4 @@
-"""Ordner einfärben (I-043): Farbdatei im Ordner, wandert beim Umbenennen/Verschieben mit, zählt nie als Inhalt."""
+"""Ordner einfärben:Farbdatei im Ordner, wandert beim Umbenennen/Verschieben mit, zählt nie als Inhalt."""
 
 import json
 import os

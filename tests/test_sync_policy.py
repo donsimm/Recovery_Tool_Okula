@@ -1,4 +1,4 @@
-"""B-019/B-020: Registrierung offline schreiben (deploy.set_hive_values, hivexsh nachgebildet), SyncForegroundPolicy
+"""Registrierung offline schreiben (deploy.set_hive_values, hivexsh nachgebildet), SyncForegroundPolicy
 wird nicht mehr gesetzt; Nachlauf mit Zeit-Auslöser; Startmenü bei angemeldeten Profilen. Läuft ohne root, ohne
 hivexsh und ohne Windows."""
 
@@ -175,7 +175,7 @@ class HiveWriteTest(unittest.TestCase):
         self.assertEqual(self.hive.read_bytes(), b"neu-und-laenger")
 
     def test_commands_several_keys_one_run(self):
-        """B-020: je Schlüssel ein setval, alle in einem Lauf; ein von einem früheren Block angelegter Teil wird
+        """Je Schlüssel ein setval, alle in einem Lauf; ein von einem früheren Block angelegter Teil wird
         nicht nochmals angelegt."""
         cmds = deploy.hivexsh_commands([(["Policies"], ["Microsoft", "Windows", "Explorer"],
                                          [("A", 4, b"\1\0\0\0"), ("B", 2, "x\0".encode("utf-16-le"))]),
@@ -189,7 +189,7 @@ class HiveWriteTest(unittest.TestCase):
 
 
 class NoSyncPolicyTest(unittest.TestCase):
-    """B-020: Der Agent setzt SyncForegroundPolicy nicht mehr (Windows wartet trotzdem nicht auf die Startskripte)."""
+    """Der Agent setzt SyncForegroundPolicy nicht mehr (Windows wartet trotzdem nicht auf die Startskripte)."""
 
     def test_agent_no_longer_sets_it(self):
         from tests.test_wintweaks import FakeMounts
@@ -213,7 +213,7 @@ class NoSyncPolicyTest(unittest.TestCase):
             self.assertFalse((root / "Windows/System32/GroupPolicy/SyncForegroundPolicy.okula-nachher").exists())
             self.assertNotIn("sync", res)
             self.assertNotIn("offline", res)
-        # Agent-Sticks vor B-020 gibt es nicht mehr: auch kein Wiederherstellen in den Startskripten
+        # Agent-Sticks, die die Richtlinie setzten, gibt es nicht mehr: auch kein Wiederherstellen in den Startskripten
         self.assertNotIn("SyncForegroundPolicy", wintweaks.build_script({"cortana", "start_clean", "apps_widgets"}))
         self.assertNotIn("SyncForegroundPolicy", software.SCRIPT.replace("__RESTORE__", wintweaks.RESTORE_START))
         for cmd in (deploy.TWEAK_CMD_TEXT, deploy.SOFTWARE_CMD_TEXT):
@@ -225,7 +225,7 @@ class LaterAndStartMenuTest(unittest.TestCase):
         return steps(wintweaks.build_script(sel, device="PC-1", created=0))[wintweaks.BY_KEY["later_cleanup"].label]
 
     def test_once_trigger_when_someone_logged_on(self):
-        """B-019, bleibt mit B-020: Ist beim Anlegen schon jemand angemeldet, zusätzlich „jetzt + 30 min“."""
+        """Ist beim Anlegen schon jemand angemeldet, zusätzlich „jetzt + 30 min“."""
         b = self.later_body({"later_cleanup", "apps_ads"})
         shell = b.index("$shell = @(Get-CimInstance -ClassName Win32_Process -Filter \"Name='explorer.exe'\"")
         self.assertLess(b.index("$triggers = @($trigger)"), shell)

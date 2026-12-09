@@ -1,4 +1,4 @@
-"""B-032: Ausgabe des Root-Helfers gedrosselt an die Oberfläche (okula_recovery.helperlauf) – ohne GTK."""
+"""Ausgabe des Root-Helfers gedrosselt an die Oberfläche (okula_recovery.helperlauf) – ohne GTK."""
 
 import sys
 import threading

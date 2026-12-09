@@ -35,7 +35,7 @@ class ScriptTest(unittest.TestCase):
         self.assertNotIn(" C D ", done.split("for %%L in (")[1].split(")")[0] + " ")  # C: nie löschen
 
     def test_install_cmd_finds_partition_safely(self):
-        """B-014: Markierung, sonst genau ein Laufwerk mit Bezeichnung OKULAWIN, sonst Fehler – nie auf Verdacht."""
+        """Markierung, sonst genau ein Laufwerk mit Bezeichnung OKULAWIN, sonst Fehler – nie auf Verdacht."""
         cmd = winsetup.install_cmd("ab12cd34", 1, "sources/install.wim", False, "de-DE")
         self.assertEqual(winsetup.WIN_LABEL, wininstall.WIN_LABEL)
         main = cmd.split(":fehler")[0]
@@ -56,7 +56,7 @@ class ScriptTest(unittest.TestCase):
         self.assertNotIn("Windows", sub)   # altes Windows („Windows“) zählt nie
 
     def test_install_cmd_error_diagnosis(self):
-        """Ä-039: Laufwerksliste und je Laufwerk Bezeichnung/Inhalt/Markierung; Hinweis oben im Editor."""
+        """Laufwerksliste und je Laufwerk Bezeichnung/Inhalt/Markierung; Hinweis oben im Editor."""
         cmd = winsetup.install_cmd("ab12cd34", 1, "sources/install.wim", True, "de-DE")
         self.assertTrue(cmd.isascii(), "cmd-Skripte nur ASCII")
         self.assertNotIn("\n", cmd.replace("\r\n", ""), "nur CRLF")
@@ -85,7 +85,7 @@ class ScriptTest(unittest.TestCase):
                 self.assertNotIn("(", line.split("echo", 1)[1], line)
 
     def test_install_cmd_boot_order(self):
-        """B-015: nach bcdboot Windows Boot Manager zuerst, vorher/nachher ins Protokoll, Fehler ohne Abbruch."""
+        """Nach bcdboot Windows Boot Manager zuerst, vorher/nachher ins Protokoll, Fehler ohne Abbruch."""
         cmd = winsetup.install_cmd("ab12cd34", 1, "sources/install.wim", False, "de-DE")
         self.assertTrue(cmd.isascii(), "cmd-Skripte nur ASCII")
         self.assertNotIn("\n", cmd.replace("\r\n", ""), "nur CRLF")
@@ -98,17 +98,17 @@ class ScriptTest(unittest.TestCase):
         enum = [i for i, l in enumerate(lines) if l == 'bcdedit /enum firmware >> "%LOG%" 2>&1']
         self.assertEqual(len(enum), 2)
         self.assertTrue(boot < enum[0] < order < enum[1] < lines.index("wpeutil reboot"))
-        # bcdedit-Fehler: nur protokollieren, kein Abbruch (B-028: Kopierfehler danach brechen dagegen ab)
+        # bcdedit-Fehler: nur protokollieren, kein Abbruch (Kopierfehler danach brechen dagegen ab)
         after = lines[order + 1:enum[1] + 1]
         self.assertFalse([l for l in after if "goto" in l or "exit" in l], after)
         self.assertEqual(after[0], "set RC=%ERRORLEVEL%")
         self.assertIn('echo Okula: Windows Boot Manager an erste Stelle - Rueckgabe %RC% >> "%LOG%"', after)
         self.assertTrue(any(l.startswith('if not "%RC%"=="0" echo ') and l.endswith('>> "%LOG%"') for l in after))
-        # Setup-Partition wird nicht aus der Firmware-Liste entfernt (B-015, Anforderung 3 bewusst weggelassen)
+        # Setup-Partition wird nicht aus der Firmware-Liste entfernt (bewusst weggelassen)
         self.assertNotIn("/remove", cmd)
 
     def test_install_cmd_copy_errors_abort(self):
-        """B-028 (R-win 1): Kopierfehler bei unattend.xml, SetupComplete.cmd, Software und Startskripten → Fehler,
+        """Kopierfehler bei unattend.xml, SetupComplete.cmd, Software und Startskripten → Fehler,
         kein „fertig“ und kein Neustart."""
         cmd = winsetup.install_cmd("ab12cd34", 1, "sources/install.wim", False, "de-DE", software=True, tweak={})
         main = cmd.split("\r\n:fehler\r\n")[0]
@@ -145,7 +145,7 @@ NTFS_TOOLS = all(shutil.which(t) for t in ("mkntfs", "wipefs", "blkid"))
 
 
 class WipeTest(unittest.TestCase):
-    """B-014: Anfang und Ende der Partition mit Nullen überschreiben – hier auf Probe-Dateien (ohne root)."""
+    """Anfang und Ende der Partition mit Nullen überschreiben – hier auf Probe-Dateien (ohne root)."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -203,7 +203,7 @@ class WipeTest(unittest.TestCase):
 
 
 class CheckAfterWriteTest(unittest.TestCase):
-    """B-014: Prüfung nach dem Schreiben – Bezeichnung und Markierung müssen von der Disk kommen."""
+    """Prüfung nach dem Schreiben – Bezeichnung und Markierung müssen von der Disk kommen."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -250,7 +250,7 @@ class CheckAfterWriteTest(unittest.TestCase):
 
 
 class InstallFlowTest(unittest.TestCase):
-    """B-014: Ablauf von install() ohne Disk – Löschen vor dem Formatieren, Prüfung vor BootNext."""
+    """Ablauf von install() ohne Disk – Löschen vor dem Formatieren, Prüfung vor BootNext."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

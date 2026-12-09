@@ -1,5 +1,4 @@
-"""Ä-048 Teil 1, Abschnitt B (R-win 5, 6) – Software-Skript. R-win 1–4 sind mit B-028 erledigt
-(Tests in test_wininstall.py, test_software.py, test_wintweaks.py)."""
+"""Software-Skript: Erfolgs-Rückgabewerte als Int32 und Abbruch des Prozessbaums bei Zeitüberschreitung."""
 
 import unittest
 from pathlib import Path
@@ -9,7 +8,7 @@ from tests.test_software import NSIS, Library
 
 
 class ExitCodeTest(unittest.TestCase):
-    """R-win 5: Erfolgs-Rückgabewerte als Int32 (wie Process.ExitCode in PowerShell)."""
+    """Erfolgs-Rückgabewerte als Int32 (wie Process.ExitCode in PowerShell)."""
 
     def test_parse_normalizes(self):
         self.assertEqual(software.parse_exit_codes("0, 3221225477"), [0, -1073741819])
@@ -37,7 +36,7 @@ class ScriptTest(unittest.TestCase):
         self.assertIn("Ok = @(0, -1073741819)", self.script)
 
     def test_timeout_kills_process_tree(self):
-        """R-win 6: bei Zeitüberschreitung den ganzen Prozessbaum beenden (taskkill /T /F), dann erst Fehler."""
+        """Bei Zeitüberschreitung den ganzen Prozessbaum beenden (taskkill /T /F), dann erst Fehler."""
         s = self.script
         wait = s.index("if (-not $proc.WaitForExit($limit * 60000)) {")
         block = s[wait:s.index("throw (", wait)]

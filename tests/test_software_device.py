@@ -1,4 +1,4 @@
-"""Ä-044 Software installieren an einem Gerät mit Windows: Menüeintrag und Bereitschaft (ohne GTK), Auftrag an
+"""Software installieren an einem Gerät mit Windows: Menüeintrag und Bereitschaft (ohne GTK), Auftrag an
 send_software mit richtiger Disk und Auswahl, Skript mit den Programmen, Zusammenspiel mit „Windows anpassen“."""
 
 import ast

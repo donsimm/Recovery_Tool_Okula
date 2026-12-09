@@ -1,4 +1,4 @@
-"""Ä-048 (R-ui 2 und 4): NAS-Zustand im Zwischenspeicher, Laufnummer verwirft ältere Ergebnisse – ohne GTK."""
+"""NAS-Zustand im Zwischenspeicher, Laufnummer verwirft ältere Ergebnisse – ohne GTK."""
 
 import ast
 import json
@@ -134,7 +134,7 @@ class UiUsesCacheTest(unittest.TestCase):
         self.assertIn("self._folder_run.guard(", ui_function("open_folder"))
 
     def test_send_folders_catches_oserror(self):
-        """Ä-048 Teil 3: ensure im Hintergrund, Fehler (OSError) als Meldung."""
+        """ensure im Hintergrund, Fehler (OSError) als Meldung."""
         body = ui_function("on_send_folders")
         start = body.index("def ensured")
         self.assertIn("isinstance(result, Exception)", body[start:start + 200])

@@ -1,4 +1,4 @@
-"""Ä-048 Teil 3: NAS-Zugriffe der Automatisierung (Image vorhanden, Master) und das Auflisten im Dialog
+"""NAS-Zugriffe der Automatisierung (Image vorhanden, Master) und das Auflisten im Dialog
 „Ordner senden“ laufen im Hintergrund – nie im aufrufenden (GTK-)Thread. Ohne GTK."""
 
 import ast

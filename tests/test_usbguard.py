@@ -1,4 +1,4 @@
-"""B-029: USB-Vorgänge abbrechen erzwingen, Datenträger getrennt, Seriennummer statt Gerätename."""
+"""USB-Vorgänge abbrechen erzwingen, Datenträger getrennt, Seriennummer statt Gerätename."""
 
 import io
 import os

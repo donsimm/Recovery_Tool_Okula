@@ -15,7 +15,7 @@ class SystemUnattendTest(unittest.TestCase):
         self.assertNotIn("auditUser", winsetup.system_unattend(opts))
 
     def test_audit_cleans_setup_partition(self):
-        """I-038: Setup-Partition wird auch beim Start in den Audit-Modus aufgeräumt, dann die Antwortdatei gelöscht."""
+        """Setup-Partition wird auch beim Start in den Audit-Modus aufgeräumt, dann die Antwortdatei gelöscht."""
         root = ET.fromstring(winsetup.system_unattend(wu.WinOptions(**DIRECT_OPTS, audit_mode=True)))
         paths = [p.text for p in component(root, "auditUser", "Microsoft-Windows-Deployment")
                  .iter(f"{{{wu.NS}}}Path")]

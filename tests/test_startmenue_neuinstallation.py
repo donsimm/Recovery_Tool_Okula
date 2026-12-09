@@ -1,4 +1,4 @@
-"""B-022: Startmenü-Liste auf neu installiertem Windows – ehrlicher Hinweis statt „ok“, Bereitstellungspaket (PPKG)
+"""Startmenü-Liste auf neu installiertem Windows – ehrlicher Hinweis statt „ok“, Bereitstellungspaket (PPKG)
 als belegter Weg (Erzeugen nur mit Windows Configuration Designer, hier nachgebildet), Protokoll der Direktinstallation
 einheitlich (Datum, UTF-8 mit BOM)."""
 
@@ -136,7 +136,7 @@ class HonestHintTest(unittest.TestCase):
         no_start = winsetup.Plan("abcd", [], "sources/install.wim", False,
                                  tweak=wintweaks.choice("Keine", ["show_ext"]))
         self.assertFalse(any(line.startswith("Hinweis Startmenü") for line in winsetup.describe(no_start)))
-        # install.cmd: „gesetzt“ heisst nicht „wirkt“ – B-023: kein toter Verweis mehr, die Zeile schreibt das Skript
+        # install.cmd: „gesetzt“ heisst nicht „wirkt“ – kein toter Verweis mehr, die Zeile schreibt das Skript
         cmd = winsetup.install_cmd("abcd", 1, "sources/install.wim", False, "de-DE",
                                    tweak={"start_pins": wintweaks.start_pins_json()})
         self.assertNotIn("Wirkung: siehe Zeile", cmd)

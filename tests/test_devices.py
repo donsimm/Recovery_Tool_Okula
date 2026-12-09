@@ -178,12 +178,12 @@ class ProductKeyTest(unittest.TestCase):
 
 
 def compact(mac, disk="AA00000000000000123", hostname="CompactPlayer 1"):
-    """Baugleicher Mini-PC: keine UUID, keine Seriennummer, eMMC mit gleicher Seriennummer (B-001)."""
+    """Baugleicher Mini-PC: keine UUID, keine Seriennummer, eMMC mit gleicher Seriennummer."""
     return inv(uuid="", serial="", mac=mac, disk_serial=disk, hostname=hostname)
 
 
 class LookalikeDevicesTest(unittest.TestCase):
-    """B-001: baugleiche Geräte mit gleichen Kennungen ab Werk dürfen nie ein Eintrag werden."""
+    """Baugleiche Geräte mit gleichen Kennungen ab Werk dürfen nie ein Eintrag werden."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -241,7 +241,7 @@ class LookalikeDevicesTest(unittest.TestCase):
         shared = "5a5b5c5d-1111-2222-3333-444455556666"          # gleiche UUID ab Werk, nicht in der Liste
         ia = inv(uuid=shared, serial="", mac="24:1c:04:a0:a1:df", disk_serial="DA")
         ib = inv(uuid=shared, serial="", mac="00:e0:6f:2c:73:2b", disk_serial="DB", hostname="CompactPlayer 2")
-        # alter Zustand (vor B-033): beide schon zu einem Eintrag vereint (beide MACs, Inventar von B)
+        # alter Zustand: beide schon zu einem Eintrag vereint (beide MACs, Inventar von B)
         merged, _ = self.store.register(shared, "10.0.0.5", "24:1c:04:a0:a1:df", ia)
         merged.macs.append("00:e0:6f:2c:73:2b")
         merged.disk_serials.append("DB")
@@ -273,7 +273,7 @@ class LookalikeDevicesTest(unittest.TestCase):
 
 
 class SameFactoryIdTest(unittest.TestCase):
-    """B-033: gleiche Werks-UUID, Gerät A nicht verbunden – Gerät B nicht still mit A zusammenführen."""
+    """Gleiche Werks-UUID, Gerät A nicht verbunden – Gerät B nicht still mit A zusammenführen."""
 
     U = "5a5b5c5d-1111-2222-3333-444455556666"
     MA, MB, USB = "24:1c:04:a0:a1:df", "00:e0:6f:2c:73:2b", "00:e0:4c:68:00:01"
@@ -372,7 +372,7 @@ class SameFactoryIdTest(unittest.TestCase):
 
 
 class NetworkCardsTest(unittest.TestCase):
-    """B-003: nur feste Kabel-MACs für Netzwerkstart/WoL; BIOS-Modus erkennen."""
+    """Nur feste Kabel-MACs für Netzwerkstart/WoL; BIOS-Modus erkennen."""
 
     def test_kinds_and_netboot_macs(self):
         nics = [{"name": "enp0s25", "mac": "6c:c2:17:7d:33:db"}, {"name": "wwp0s20u6i4", "mac": "9a:ec:83:c0:b9:f9"},
