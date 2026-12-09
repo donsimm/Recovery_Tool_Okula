@@ -468,7 +468,9 @@ Ideal vor einer Neuinstallation: Dateien sichern, neu installieren, Dateien zur�
 3.  <i>Vorhandene Dateien überschreiben</i>: Ist das Häkchen aus (Standard), bleibt die vorhandene Datei.
     Die gesicherte Datei heisst dann „Name (wiederhergestellt)“.
 
-Windows vor dem Zurückspielen <b>ganz</b> herunterfahren (Shift-Taste gedrückt halten + „Herunterfahren“).
+Windows vor dem Zurückspielen <b>ganz</b> herunterfahren (Shift-Taste gedrückt halten + „Herunterfahren“
+oder in der Eingabeaufforderung <tt>shutdown /s /f /t 0</tt>). Sonst steht „Ruhezustand bzw. Schnellstart“
+bzw. „nur lesend eingehängt“, und es wird nichts geschrieben.
 
 Mit <i>Notiz …</i> lässt sich die Notiz ändern. <i>Löschen …</i> entfernt ein Backup vom NAS.
 
@@ -1674,8 +1676,8 @@ Damit kommen nur die NAS-Einstellungen mit (ohne Passwort)."""),
     das NAS wieder, wird die Anzeige von selbst wieder grün.
 
 <b>Windows lässt sich nicht sichern oder zurückspielen</b>
-•  Meldung „Ruhezustand bzw. Schnellstart“: Windows starten und ganz herunterfahren
-    (Shift-Taste gedrückt halten + „Herunterfahren“).
+•  Meldung „Ruhezustand bzw. Schnellstart“ oder „nur lesend eingehängt“: Windows starten und ganz
+    herunterfahren (Shift-Taste gedrückt halten + „Herunterfahren“ oder <tt>shutdown /s /f /t 0</tt>).
 •  Mit BitLocker verschlüsselte Disks: Ein Disk-Image ist immer eine 1:1-Kopie. Dateien (Benutzerdaten,
     Partitionen, eigene Ordner) lassen sich mit dem Wiederherstellungsschlüssel nur lesend sichern
     (Kapitel <i>Datei-Backup</i>). Schreiben auf BitLocker (Backup zurückspielen, Windows anpassen, Software,

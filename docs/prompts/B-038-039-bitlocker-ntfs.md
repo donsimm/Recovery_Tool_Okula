@@ -1,6 +1,6 @@
 # B-038/B-039 – BitLocker-Diagnose und NTFS nur-lesend-Fallback erkennen
 
-Status: freigegeben 09.12.2026 (Dominik: „fang mit den nächsten Punkten an“)
+Status: umgesetzt (Commit 02013c5 B-038; B-039 im Folgecommit auf agent/B-038)
 
 ## Rolle und Einstieg
 

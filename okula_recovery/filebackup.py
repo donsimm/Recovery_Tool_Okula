@@ -215,7 +215,14 @@ class Mounts:
             return self._get_bitlocker(dev)
         WORK.mkdir(parents=True, exist_ok=True)
         target = Path(tempfile.mkdtemp(prefix=f"{Path(dev).name}-", dir=WORK))
-        ok = _mount_rw(dev, fs, target) if self.write else inventory._mount_ro(dev, fs, target)
+        try:
+            ok = _mount_rw(dev, fs, target) if self.write else inventory._mount_ro(dev, fs, target)
+        except ImagingError:
+            try:
+                target.rmdir()
+            except OSError:
+                pass
+            raise
         if not ok:
             target.rmdir()
             raise ImagingError(f"{dev} ({fs or 'unbekannt'}) lässt sich nicht einhängen")
@@ -260,15 +267,39 @@ class Mounts:
         raise ImagingError(scrub(msg.replace("\n", " "), key)[:300])
 
 
+PROC_MOUNTS = Path("/proc/mounts")
+HIBERNATED = ("Windows ist im Ruhezustand bzw. Schnellstart – Windows starten und vollständig "
+              "herunterfahren (Shift + Herunterfahren), dann erneut versuchen")
+
+
+def _mounted_read_only(target: Path) -> bool:
+    try:
+        lines = PROC_MOUNTS.read_text().splitlines()
+    except OSError:
+        return False
+    for line in lines:
+        parts = line.split()
+        if len(parts) >= 4 and parts[1].replace("\\040", " ") == str(target):
+            return "ro" in parts[3].split(",")
+    return False
+
+
 def _mount_rw(dev: str, fs: str, target: Path) -> bool:
     if fs == "ntfs":
         r = subprocess.run(["ntfs-3g", "-o", "rw", dev, str(target)], capture_output=True, text=True, timeout=60)
+        msg = f"{r.stderr or ''} {r.stdout or ''}".lower()
+        unsafe = any(s in msg for s in ("hibernat", "unclean", "fast restart", "falling back"))
         if r.returncode != 0:
-            msg = (r.stderr or r.stdout).lower()
-            if "hibernat" in msg or "unclean" in msg or "fast restart" in msg:
-                raise ImagingError("Windows ist im Ruhezustand bzw. Schnellstart – Windows starten und vollständig "
-                                   "herunterfahren (Shift + Herunterfahren), dann erneut versuchen")
+            if unsafe:
+                raise ImagingError(HIBERNATED)
             return False
+        # ntfs-3g weicht bei unsauberem Windows still auf nur lesend aus und endet trotzdem mit Exit 0
+        if unsafe or "read-only" in msg or _mounted_read_only(target):
+            subprocess.run(["umount", str(target)], capture_output=True, timeout=120)
+            if unsafe:
+                raise ImagingError(HIBERNATED)
+            raise ImagingError(f"{Path(dev).name} nur lesend eingehängt – Windows vollständig herunterfahren "
+                               "(shutdown /s /f /t 0), dann erneut versuchen")
         return True
     if fs in ("ext2", "ext3", "ext4", "xfs", "btrfs", "vfat", "exfat"):
         return subprocess.run(["mount", "-t", fs, dev, str(target)], capture_output=True, timeout=60).returncode == 0
