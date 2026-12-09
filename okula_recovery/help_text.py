@@ -1800,6 +1800,32 @@ Die Seite ist <b>nur auf diesem Rechner</b> erreichbar (127.0.0.1), nicht aus de
 Die Adresse enthält einen zufälligen Schlüssel, der bei jedem Start des Tools neu ist.
 Nach einem Neustart des Tools die Seite daher über <i>Extras → Projektübersicht …</i> neu öffnen."""),
 
+    ("Test-Fernsteuerung", """<big><b>Test-Fernsteuerung (für automatische Tests)</b></big>
+
+Für Tests über Nacht lässt sich das laufende Tool ohne Klicks steuern – an VMs und am DEMO-PC.
+Die Fernsteuerung löst dieselben Abläufe aus wie die Knöpfe; Rückfragen gelten nur als bestätigt,
+wenn der Befehl das ausdrücklich sagt (<tt>--confirm</tt>).
+
+<b>Einschalten</b> (Standard: aus):
+•  Tool mit <tt>OKULA_STEUERUNG=1</tt> starten, oder
+•  in <tt>~/.config/okula-recovery/config.json</tt> <tt>"remote_control": true</tt> eintragen und das Tool neu starten.
+
+<b>Befehle</b> (im Terminal am Server, als derselbe Benutzer):
+•  <tt>python3 -m okula_recovery.ctl status</tt> – Geräte, NAS, laufende Aufträge
+•  <tt>… ctl device VM-Test</tt> – Inventar, Automatisierung, Verlauf
+•  <tt>… ctl automation VM-Test on --confirm</tt> bzw. <tt>off</tt>, <tt>cancel</tt>
+•  <tt>… ctl vm VM-Test start-agent</tt>, <tt>start</tt>, <tt>shutdown --confirm</tt>, <tt>poweroff --confirm</tt>
+•  <tt>… ctl vm VM-Test snapshot create "vor Test"</tt>, <tt>revert "vor Test" --confirm</tt>, <tt>list</tt>
+•  <tt>… ctl jobs</tt>, <tt>job 3</tt>, <tt>job cancel 3</tt>, <tt>log tail 50</tt>
+
+<b>Gut zu wissen:</b>
+•  Ändern lassen sich nur VMs (Ordner <i>Virtuelle Maschinen</i>) und der DEMO-PC. Echte Geräte nur lesen –
+    ausser <tt>"remote_real_devices": true</tt> in <tt>config.json</tt>.
+•  Jeder ändernde Befehl steht im Verlauf des Geräts mit dem Zusatz „(Fernsteuerung)“.
+•  Die Verbindung läuft nur lokal über eine Datei im Benutzerordner, nicht über das Netzwerk.
+    Schlüssel und Passwörter gibt die Fernsteuerung nie aus.
+•  Aufträge (Disk-Image, Zurückspielen, Installation, Backup) lassen sich noch nicht über die
+    Fernsteuerung starten, nur ansehen und abbrechen."""),
     ("Tastenkürzel", """<big><b>Tastenkürzel</b></big>
 
 <tt>F1        </tt>  Diese Anleitung

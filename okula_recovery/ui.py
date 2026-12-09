@@ -18,7 +18,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, GObject, Gtk, Pango  # noqa: E402
 
 from okula_recovery import (__version__, agentclient, archive, automation, backups, bandwidth,  # noqa: E402
-                            bitlocker_keys, clonezilla, config, demostore, devices, discovery, distribute, fmt, hintergrund,
+                            bitlocker_keys, clonezilla, config, control, demostore, devices, discovery, distribute, fmt, hintergrund,
                             imagecheck, jobs, nas, nasfiles, oslib, projekt, pxestatus, usbjobs, vm, warranty, wintweaks, wire, wol)
 from okula_recovery.automation_tab import SendFoldersDialog, SettingsDialog, WindowsTweakDialog  # noqa: E402
 from okula_recovery.inventory_dialog import InventoryExportDialog  # noqa: E402
@@ -141,6 +141,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self.cfg = config.load()
         self.key = agentclient.load_or_create_key()
         self.store = devices.DeviceStore()          # erfasste Geräte, lokal auf dem Server
+        self.control: control.Server | None = None  # Test-Fernsteuerung, nur wenn eingeschaltet
         self.jobs = jobs.JobManager(on_change=lambda job: GLib.idle_add(self._on_job_change, job))
         # Bandbreite: ein Limiter für alle Datenströme zu den Agents; Grenze wird bei jeder Portion
         # aus self.cfg gelesen – Änderungen und Zeitfenster wirken sofort, auch auf laufende Aufträge
@@ -230,6 +231,21 @@ class MainWindow(Gtk.ApplicationWindow):
         GLib.timeout_add_seconds(AUTOMATION_TICK, self._automation_tick)    # Automatisierung nach 3 Tagen wieder einschalten
         GLib.idle_add(lambda: (self.vm_poll(), False)[1])
         GLib.timeout_add_seconds(VM_POLL, lambda: (self.vm_poll(), True)[1])
+        self._start_control()
+
+    def _start_control(self) -> None:
+        """Test-Fernsteuerung (Unix-Socket), nur wenn eingeschaltet; ein Fehler stört den Start nicht."""
+        if not control.enabled(self.cfg):
+            return
+        server = control.Server(self)
+        try:
+            server.start()
+        except (OSError, control.ControlError) as e:
+            self.status(f"Fernsteuerung nicht gestartet: {e}")
+            return
+        self.control = server
+        self.connect("destroy", lambda *_a: server.stop())
+        atexit.register(server.stop)
 
     # ---------- Menüleiste ----------
 
@@ -4599,6 +4615,8 @@ class MainWindow(Gtk.ApplicationWindow):
     def status(self, text: str) -> None:
         self.statusbar.pop(0)
         self.statusbar.push(0, text)
+        if self.control is not None:   # Tool-Protokoll für „log tail“ der Fernsteuerung
+            self.control.log.write(text)
 
 
 def local_files(uris) -> list[str]:

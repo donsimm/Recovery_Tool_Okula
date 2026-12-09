@@ -36,6 +36,8 @@ class Config:
     automation_paused: bool = False  # Hauptschalter: alle Automatisierungen angehalten
     bandwidth: bandwidth.Settings = field(default_factory=bandwidth.Settings)  # Standard unbegrenzt
     project_dir: str = ""  # Projektübersicht: Repo-Ordner, leer = ~/recovery_tool_okula
+    remote_control: bool = False        # Test-Fernsteuerung (Unix-Socket); auch OKULA_STEUERUNG=1 beim Start
+    remote_real_devices: bool = False   # Fernsteuerung darf auch echte Geräte ändern (sonst nur VMs, Demo-Gerät)
 
 
 def load(path: Path | None = None) -> Config:
@@ -53,6 +55,8 @@ def load(path: Path | None = None) -> Config:
         automation_paused=bool(data.get("automation_paused", False)),
         bandwidth=bandwidth.clean(data.get("bandwidth")),
         project_dir=str(data.get("project_dir") or ""),
+        remote_control=data.get("remote_control") is True,
+        remote_real_devices=data.get("remote_real_devices") is True,
     )
 
 

@@ -2145,6 +2145,54 @@ Modul `okula_recovery/absturz.py` (ohne GTK), eingerichtet zu Beginn von `ui.mai
   werfen nie. Tests: `tests/test_absturz.py` (Thread-Ausnahme, Hauptthread-Ausnahme, blockierter Takt mit echtem
   Wächter-Thread, Rotation, Schreibfehler, Speicherzugriffsfehler in eigenem Prozess).
 
+## Test-Fernsteuerung (I-045)
+
+Damit Okuli Abläufe im laufenden Tool ohne Klicks auslösen und prüfen kann (VMs, Demo-Gerät, Tests über Nacht).
+Code: `okula_recovery/control.py` (Server, Befehle), `okula_recovery/ctl.py` (Befehlszeile).
+
+- **Ein/aus:** Standard aus. Ein mit `OKULA_STEUERUNG=1` beim Start oder `"remote_control": true` in
+  `~/.config/okula-recovery/config.json` (danach Tool neu starten). `MainWindow._start_control` startet den Server
+  am Ende von `__init__`; ein Fehler steht nur in der Statuszeile.
+- **Kanal:** Unix-Socket `~/.local/state/okula-recovery/steuerung.sock` (Ordner 0700, Socket 0600). Eine JSON-Zeile
+  je Anfrage (`{"cmd": "...", ...}`) und Antwort (`{"ok": true, "data": ...}` bzw. `{"ok": false, "error": "..."}`).
+  Verwaister Socket beim Start wird ersetzt (Verbindungsversuch scheitert); antwortet ein anderes Tool, startet der
+  Server nicht. Beim Beenden (Fenster `destroy`, `atexit`) wird der Socket entfernt.
+- **Sicherheit:** `SO_PEERCRED` – nur dieselbe UID. Kein Netzwerk. Schreibende Befehle nur für VMs (`dev.is_vm`,
+  Ordner „Virtuelle Maschinen“) und den DEMO-PC; echte Geräte nur lesen, ausser `"remote_real_devices": true`.
+  Antworten enthalten keine Windows-Schlüssel, BitLocker-Schlüssel, NAS-Passwörter oder Agent-Schlüssel.
+- **Threads:** Annahme und Lesen in Hintergrund-Threads, jede Ausführung über `GLib.idle_add` im Hauptthread;
+  die Anfrage wartet höchstens 30 s (`MAIN_TIMEOUT`), sonst „Zeitüberschreitung“ (z. B. offener modaler Dialog –
+  der Befehl kann danach trotzdem noch laufen). Nur `vm … snapshot list/revert` liest virsh im Anfrage-Thread.
+- **Dieselben Methoden, ohne Dialoge:** `Server.headless` ersetzt während eines Befehls in `ui.py` `confirm`,
+  `confirm_error`, `ask_text`, `ask_blank_disk`, `info`: Fehlermeldung → `{"ok": false}`, Rückfrage → nur mit
+  `"confirm": true`, sonst Fehler mit dem Text der Rückfrage, Texteingabe → Wert aus der Anfrage (Snapshot-Name).
+  Fehler aus Hintergrundarbeit, die erst nach der Antwort kommen (z. B. virsh scheitert), erscheinen wie bisher als
+  Dialog in der Oberfläche und in der Statuszeile/im Protokoll.
+- **Nachvollziehbar:** Jeder schreibende Befehl → Verlaufseintrag (Art `fernsteuerung`, Text „… (Fernsteuerung)“)
+  und Zeile im Tool-Protokoll `~/.local/state/okula-recovery/protokoll.log` (bei eingeschalteter Fernsteuerung
+  auch alle Statuszeilen; > 2 MB → `protokoll.log.1`).
+- **Befehle** (Tabelle `Server.commands`; neue Befehle nur dort eintragen):
+
+  | Anfrage | Wirkung |
+  |---|---|
+  | `status` | Version, NAS, Geräte (ID, Name, Ordner, verbunden/IP, VM-Zustand, Auto, Phase), laufende Aufträge |
+  | `device` `device` [`n`] | Inventar-Kurzform, Automatisierungs-Einstellungen, letzte `n` Verlaufseinträge |
+  | `jobs` [`n`] / `job` `id` [`n`] | Aufträge bzw. ein Auftrag mit den letzten `n` Protokollzeilen |
+  | `job` `action=cancel` `id` | wie „Abbrechen“ im Gerätefenster |
+  | `automation` `device` `action=on\|off\|cancel` | wie Häkchen „Auto“ (`save_automation`, Countdown bei verbundenem Gerät; `on` nur mit `confirm`), `cancel` wie „Abbrechen“ im Reiter |
+  | `vm` `device` `action=start\|start-agent\|shutdown\|poweroff` | `vm_start(normal/agent)`, `power(poweroff)`, `vm_poweroff` |
+  | `vm` `device` `action=snapshot` `sub=list\|create\|revert` [`name`] | `virsh.snapshots`, `vm_snapshot_create`, `vm_snapshot_revert` |
+  | `log` [`n`] | Ende des Tool-Protokolls |
+
+  `job start` (Disk-Image, Zurückspielen, Installation, Backup) ist noch nicht umgesetzt.
+- **Befehlszeile:** `python3 -m okula_recovery.ctl status | device <Gerät> [N] | jobs | job <ID> [N] |
+  job cancel <ID> | automation <Gerät> on|off|cancel | vm <Gerät> start|start-agent|shutdown|poweroff |
+  vm <Gerät> snapshot list|create <Name>|revert <Name> | log tail [N]`, dazu `--confirm` und `--json`.
+  Exit-Code 0 = ok, 1 = Fehler oder Tool/Fernsteuerung nicht erreichbar.
+- **Tests:** `tests/test_control.py` – Server mit gefälschtem Hauptfenster (Rechte, verwaister Socket, fremder
+  Benutzer, unbekannter Befehl, Zeitüberschreitung, Sperre echter Geräte, `automation on` ohne `confirm`,
+  Verlauf „(Fernsteuerung)“), Befehlszeile (Aufruf, Ausgabe, Exit-Codes).
+
 ## Tests
 
 ```bash
