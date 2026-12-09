@@ -1,6 +1,6 @@
 # B-036 – Fortschritt beim Image bleibt auf 0 % (partclone deutsch)
 
-Status: freigegeben 09.12.2026 (Dominik: „ja, starte B-036“)
+Status: umgesetzt (Commit e23727d)
 
 ## Rolle und Einstieg
 
