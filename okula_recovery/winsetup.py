@@ -71,13 +71,13 @@ def _crlf(text: str) -> str:
 
 
 SOFTWARE_COPY = """\
-rem I-020: Software nach ProgramData kopieren
+rem Software nach ProgramData kopieren
 if not exist "%S%:\\okula\\software" goto ohnesoftware
 echo Okula: Software wird nach %W%:\\ProgramData\\Okula\\Software kopiert >> "%LOG%"
 xcopy "%S%:\\okula\\software" "%W%:\\ProgramData\\Okula\\Software\\" /e /i /h /k /y /q >> "%LOG%" 2>&1
 set RC=%ERRORLEVEL%
 echo Okula: Software kopiert - Rueckgabe %RC% >> "%LOG%"
-rem B-028: Kopierfehler bricht ab - sonst loescht SetupComplete die Setup-Partition samt Installern
+rem Kopierfehler bricht ab - sonst loescht SetupComplete die Setup-Partition samt Installern
 if not "%RC%"=="0" echo Okula: FEHLER - Software nicht vollstaendig kopiert >> "%LOG%"
 if not "%RC%"=="0" goto fehler
 :ohnesoftware
@@ -85,7 +85,7 @@ if not "%RC%"=="0" goto fehler
 
 # Startskripte (Software installieren, Windows anpassen) der lokalen Gruppenrichtlinie einrichten
 STARTUP_COPY = """\
-rem I-020/Ae-046: Startskripte der lokalen Gruppenrichtlinie einrichten (Software, Windows anpassen)
+rem Startskripte der lokalen Gruppenrichtlinie einrichten (Software, Windows anpassen)
 if not exist "%S%:\\okula\\gp" goto ohnestartskript
 set OKGP=%W%:\\Windows\\System32\\GroupPolicy
 set OKF=0
@@ -97,7 +97,7 @@ SetupComplete >> "%LOG%") else (xcopy "%S%:\\okula\\gp" "%OKGP%\\" /e /i /h /k /
 xcopy "%S%:\\okula\\gp\\Machine\\Scripts\\Startup" "%OKGP%\\Machine\\Scripts\\Startup\\" /e /i /h /k /y /q \
 >> "%LOG%" 2>&1 || set OKF=1
 echo Okula: Startskripte eingerichtet - Fehler %OKF% >> "%LOG%"
-rem B-028: ohne Startskript wuerde weder Software installiert noch Windows angepasst - abbrechen
+rem ohne Startskript wuerde weder Software installiert noch Windows angepasst - abbrechen
 if not "%OKF%"=="0" echo Okula: FEHLER - Startskripte nicht vollstaendig kopiert >> "%LOG%"
 if not "%OKF%"=="0" goto fehler
 :ohnestartskript
@@ -135,7 +135,7 @@ def tweak_offline_cmd(offline: dict) -> str:
     # SETUP_MARKER; cmd schreibt nur ins install.log. Ob die Startmenü-Richtlinie wirkt, steht beim Baustein Startmenü.
     setup_marker = f'"%W%:\\ProgramData\\Okula\\{wintweaks.SETUP_MARKER}"'
     lines = [
-        "rem Ae-046: Windows anpassen - Richtlinien vor dem ersten Start offline setzen (wie der Agent, B-020/B-021)",
+        "rem Windows anpassen - Richtlinien vor dem ersten Start offline setzen (wie der Agent)",
         'set "TWLOG=%W%:\\Windows\\Temp\\okula-windows-anpassen.log"',
         'mkdir "%W%:\\Windows\\Temp" >nul 2>&1',
         "set TWF=0",
@@ -247,7 +247,7 @@ mountvol Z: /s >> "%LOG%" 2>&1
 bcdboot %W%:\\Windows /s Z: /f UEFI /l {language} >> "%LOG%" 2>&1
 if errorlevel 1 goto fehler
 mountvol Z: /d >> "%LOG%" 2>&1
-rem B-015: Windows Boot Manager zuerst - manche Firmware setzt einen eigenen Eintrag fuer die Setup-Partition
+rem Windows Boot Manager zuerst - manche Firmware setzt einen eigenen Eintrag fuer die Setup-Partition
 rem an die erste Stelle. Fehler hier nur protokollieren, bcdboot hat die Reihenfolge normalerweise schon gesetzt.
 echo Okula: Firmware-Startreihenfolge vorher - bcdedit /enum firmware: >> "%LOG%"
 bcdedit /enum firmware >> "%LOG%" 2>&1
@@ -319,7 +319,7 @@ goto :eof
 
 
 SOFTWARE_START = """\
-rem I-020: Software installieren - falls das Startskript noch nicht gelaufen ist (laeuft nur einmal)
+rem Software installieren - falls das Startskript noch nicht gelaufen ist (laeuft nur einmal)
 set "OKULA_SW=%WINDIR%\\System32\\GroupPolicy\\Machine\\Scripts\\Startup\\okula-software.cmd"
 if exist "%OKULA_SW%" cmd /c "%OKULA_SW%"
 """
@@ -330,7 +330,7 @@ def tweak_start(software: bool) -> str:
     Aufgabe fertig ist (höchstens SOFTWARE_WAIT_MIN). Warten mit ping (timeout braucht eine Konsole)."""
     from okula_recovery import deploy, software as sw
     rounds = SOFTWARE_WAIT_MIN * 60 // SOFTWARE_WAIT_STEP
-    text = ("rem Ae-046: Windows anpassen - nach der Software, vor der ersten Anmeldung (laeuft nur einmal)\n"
+    text = ("rem Windows anpassen - nach der Software, vor der ersten Anmeldung (laeuft nur einmal)\n"
             f'set "OKULA_TW=%WINDIR%\\System32\\GroupPolicy\\Machine\\Scripts\\Startup\\{deploy.TWEAK_CMD}"\n'
             'if not exist "%OKULA_TW%" goto ohneanpassen\n')
     if software:
@@ -352,7 +352,7 @@ def tweak_start(software: bool) -> str:
                  'set "OKULA_NEUSTART="\n'
                  "shutdown /a >nul 2>&1\n"
                  'if not errorlevel 1 set "OKULA_NEUSTART=1"\n'
-                 "rem B-022: Zeile vor dem Skript schreiben - es gleicht beim ersten Schreiben alle Zeilen von cmd an\n"
+                 "rem Zeile vor dem Skript schreiben - es gleicht beim ersten Schreiben alle Zeilen von cmd an\n"
                  "rem (Datum, UTF-8 mit BOM); eine Zeile danach bliebe im Format von cmd\n"
                  f'if defined OKULA_NEUSTART >>"%WINDIR%\\Temp\\{deploy.TWEAK_NAME}.log" echo %DATE% %TIME%  '
                  f"Neustart {sw.REBOOT_DELAY} s nach Windows anpassen - Software meldete Neustart noetig\n")

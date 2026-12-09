@@ -267,7 +267,7 @@ $users = Invoke-OkulaAllUsers {{
 }}
 $edition = [string](Get-ItemProperty -LiteralPath 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion' `
     -ErrorAction SilentlyContinue).EditionID
-# B-023: Startmenü-Platzhalter regelt das Bereitstellungspaket des Tools (Baustein Startmenü in diesem Lauf oder schon
+# Startmenü-Platzhalter regelt das Bereitstellungspaket des Tools (Baustein Startmenü in diesem Lauf oder schon
 # installiert) – dann kein Hinweis hier; ob das Paket wirkt, meldet der Baustein Startmenü
 {PPKG_PLANNED_LINE}
 $ppkgThere = $ppkgPlanned
@@ -306,7 +306,7 @@ $users = Invoke-OkulaAllUsers {{
     if (Test-Path -LiteralPath "$Root\\Software\\{UNINSTALL}\\OneDriveSetup.exe") {{ $script:OkulaOneDriveLeft += 'Benutzer' }}
 }}
 $text = (@($notes) + "Autostart entfernt: $users") -join ', '
-# B-024: Rückgabewert ≠ 0 heisst nicht sicher „nicht entfernt“ – ist OneDrive danach weg, ist der Code harmlos
+# Rückgabewert ≠ 0 heisst nicht sicher „nicht entfernt“ – ist OneDrive danach weg, ist der Code harmlos
 if ($codes) {{
     $left = @($script:OkulaOneDriveLeft)
     foreach ($k in "HKLM:\\SOFTWARE\\{UNINSTALL}\\OneDriveSetup.exe",
@@ -457,9 +457,8 @@ Invoke-OkulaAllUsers {{
 if ([Environment]::OSVersion.Version.Build -lt 22000) {{
     return 'Windows 10 – ohne Wirkung (gilt nur für Windows 11)'
 }}
-# B-021: Microsoft heftet zusätzlich „dynamically delivered apps“ an (Microsoft Learn, Customize the Windows 11 Start
-# menu); abschalten lässt sich das nur mit Richtlinien für Enterprise/Education (AllowWindowsConsumerFeatures,
-# DisableCloudOptimizedContent) – ehrlicher Hinweis bei Pro/Home
+# Microsoft heftet zusätzlich „dynamically delivered apps“ an; abschalten lässt sich das nur mit Richtlinien für
+# Enterprise/Education – ehrlicher Hinweis bei Pro/Home
 $edition = [string](Get-ItemProperty -LiteralPath 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion' `
     -ErrorAction SilentlyContinue).EditionID
 $adsNote = ''
@@ -469,8 +468,8 @@ if ($edition -notmatch 'Enterprise|Education') {{
                 'sonst von Hand (Rechtsklick auf die Kachel → „Von Start lösen“)') -f $edition
 }}
 $json = '{start_pins_json()}'
-# B-022: Bereitstellungspaket (Policy CSP Start/ConfigureStartPins), falls das Tool eines mitgibt – wirkt laut Microsoft
-# Learn ohne Geräteverwaltung und hängt nicht an der stufenweise freigeschalteten Gruppenrichtlinie (KB5062660)
+# Bereitstellungspaket (Policy CSP Start/ConfigureStartPins), falls das Tool eines mitgibt – wirkt ohne
+# Geräteverwaltung und hängt nicht an der stufenweise freigeschalteten Gruppenrichtlinie
 {PPKG_LINE}
 $ppkgOk = $false
 $pinNote = ''
@@ -489,9 +488,9 @@ if ($ppkg) {{
         $pinNote = '; Bereitstellungspaket {START_PPKG_FILE} nicht installiert: ' + $_.Exception.Message
     }}
 }}
-# B-023: Paket gewirkt (VM-Test 25.11.: nur noch die Okula-Kacheln) – dann kein langer Pro/Home-Hinweis
+# Paket gewirkt (dann bleiben nur die Okula-Kacheln) – kein langer Pro/Home-Hinweis
 if ($ppkgOk) {{ $adsNote = '' }}
-# B-022: ohne wirksames Paket kein „ok“ – die Gruppenrichtlinie greift auf frisch installierten Geräten evtl. nicht
+# ohne wirksames Paket kein „ok“ – die Gruppenrichtlinie greift auf frisch installierten Geräten evtl. nicht
 $pinHint = ''
 if (-not $ppkgOk) {{ $pinHint = 'Hinweis: Wirkung nicht sicher – {START_GPO_HINT}; ' }}
 if ([Environment]::OSVersion.Version.Build -ge {START_GPO_BUILD}) {{
@@ -502,11 +501,11 @@ if ([Environment]::OSVersion.Version.Build -ge {START_GPO_BUILD}) {{
     $file = Join-Path $folder '{START_PINS_FILE}'
     [IO.File]::WriteAllText($file, $json, (New-Object Text.UTF8Encoding $false))
     $key = '{POL}\\Windows\\Explorer'
-    # bisheriger falscher Wert (Ä-042: JSON-Text als REG_SZ) wird ersetzt
+    # früher falsch geschriebener Wert (JSON-Text als REG_SZ) wird ersetzt
     Remove-ItemProperty -LiteralPath $key -Name 'ConfigureStartPins' -ErrorAction SilentlyContinue
     Set-OkulaReg $key 'ConfigureStartPins' 1
     Set-OkulaReg $key 'ConfigureStartPinsJSON' $file 'ExpandString'
-    # B-020: Richtlinie und Zurücksetzen hat der Agent schon beim Senden offline erledigt (Marke) – Windows meldet
+    # Richtlinie und Zurücksetzen hat der Agent schon beim Senden offline erledigt (Marke) – Windows meldet
     # evtl. an, bevor dieses Skript läuft; nochmals umbenennen hiesse, das frisch angelegte Startmenü zu verwerfen
     $marker = Join-Path $folder '{START_MARKER}'
     if (Test-Path -LiteralPath $marker) {{
@@ -516,7 +515,7 @@ if ([Environment]::OSVersion.Version.Build -ge {START_GPO_BUILD}) {{
         $offCount = $offline['profiles']
         $offStamp = $offline['stamp']
         if ($offline['source'] -eq 'setup') {{
-            # Ä-046: Direktinstallation – die Setup-Umgebung hat die Richtlinie vor dem ersten Start gesetzt
+            # Direktinstallation – die Setup-Umgebung hat die Richtlinie vor dem ersten Start gesetzt
             $setup = ('Gruppenrichtlinie ConfigureStartPins gesetzt (Datei {{0}}); schon bei der Installation vor dem ' +
                       'ersten Start gesetzt (Setup-Umgebung, noch kein Benutzerprofil) – gilt ab der ersten Anmeldung') -f $file
             return ($pinHint + $setup + $pinNote + $adsNote)
@@ -527,8 +526,8 @@ if ([Environment]::OSVersion.Version.Build -ge {START_GPO_BUILD}) {{
                  'bestehende; eigene Anheftungen der Benutzer gehen dabei verloren') -f $file, $offCount, $offStamp
         return ($pinHint + $done + $pinNote + $adsNote)
     }}
-    # Ohne Marke (Agent älter als B-020 oder offline nicht geklappt) wie bisher:
-    # B-018: bei bestehenden Profilen hat die gespeicherte start2.bin Vorrang vor der Richtlinie – einmalig
+    # Ohne Marke (älterer Agent oder offline nicht geklappt) wie bisher:
+    # bei bestehenden Profilen hat die gespeicherte start2.bin Vorrang vor der Richtlinie – einmalig
     # zurücksetzen (umbenennen, nicht löschen); Windows legt bei der nächsten Anmeldung eine neue an
     $sub = '{START_LAYOUT_DIR}'
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -546,7 +545,7 @@ if ([Environment]::OSVersion.Version.Build -ge {START_GPO_BUILD}) {{
     foreach ($p in $profiles) {{
         $layoutDir = Join-Path $p.LocalPath $sub
         if ($p.Loaded) {{
-            # B-019: Profil geladen (Benutzer angemeldet) – die laufende Shell schreibt start2.bin mit dem alten
+            # Profil geladen (Benutzer angemeldet) – die laufende Shell schreibt start2.bin mit dem alten
             # Layout neu. Nicht jetzt umbenennen; der Nachlauf holt es einmalig nach, wenn der Benutzer dann
             # abgemeldet ist ($script:OkulaStartLater → Aufgabe)
             if ((Test-Path -LiteralPath (Join-Path $layoutDir 'start2.bin')) -or
@@ -764,7 +763,7 @@ $secret = $null
 RESTORE_LOCK = "Global\\OkulaStartRestore"
 RESTORE_LOCK_WAIT = 120          # s
 RESTORE_START = r"""function Update-OkulaGpNumbers([string]$Path) {
-    # Unterschlüssel 0, 1, … nach dem Entfernen lückenlos nachnummerieren (Reihenfolge bleibt). B-018: ob Windows
+    # Unterschlüssel 0, 1, … nach dem Entfernen lückenlos nachnummerieren (Reihenfolge bleibt). Ob Windows
     # Lücken verträgt, ist nicht belegt (ungeprüft) – lückenlos entspricht dem, was Windows selbst anlegt.
     $keys = @(Get-ChildItem -LiteralPath $Path -ErrorAction Stop | Where-Object { $_.PSChildName -match '^\d+$' } |
               Sort-Object { [int]$_.PSChildName })
@@ -777,7 +776,7 @@ RESTORE_START = r"""function Update-OkulaGpNumbers([string]$Path) {
 
 function Test-OkulaGpScript([string]$Script) {
     # Eintrag unter …\Group Policy\…\Scripts\Startup für dieses Skript oder Rest eines früheren Laufs (okula-*.cmd,
-    # das nicht mehr im Startup-Ordner liegt – B-018)?
+    # das nicht mehr im Startup-Ordner liegt)?
     if (-not $Script) { return $false }
     $leaf = ($Script -split '[\\/]')[-1]
     $stale = ($leaf -like 'okula-*.cmd') -and -not (Test-Path -LiteralPath (Join-Path $OkulaStartup $leaf))
@@ -785,7 +784,7 @@ function Test-OkulaGpScript([string]$Script) {
 }
 
 function Get-OkulaGpLeft([string]$List) {
-    # Anzahl solcher Einträge, die noch da sind (B-020: nach einem Fehler – war das andere Skript schneller?)
+    # Anzahl solcher Einträge, die noch da sind (nach einem Fehler – war das andere Skript schneller?)
     $left = 0
     foreach ($gpo in @(Get-ChildItem -LiteralPath $List -ErrorAction SilentlyContinue)) {
         foreach ($entry in @(Get-ChildItem -LiteralPath $gpo.PSPath -ErrorAction SilentlyContinue)) {
@@ -796,7 +795,7 @@ function Get-OkulaGpLeft([string]$List) {
 }
 
 function Restore-OkulaStart {
-    # B-020: unter einer Sperre (benannter Mutex für alle Sitzungen). Jedes Okula-Startskript hat seine .cmd schon
+    # Unter einer Sperre (benannter Mutex für alle Sitzungen). Jedes Okula-Startskript hat seine .cmd schon
     # gelöscht, bevor es hierher kommt; wer die Sperre als Zweiter bekommt, sieht kein anderes Skript mehr und
     # räumt den Rest auf – die Entscheidung „letztes Skript“ fällt also erst, wenn das andere wirklich fertig ist.
     # Rückgabe: Hinweis fürs Protokoll (oder nichts); Fehler als Ausnahme (siehe Invoke-OkulaStartRestore).
@@ -834,8 +833,8 @@ function Restore-OkulaStart {
 function Invoke-OkulaStartRestore {
     # Weitere Okula-Startskripte noch offen (z. B. Software installieren): das letzte stellt den Stand her.
     # Rückgabe: Hinweis fürs Protokoll (oder nichts). Fehler nur, wenn scripts.ini bleibt – lässt sich ein leerer,
-    # von Windows gerade verwendeter Ordner nicht löschen (B-017) oder ein Eintrag in der Registrierung nicht
-    # entfernen (B-018), ist das nur ein Hinweis. B-020: Was das andere Skript schon erledigt hat („nicht
+    # von Windows gerade verwendeter Ordner nicht löschen oder ein Eintrag in der Registrierung nicht
+    # entfernen, ist das nur ein Hinweis. Was das andere Skript schon erledigt hat („nicht
     # vorhanden“), ist weder Fehler noch Hinweis – nur was danach noch übrig ist.
     $notes = @()
     $others = @(Get-ChildItem -LiteralPath $OkulaStartup -Filter 'okula-*.cmd' -Force -ErrorAction SilentlyContinue |
@@ -843,7 +842,7 @@ function Invoke-OkulaStartRestore {
     if (-not $others) {
         $ini = Join-Path $OkulaGp 'Machine\Scripts\scripts.ini'
         $gpt = Join-Path $OkulaGp 'gpt.ini'
-        # B-020: Nichts mehr zurückzulegen (kein *.okula-nachher, scripts.ini ohne Okula-Startskript) = das andere
+        # Nichts mehr zurückzulegen (kein *.okula-nachher, scripts.ini ohne Okula-Startskript) = das andere
         # Okula-Startskript hat schon aufgeräumt – dann nichts löschen (sonst ginge die zurückgelegte gpt.ini verloren)
         $pending = (Test-Path -LiteralPath ($ini + '__AFTER__')) -or (Test-Path -LiteralPath ($gpt + '__AFTER__')) -or
                    ((Test-Path -LiteralPath $ini) -and
@@ -899,7 +898,7 @@ function Invoke-OkulaStartRestore {
             }
             if ($changed) { Update-OkulaGpNumbers $list }
         } catch {
-            # B-020: „nicht vorhanden“, weil das andere Okula-Startskript den Eintrag gerade entfernt hat, ist kein
+            # „nicht vorhanden“, weil das andere Okula-Startskript den Eintrag gerade entfernt hat, ist kein
             # Fehler – Hinweis nur, wenn danach noch ein Okula-Eintrag übrig ist
             $why = $_.Exception.Message
             if ((Test-Path -LiteralPath $list) -and (Get-OkulaGpLeft $list)) {
@@ -912,7 +911,7 @@ function Invoke-OkulaStartRestore {
     if ($notes) { return ($notes -join '; ') }
 }""".replace("__LOCKWAIT__", str(RESTORE_LOCK_WAIT)).replace("__LOCK__", RESTORE_LOCK)
 
-HEADER = r"""# Okula Recovery Tool – Windows anpassen (I-039)
+HEADER = r"""# Okula Recovery Tool – Windows anpassen
 # Erstellt: __CREATED__ · Gerät: __DEVICE__ · Vorlage: __TEMPLATE__
 # Einmaliges Startskript der lokalen Gruppenrichtlinie (läuft als SYSTEM beim Start). Zuerst werden das
 # Skript und der Startmechanismus entfernt, dann folgen die Einstellungen – jede für sich: ein Fehler wird
@@ -932,7 +931,7 @@ Remove-Item -LiteralPath (Join-Path $OkulaStartup "$OkulaName.ps1"), (Join-Path 
 __RESTORE__
 
 __FUNCTIONS__
-# B-023: Was die Setup-Umgebung (Direktinstallation) vor dem ersten Start gesetzt hat – Zeile zuoberst, mit Umlauten
+# Was die Setup-Umgebung (Direktinstallation) vor dem ersten Start gesetzt hat – Zeile zuoberst, mit Umlauten
 $setupMark = Join-Path $env:ProgramData 'Okula\__SETUPMARK__'
 if (Test-Path -LiteralPath $setupMark) {
     $set = @{}
@@ -963,13 +962,13 @@ LOG_DATE_US = r"^\s*[A-Za-z]{2,3} (\d{1,2})/(\d{1,2})/(\d{4}) +(\d{1,2}):(\d{2})
 COMMON = r"""$OkulaKeep = @(__KEEP__)
 $OkulaKeepAlways = @(__KEEPALWAYS__)
 $script:OkulaOk = 0
-$script:OkulaHint = 0               # B-022: Baustein gelaufen, Wirkung aber nicht sicher („Hinweis“ statt „ok“)
+$script:OkulaHint = 0               # Baustein gelaufen, Wirkung aber nicht sicher („Hinweis“ statt „ok“)
 $script:OkulaFailed = 0
-$script:OkulaStartLater = @()       # B-019: SIDs angemeldeter Profile – Startmenü im Nachlauf nachholen
+$script:OkulaStartLater = @()       # SIDs angemeldeter Profile – Startmenü im Nachlauf nachholen
 $script:OkulaLogReady = $false
 
 function ConvertTo-OkulaLogLine([string]$Line) {
-    # B-022: Zeile aus cmd (%DATE% %TIME%, z. B. „25.11.2026  8:28:45,79“ bzw. „Tue 11/25/2026  8:28:45.79“) ins
+    # Zeile aus cmd (%DATE% %TIME%, z. B. „25.11.2026  8:28:45,79“ bzw. „Tue 11/25/2026  8:28:45.79“) ins
     # Format des Skripts („2026-11-25 08:28:45“); andere Zeilen bleiben, wie sie sind
     foreach ($p in @(@('__LOGDE__', 1, 2), @('__LOGUS__', 2, 1))) {
         $m = [regex]::Match($Line, $p[0])
@@ -982,7 +981,7 @@ function ConvertTo-OkulaLogLine([string]$Line) {
 }
 
 function Initialize-OkulaLog {
-    # B-022: install.cmd und SetupComplete.cmd (Direktinstallation) legen das Protokoll an – ohne BOM und mit dem
+    # install.cmd und SetupComplete.cmd (Direktinstallation) legen das Protokoll an – ohne BOM und mit dem
     # Datum von cmd. Beim ersten Schreiben des Skripts einmalig angleichen und als UTF-8 mit BOM neu schreiben (sonst
     # zeigen Windows PowerShell 5.1 und ältere Editoren die Umlaute falsch); keine Zeile geht verloren. Fehlt die
     # Datei, legt Add-Content sie mit BOM an.
@@ -1011,7 +1010,7 @@ FUNCTIONS = r"""function Invoke-OkulaStep([string]$Label, [scriptblock]$Action) 
         $ErrorActionPreference = 'Stop'
         $note = @(& $Action) | Where-Object { $_ -is [string] -and $_ } | Select-Object -Last 1
         if ($note -like 'Hinweis: *') {
-            # B-022: gelaufen, Wirkung aber nicht sicher – kein „ok“
+            # gelaufen, Wirkung aber nicht sicher – kein „ok“
             $script:OkulaHint++
             Write-OkulaLog "Hinweis $Label ($($note.Substring(9)))"
             return
@@ -1085,7 +1084,7 @@ function Invoke-OkulaAllUsers([scriptblock]$Action) {
                     try { Invoke-OkulaNative 'reg.exe' @('unload', 'HKU\OkulaAnpassen') | Out-Null; $unloaded = $true; break }
                     catch { Start-Sleep -Milliseconds 500 }
                 }
-                # B-028: nicht still verschlucken – der Hive bliebe geladen, das nächste „reg load“ scheiterte
+                # nicht still verschlucken – der Hive bliebe geladen, das nächste „reg load“ scheiterte
                 if (-not $unloaded) {
                     $errors += '{0}: Profil nicht entladen (reg unload HKU\OkulaAnpassen nach 10 Versuchen)' -f $h.Name
                 }
@@ -1173,7 +1172,7 @@ function Remove-OkulaApps([string[]]$Patterns, [switch]$Explicit) {
                     $script:OkulaGone[$p.Name] = $true
                     $removed += $p.Name
                     # Windows 11 24H2: -AllUsers entfernt auch die Bereitstellung – Liste vor dem nächsten Schritt
-                    # neu lesen (B-017)
+                    # neu lesen
                     $script:OkulaPkgs.Remove('Provisioned')
                 } catch {
                     $errors += '{0}: {1}' -f $p.Name, $_.Exception.Message
@@ -1227,11 +1226,11 @@ function Remove-OkulaCapabilities([string[]]$Patterns) {
 
 # Nachlauf: eigenes Skript unter %ProgramData%\Okula, läuft als geplante Aufgabe (SYSTEM) nach der ersten
 # Anmeldung, entfernt die gewählten Store-Apps nochmals und danach Aufgabe und Datei – auch nach einem Fehler.
-LATER_HEADER = r"""# Okula Recovery Tool – Windows anpassen, Nachlauf (Ä-042)
+LATER_HEADER = r"""# Okula Recovery Tool – Windows anpassen, Nachlauf
 # Erstellt: __CREATED__ · Gerät: __DEVICE__
 # Läuft einmal als geplante Aufgabe (SYSTEM) __DELAY__ min nach der ersten Anmeldung: entfernt Store-Apps, die
 # Windows erst nach der Anmeldung nachlädt, danach die Aufgabe und sich selbst. Protokoll: __LOG__
-# -StartSids: Profile, die beim Startskript angemeldet waren – Startmenü einmalig nachholen (B-019)
+# -StartSids: Profile, die beim Startskript angemeldet waren – Startmenü einmalig nachholen
 param([string]$StartSids = '')
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
@@ -1249,7 +1248,7 @@ LATER_FOOTER = r"""} finally {
     Write-OkulaLog ('----- Nachlauf Ende: {0} ok, {1} mit Hinweis, {2} mit Fehler -----' -f $script:OkulaOk,
                     $script:OkulaHint, $script:OkulaFailed)
     if ($PSCommandPath) { Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue }
-    # nur einen leeren Ordner löschen – StartPins.json (Startmenü-Richtlinie, B-017) bleibt
+    # nur einen leeren Ordner löschen – StartPins.json (Startmenü-Richtlinie) bleibt
     $folder = Join-Path $env:ProgramData 'Okula'
     if ((Test-Path -LiteralPath $folder) -and -not @(Get-ChildItem -LiteralPath $folder -Force)) {
         Remove-Item -LiteralPath $folder -Force -ErrorAction SilentlyContinue

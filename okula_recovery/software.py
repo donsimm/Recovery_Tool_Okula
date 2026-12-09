@@ -1525,7 +1525,7 @@ SHARED_WAIT = 180
 PROGRAM_TIMEOUT = 60        # min je Programm (wartet ein Installer auf eine Eingabe, hängt sonst alles)
 REBOOT_DELAY = 60           # s nach dem letzten Programm, wenn eines 3010 meldet
 
-SCRIPT = r"""# Okula Recovery Tool – Software installieren (I-020)
+SCRIPT = r"""# Okula Recovery Tool – Software installieren
 # Erstellt: __CREATED__ · Gerät: __DEVICE__ · __COUNT__ Programm(e)
 # Einmaliges Startskript der lokalen Gruppenrichtlinie (als SYSTEM vor der Anmeldung); bei der Direktinstallation
 # zusätzlich aus SetupComplete.cmd bzw. im Audit-Modus aufgerufen – was zuerst kommt, gewinnt (das Startskript
@@ -1563,7 +1563,7 @@ function Write-OkulaLog([string]$Text) {
 __RESTORE__
 
 function Test-OkulaDone([string]$Name) {
-    # B-028: steht für das Programm schon ein ok-Eintrag im Protokoll (früherer Aufruf derselben Installation)?
+    # steht für das Programm schon ein ok-Eintrag im Protokoll (früherer Aufruf derselben Installation)?
     if (-not (Test-Path -LiteralPath $OkulaLog)) { return $false }
     $needle = '  ok      {0}:' -f $Name
     return [bool](Select-String -LiteralPath $OkulaLog -SimpleMatch -Pattern $needle -Encoding UTF8 -Quiet `
@@ -1571,7 +1571,7 @@ function Test-OkulaDone([string]$Name) {
 }
 
 function Get-OkulaOnlineHint($P) {
-    # I-042: Office ohne lokale Dateien (Quelle B) lädt beim Installieren aus dem Internet
+    # Office ohne lokale Dateien (Quelle B) lädt beim Installieren aus dem Internet
     if ($P.Kind -ne 'office' -or -not $P.Online) { return '' }
     $net = $true
     try { $net = [System.Net.NetworkInformation.NetworkInterface]::GetIsNetworkAvailable() } catch { }
@@ -1583,7 +1583,7 @@ function Install-OkulaProgram($P) {
     $ErrorActionPreference = 'Stop'
     $item = Join-Path $OkulaDir $P.Item
     if (-not (Test-Path -LiteralPath $item)) {
-        # B-028: „schon erledigt“ nur mit ok-Eintrag im Protokoll (zweiter Aufruf), sonst fehlen die Installer
+        # „schon erledigt“ nur mit ok-Eintrag im Protokoll (zweiter Aufruf), sonst fehlen die Installer
         if (Test-OkulaDone $P.Name) {
             Write-OkulaLog ('--      {0}: schon installiert (ok weiter oben im Protokoll) – übersprungen' -f $P.Name)
             return
@@ -1627,7 +1627,7 @@ function Install-OkulaProgram($P) {
             $exe = Join-Path $env:SystemRoot 'System32\wusa.exe'
             $arguments = ('"{0}" {1}' -f $file, $arguments).Trim()
         } elseif ($P.Kind -eq 'office') {
-            # I-042: Office Deployment Tool – Konfiguration des Auftrags neben setup.exe, dann setup.exe /configure
+            # Office Deployment Tool – Konfiguration des Auftrags neben setup.exe, dann setup.exe /configure
             $xmlFile = Join-Path $folder '__OFFICEXML__'
             $xmlText = $P.Xml.Replace('{ordner}', [Security.SecurityElement]::Escape($folder))
             [IO.File]::WriteAllText($xmlFile, $xmlText, (New-Object System.Text.UTF8Encoding($false)))
@@ -1646,7 +1646,7 @@ function Install-OkulaProgram($P) {
             $proc = Start-Process @start
             $null = $proc.Handle
             if (-not $proc.WaitForExit($limit * 60000)) {
-                # Ä-048 (R-win 6): ganzen Prozessbaum beenden – Kindprozesse eines Bootstrappers liefen sonst weiter
+                # ganzen Prozessbaum beenden – Kindprozesse eines Bootstrappers liefen sonst weiter
                 $kill = Join-Path $env:SystemRoot 'System32\taskkill.exe'
                 try { & $kill /T /F /PID $proc.Id 2>&1 | Out-Null } catch { }
                 try { if (-not $proc.HasExited) { $proc.Kill() } } catch { }
@@ -1714,7 +1714,7 @@ function Start-Okula {
     # Startskript zuerst entfernen – so läuft es genau einmal, auch nach einem Fehler
     Remove-Item -LiteralPath (Join-Path $OkulaStartup "$OkulaName.ps1"), (Join-Path $OkulaStartup "$OkulaName.cmd") `
         -Force -ErrorAction SilentlyContinue
-    # B-019: läuft danach noch ein Okula-Startskript (Windows anpassen), kürzer warten – Windows bricht alle
+    # läuft danach noch ein Okula-Startskript (Windows anpassen), kürzer warten – Windows bricht alle
     # Startskripte zusammen nach 600 s ab (MaxGPOScriptWait)
     if (@(Get-ChildItem -LiteralPath $OkulaStartup -Filter 'okula-*.cmd' -Force -ErrorAction SilentlyContinue)) {
         $OkulaWait = [Math]::Min($OkulaWait, __SHAREDWAIT__)

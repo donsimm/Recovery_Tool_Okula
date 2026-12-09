@@ -241,7 +241,7 @@ class ScriptMarkerTest(unittest.TestCase):
         self.assertNotIn("Rename-Item", block)
         self.assertIn("return (", block)
         # Ohne Marke: Umbenennen und Nachholen wie bisher
-        self.assertIn("Ohne Marke (Agent älter als B-020 oder offline nicht geklappt) wie bisher", gpo)
+        self.assertIn("Ohne Marke (älterer Agent oder offline nicht geklappt) wie bisher", gpo)
         self.assertEqual(wintweaks.START_LAYOUT_DIR, deploy.START_LAYOUT_DIR)
         self.assertEqual(wintweaks.START_PINS_FILE, "StartPins.json")
         self.assertEqual(deploy.START_PINS_PATH, "%ProgramData%\\Okula\\StartPins.json")
