@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from okula_recovery.ui import MainWindow
 
 
-GUEST_PING_EVERY = 30       # I-041: so oft fragt das Gerätefenster den Gastagent (Sekunden)
+GUEST_PING_EVERY = 30       # so oft fragt das Gerätefenster den Gastagent (Sekunden)
 
 
 def gb(n: int | float | None) -> str:
@@ -94,7 +94,7 @@ class DeviceWindow(Gtk.Window):
         head.pack_start(self.name, False, False, 0)
         self.state = Gtk.Label(xalign=0)
         head.pack_start(self.state, True, True, 0)
-        # Digitaler Zwilling (I-001 Auftrag 3): nicht für VMs und das Demo-Gerät
+        # Digitaler Zwilling: nicht für VMs und das Demo-Gerät
         self.btn_twin = None
         if not dev.is_vm and not demostore.is_demo_device(dev):
             self.btn_twin = Gtk.Button(label="VM mit dieser Hardware erstellen …")
@@ -125,7 +125,7 @@ class DeviceWindow(Gtk.Window):
                                                   "beim nächsten Start still")
         for key in ("image", "restore", "install", "backup", "send", "tweak", "software", "inventory"):
             actions.pack_start(self.buttons[key], False, False, 0)
-        # Neustart in Windows / in den Agent und Herunterfahren wie im Hauptfenster (rechts, abgesetzt; Ä-045)
+        # Neustart in Windows / in den Agent und Herunterfahren wie im Hauptfenster (rechts, abgesetzt)
         power = power_buttons(lambda action: main.power(self.dev, action), sensitive=True)
         self.power_buttons = power
         for b in reversed(power.values()):
@@ -133,7 +133,7 @@ class DeviceWindow(Gtk.Window):
         root.pack_start(actions, False, False, 0)
         # Virtuelle Maschine: Einschalten, Bildschirm, Ausschalten … über libvirt (ersetzt Wake-on-LAN)
         self.vm_buttons: dict[str, Gtk.Button] = {}
-        # I-041: Kennzeichen „Gastagent“ mit Antwort von guest-ping (im Hintergrund, alle 30 s)
+        # Kennzeichen „Gastagent“ mit Antwort von guest-ping (im Hintergrund, alle GUEST_PING_EVERY s)
         self.guest_label: Gtk.Label | None = None
         self._guest_answer: bool | None = None
         self._guest_busy, self._guest_last, self._guest_timer = False, 0.0, 0
@@ -172,7 +172,7 @@ class DeviceWindow(Gtk.Window):
         self.tabs.append_page(self._build_images(), Gtk.Label(label="Images"))
         self.tabs.append_page(self._build_backups(), Gtk.Label(label="Backups"))
         self.snapshot_tab: SnapshotTab | None = None
-        if dev.is_vm:                # I-001 Auftrag 4
+        if dev.is_vm:
             self.snapshot_tab = SnapshotTab(main, dev)
             snap_page = self.tabs.append_page(self.snapshot_tab, Gtk.Label(label="Snapshots"))
             self.tabs.connect("switch-page", lambda _n, _p, num: num == snap_page and self.load_snapshots())
@@ -413,10 +413,10 @@ class DeviceWindow(Gtk.Window):
                     button.set_tooltip_text(why or tip)
             if self.snapshot_tab is not None:
                 self.snapshot_tab.refresh_buttons()
-        # Ä-045: Neustart-Knöpfe und Herunterfahren nur, wenn sie gehen – sonst ausgegraut mit Grund
+        # Neustart-Knöpfe und Herunterfahren nur, wenn sie gehen – sonst ausgegraut mit Grund
         self.main.update_power_buttons(self.power_buttons, dev)
 
-    # ---------- Gastagent (I-041) ----------
+    # ---------- Gastagent ----------
 
     def _guest_show(self) -> None:
         """Kennzeichen „Gastagent: …“ zeigen bzw. ausblenden; bei laufender VM höchstens alle 10 s neu fragen."""
@@ -466,7 +466,7 @@ class DeviceWindow(Gtk.Window):
         d, cpu = inv.get("dmi") or {}, inv.get("cpu") or {}
         systems = inv.get("systems") or []
         original = None             # VM als Zwilling: Originalgerät (Zeile „Zwilling von“)
-        gpus = inventory.gpu_rows(inv)                  # I-037: „Grafikkarte“ bzw. „Grafikkarte 1“ …
+        gpus = inventory.gpu_rows(inv)                  # „Grafikkarte“ bzw. „Grafikkarte 1“ …
         gpu_tips = {k: tip for k, _v, tip in gpus if tip}
         rows = [("Betriebssystem", "\n".join(f"{s['name']}  ({s.get('disk', '')}/{s.get('partition', '')})"
                                               for s in systems) or "nicht erkannt"),
@@ -498,7 +498,7 @@ class DeviceWindow(Gtk.Window):
             note = " · Inventar vorläufig aus dem Profil – das echte meldet der Agent beim ersten Start" \
                 if inv.get("provisional") else ""
             profile = dev.vm.get("profile")
-            guest = f" · {vm.GUEST_AGENT_LABEL}" if self.main.vm_guest_agent(dev) else ""        # I-041
+            guest = f" · {vm.GUEST_AGENT_LABEL}" if self.main.vm_guest_agent(dev) else ""
             rows.insert(0, ("Virtuelle Maschine", f"{dev.vm.get('name', '')}" + (f" (Profil {profile})" if profile
                                                                                 else "") + guest + note))
             original = self.main.store.devices.get(dev.vm.get("twin_of", ""))
@@ -522,7 +522,7 @@ class DeviceWindow(Gtk.Window):
         self._bitlocker_row(len(rows) + 2)
         self.info_grid.show_all()
 
-    # ---------- BitLocker-Schlüssel (I-012) ----------
+    # ---------- BitLocker-Schlüssel ----------
 
     def _bitlocker_row(self, row: int) -> None:
         """„BitLocker-Schlüssel hinterlegt: ja/nein“ – nur bei BitLocker laut Inventar oder hinterlegtem Schlüssel.
@@ -722,7 +722,6 @@ class DeviceWindow(Gtk.Window):
             self.vm_request = Gtk.CheckButton(label="Beim nächsten Start den Agent laden (danach wieder normal)")
             self.vm_request.connect("toggled", self._on_request_toggled)
             section.pack_start(self.vm_request, False, False, 0)
-        # Ä-034: was die Netzwerkstart-Dienste von diesem Gerät gesehen haben (letzte 6 Stunden)
         log = numbered_section(box, "", "Netzwerkstart-Protokoll", "was der Server gesehen hat (letzte 6 Stunden)")
         row = Gtk.Box(spacing=8)
         self.pxe_summary = Gtk.Label(xalign=0, wrap=True)

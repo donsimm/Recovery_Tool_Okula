@@ -96,7 +96,7 @@ class LoadBar(Gtk.Box):
     def __init__(self, sampler: sysload.Sampler | None = None, limit_text: Callable[[], str] | None = None):
         super().__init__(spacing=16, homogeneous=True)
         self.sampler = sampler or sysload.Sampler()
-        self.limit_text = limit_text or (lambda: "")   # „begrenzt: 300 Mbit/s“ (Bandbreite, I-030)
+        self.limit_text = limit_text or (lambda: "")   # „begrenzt: 300 Mbit/s“ (Bandbreite)
         self.cpu = Meter("CPU", (0.21, 0.52, 0.89))
         self.ram = Meter("RAM", (0.57, 0.25, 0.67))
         self.lan = Meter("LAN", (0.18, 0.62, 0.40))

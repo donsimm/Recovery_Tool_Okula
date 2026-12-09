@@ -1,4 +1,4 @@
-"""Reiter „Hardware-Test“ im Gerätefenster (I-023): Schnelltest / Gründlich starten, Ergebnisse ansehen,
+"""Reiter „Hardware-Test“ im Gerätefenster: Schnelltest / Gründlich starten, Ergebnisse ansehen,
 PDF-Prüfprotokoll speichern."""
 
 from __future__ import annotations

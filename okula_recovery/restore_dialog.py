@@ -27,9 +27,9 @@ class RestoreDialog(Gtk.Dialog):
                  vm_info: Callable[[], dict] | None = None):
         """start_job(image, quelldisk, zieldisk, prüfen, herunterfahren, bezeichnung, anpassen, adapt,
         snapshot=…, grow_gb=…) startet den Auftrag (snapshot: nur VMs, Häkchen „Vorher Snapshot“;
-        grow_gb: nur VMs, Disk der VM vorher auf so viele GB vergrössern – Ä-037);
-        anpassen = {"swiss", "account", "copy_profile", "software", "tweak"} oder None (software: gewählte Programme,
-        I-020; tweak: Auswahl „Windows anpassen“, Ä-046 – wintweaks.choice oder None).
+        grow_gb: nur VMs, Disk der VM vorher auf so viele GB vergrössern);
+        anpassen = {"swiss", "account", "copy_profile", "software", "tweak"} oder None (software: gewählte Programme;
+        tweak: Auswahl „Windows anpassen“ – wintweaks.choice oder None).
         vm_info (nur VMs): {"snapshots", "pool_free"} – läuft im Hintergrund."""
         super().__init__(title="Image zurückspielen", transient_for=parent, modal=True)
         self.start_job = start_job
@@ -101,7 +101,7 @@ class RestoreDialog(Gtk.Dialog):
         self.shutdown = Gtk.CheckButton(label="Maschine danach herunterfahren (Stick dann abziehen und einschalten)")
         grid.attach(self.shutdown, 0, row, 2, 1)
         row += 1
-        # nur VMs (I-001 Auftrag 4): Snapshot der Disk direkt vor dem Zurückspielen
+        # nur VMs: Snapshot der Disk direkt vor dem Zurückspielen
         is_vm = device is not None and device.is_vm
         self.snapshot = Gtk.CheckButton(label="Vorher Snapshot", active=is_vm, no_show_all=not is_vm)
         self.snapshot.set_tooltip_text("Direkt vor dem Start einen Snapshot der Disk der VM erstellen (Reiter "
@@ -129,32 +129,32 @@ class RestoreDialog(Gtk.Dialog):
         self.custom_box = custom_box
         grid.attach(custom_box, 0, row, 2, 1)
         row += 1
-        # Ä-040: Einstellungen des Administrators aus dem Audit-Modus (CopyProfile, Taskleiste) – Standard an
+        # Einstellungen des Administrators aus dem Audit-Modus (CopyProfile, Taskleiste) – Standard an
         self.custom_copy = Gtk.CheckButton(label=winunattend.COPY_PROFILE_LABEL, active=True, margin_start=24)
         self.custom_copy.set_tooltip_text(winunattend.COPY_PROFILE_TOOLTIP)
         grid.attach(self.custom_copy, 0, row, 2, 1)
         row += 1
-        # I-020: Software aus der Software-Bibliothek (Ä-041) – installiert beim ersten Start nach der Ersteinrichtung
+        # Software aus der Software-Bibliothek – installiert beim ersten Start nach der Ersteinrichtung
         from okula_recovery.software_ui import SoftwareChooser
         self.custom_software = SoftwareChooser(height=90)
         self.custom_software.set_margin_start(24)
         grid.attach(self.custom_software, 0, row, 2, 1)
         self.custom_software.load(nas_root)
         row += 1
-        # Ä-046: Windows anpassen (wie „Windows anpassen …“) – nach der Software, beim ersten Start
+        # Windows anpassen (wie „Windows anpassen …“) – nach der Software, beim ersten Start
         from okula_recovery.automation_tab import TweakChooser
         self.custom_tweak = TweakChooser(device_name=name)
         self.custom_tweak.set_margin_start(24)
         grid.attach(self.custom_tweak, 0, row, 2, 1)
         row += 1
-        # Ä-002: Zieldisk kleiner → Image dafür anpassen (neues Image, Original bleibt)
+        # Zieldisk kleiner → Image dafür anpassen (neues Image, Original bleibt)
         self.adapt = Gtk.CheckButton(label="Für diese Disk anpassen (neues Image wird erstellt, Original bleibt)",
                                      no_show_all=True)
         self.adapt.connect("toggled", lambda _c: self._update())
         grid.attach(self.adapt, 0, row, 2, 1)
         self._shrink_checked: dict = {}   # (Image, Disk-Grösse) → Plan-Zeilen oder Fehlertext
         row += 1
-        # Ä-037: Disk einer VM zu klein → VM-Disk vergrössern (Standard) oder Image anpassen
+        # Disk einer VM zu klein → VM-Disk vergrössern (Standard) oder Image anpassen
         self.way_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, no_show_all=True)
         self.way_grow = Gtk.RadioButton(label="VM-Disk vergrössern und zurückspielen")
         self.way_adapt = Gtk.RadioButton.new_with_label_from_widget(self.way_grow,
@@ -287,7 +287,7 @@ class RestoreDialog(Gtk.Dialog):
             self.source_info.set_text(f"Quelle ({meta['format']}): {meta['product'] or meta['machine']} · "
                                       f"{d.get('model', '')} {_gb(int(d.get('size') or 0))} · "
                                       f"{d.get('pttype', '')} · {parts}")
-        # Letzte Prüfung „beschädigt“ (I-007): deutlicher Hinweis, Zurückspielen bleibt möglich
+        # Letzte Prüfung „beschädigt“: deutlicher Hinweis, Zurückspielen bleibt möglich
         warning = imagecheck.warning(meta.get("check")) if meta else ""
         self.check_warning.set_markup(f'<span foreground="#c62828"><b>{GLib.markup_escape_text(warning)}</b></span>'
                                       if warning else "")
@@ -319,7 +319,7 @@ class RestoreDialog(Gtk.Dialog):
         self.btn_start.set_sensitive(ok and typed)
 
     def _shrink_state(self, meta: dict, disk: dict):
-        """Ä-002-Prüfung „lässt sich anpassen“ (im Hintergrund): None = gestartet, "…" = läuft,
+        """Prüfung „lässt sich anpassen“ (im Hintergrund): None = gestartet, "…" = läuft,
         Text = geht nicht (Grund), Liste = Plan-Zeilen."""
         key = (meta["path"], meta.get("disk"), disk["size"])
         result = self._shrink_checked.get(key)
@@ -340,7 +340,7 @@ class RestoreDialog(Gtk.Dialog):
         return result
 
     def _grow_state(self, meta: dict, disk: dict):
-        """Ä-037: Snapshots der VM, Platz im Pool, belegte Daten des Images (im Hintergrund). None = gestartet,
+        """Snapshots der VM, Platz im Pool, belegte Daten des Images (im Hintergrund). None = gestartet,
         "…" = läuft, Text = Prüfung fehlgeschlagen, dict = Werte für vm.restore_ways."""
         key = (meta["path"], meta.get("disk"), disk["size"])
         result = self._grow_checked.get(key)
@@ -366,8 +366,8 @@ class RestoreDialog(Gtk.Dialog):
         return False
 
     def _vm_smaller(self, meta: dict, disk: dict, need: int) -> bool:
-        """Ä-037: Disk der VM kleiner als die Quelldisk – Wahl „VM-Disk vergrössern“ (Standard) oder
-        „Image anpassen“ (Ä-002); ausgegraute Wege mit Grund im Tooltip und im Prüftext."""
+        """Disk der VM kleiner als die Quelldisk – Wahl „VM-Disk vergrössern“ (Standard) oder
+        „Image anpassen“; ausgegraute Wege mit Grund im Tooltip und im Prüftext."""
         adapt = self._shrink_state(meta, disk)
         grow = self._grow_state(meta, disk)
         ways = vm.restore_ways(need, None if grow in (None, "…") else grow,
@@ -447,7 +447,7 @@ class RestoreDialog(Gtk.Dialog):
                       "tweak": self.custom_tweak.selection()} if self.custom.get_active() else None
             adapt = self.disks[target]["size"] if self.adapt.get_visible() and self.adapt.get_active() else None
             grow = None
-            if self.way_box.get_visible() and self._ways is not None:     # Ä-037: Disk der VM zu klein
+            if self.way_box.get_visible() and self._ways is not None:     # Disk der VM zu klein
                 if self.way_grow.get_active():
                     grow = self._ways.grow_gb
                 else:

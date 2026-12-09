@@ -57,7 +57,7 @@ OS_ICONS = {"windows": "okula-os-windows", "linux": "okula-os-linux", "other": "
 
 # Gerät gilt als getrennt, wenn so lange kein Beacon seines Agents kam
 AGENT_TIMEOUT = 15
-INV_RETRY = 30             # Inventar nicht lesbar und Gerät unbekannt: so lange bis zum nächsten Versuch (s, Ä-048)
+INV_RETRY = 30             # Inventar nicht lesbar und Gerät unbekannt: so lange bis zum nächsten Versuch (s)
 TWIN_AGENT_TIMEOUT = 300   # Zwilling bestücken: so lange auf den Agent in der VM warten (s)
 VM_POLL = 5  # Sekunden zwischen den Zustandsabfragen der VMs (ein virsh-Aufruf für alle)
 VM_OFF = ("shut off", "crashed")
@@ -137,7 +137,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self.key = agentclient.load_or_create_key()
         self.store = devices.DeviceStore()          # erfasste Geräte, lokal auf dem Server
         self.jobs = jobs.JobManager(on_change=lambda job: GLib.idle_add(self._on_job_change, job))
-        # Bandbreite (I-030): ein Limiter für alle Datenströme zu den Agents; Grenze wird bei jeder Portion
+        # Bandbreite: ein Limiter für alle Datenströme zu den Agents; Grenze wird bei jeder Portion
         # aus self.cfg gelesen – Änderungen und Zeitfenster wirken sofort, auch auf laufende Aufträge
         self.jobs.start_note = lambda: bandwidth.describe(self.cfg.bandwidth)
         wire.set_limiter(bandwidth.Limiter(self.bandwidth_rate, lambda _rate: self.jobs.rebase()))
@@ -156,24 +156,24 @@ class MainWindow(Gtk.ApplicationWindow):
         self.online: dict[str, str] = {}            # Geräte-ID → Agent-ID der verbundenen Geräte
         self.inv_seen: dict[str, int] = {}          # Agent-ID → zuletzt geholte Inventar-Version
         self.inv_pending: set[str] = set()
-        self.inv_retry: dict[str, float] = {}       # Agent-ID → frühester neuer Inventar-Versuch (Ä-048)
-        self.unknown_noted: set[str] = set()        # Agents ohne Steuerdienst, schon gemeldet (Ä-048)
+        self.inv_retry: dict[str, float] = {}       # Agent-ID → frühester neuer Inventar-Versuch
+        self.unknown_noted: set[str] = set()        # Agents ohne Steuerdienst, schon gemeldet
         self.device_windows: dict[str, DeviceWindow] = {}
         self._win_state: dict[str, tuple] = {}
         self._devices_loaded = False
         self._dev_expand_after: str | None = None
         self.nas_state = ""          # letzter NAS-Zustand, um Wechsel zu erkennen
-        # Ä-048 (R-ui 2): eingehängt? nur im Hintergrund ermittelt, _nas_root() liest den Zwischenspeicher
+        # eingehängt? nur im Hintergrund ermittelt (CIFS kann hängen), _nas_root() liest den Zwischenspeicher
         self.nas_mount = hintergrund.NasMount()
-        self._images_run = hintergrund.Laufnummer()     # R-ui 4: ältere Ergebnisse verwerfen
+        self._images_run = hintergrund.Laufnummer()     # ältere Ergebnisse verwerfen
         self._folder_run = hintergrund.Laufnummer()
         self.nas_dialog: NasDialog | None = None
         self.copies: set = set()     # laufende Kopien aufs NAS (Fenster)
         self.pxe_dialog = None
-        # B-032: Zustand des Netzwerkstarts im Hintergrund lesen (systemctl nie im GTK-Hauptthread)
+        # Zustand des Netzwerkstarts im Hintergrund lesen (systemctl nie im GTK-Hauptthread)
         self.netboot = pxestatus.NetbootStatus(post=GLib.idle_add, on_change=self._on_netboot_status)
         self.netboot.load_now()
-        self.project_server = None   # Projektübersicht (I-034): Webserver erst beim ersten Aufruf
+        self.project_server = None   # Projektübersicht: Webserver erst beim ersten Aufruf
         self.virsh = vm.Virsh()
         self.vm_states: dict[str, str] = {}        # libvirt-Name → Zustand (alle VM_POLL s)
         self.vm_loaded = False                     # Zustände mindestens einmal gelesen
@@ -203,7 +203,7 @@ class MainWindow(Gtk.ApplicationWindow):
         paned.set_position(760)
 
         self.statusbar = Gtk.Statusbar()
-        self.usb_jobs = UsbJobsBar(self, self.jobs)   # Ä-052: Auftragsliste „USB-Vorgänge“ (nur wenn welche da)
+        self.usb_jobs = UsbJobsBar(self, self.jobs)   # Auftragsliste „USB-Vorgänge“ (nur wenn welche da)
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         root.pack_start(self._build_menubar(), False, False, 0)
         root.pack_start(paned, True, True, 0)
@@ -221,7 +221,7 @@ class MainWindow(Gtk.ApplicationWindow):
         GLib.idle_add(lambda: (self.refresh_nas_status(auto_mount=True), False)[1])
         GLib.timeout_add_seconds(NAS_POLL, self.refresh_nas_status)
         GLib.idle_add(lambda: (self.sync_netboot(), False)[1])  # Freigabeliste nach Geräteänderungen nachführen
-        GLib.timeout_add_seconds(pxestatus.POLL_SECONDS, self.netboot.poll)   # B-032: im Hintergrund
+        GLib.timeout_add_seconds(pxestatus.POLL_SECONDS, self.netboot.poll)   # liest im Hintergrund
         GLib.timeout_add_seconds(60, self._automation_tick)    # Automatisierung nach 3 Tagen wieder einschalten
         GLib.idle_add(lambda: (self.vm_poll(), False)[1])
         GLib.timeout_add_seconds(VM_POLL, lambda: (self.vm_poll(), True)[1])
@@ -312,7 +312,7 @@ class MainWindow(Gtk.ApplicationWindow):
         dlg.destroy()
 
     def open_project_overview(self) -> None:
-        """Extras → Projektübersicht … (I-034): lokaler Webserver (127.0.0.1 + Token), Seite im Browser."""
+        """Extras → Projektübersicht …: lokaler Webserver (127.0.0.1 + Token), Seite im Browser."""
         if self.project_server is None:
             from okula_recovery.projekt_server import ProjectServer
             server = ProjectServer(lambda: projekt.project_dir(config.load().project_dir))
@@ -336,8 +336,8 @@ class MainWindow(Gtk.ApplicationWindow):
         self.pxe_dialog.connect("destroy", lambda _d: setattr(self, "pxe_dialog", None))
 
     def netboot_ready(self) -> tuple[bool, str]:
-        """Kann ein Gerät jetzt per Netzwerk starten? (bereit, Grund falls nicht). B-032: aus dem zuletzt im
-        Hintergrund gelesenen Zustand – läuft bei jeder Aktualisierung der Geräteliste, darum kein systemctl hier."""
+        """Kann ein Gerät jetzt per Netzwerk starten? (bereit, Grund falls nicht). Läuft bei jeder Aktualisierung
+        der Geräteliste, darum der zuletzt im Hintergrund gelesene Zustand statt systemctl."""
         return self.netboot.ready()
 
     def _on_netboot_status(self) -> None:
@@ -378,7 +378,7 @@ class MainWindow(Gtk.ApplicationWindow):
     def sync_netboot(self, after=None) -> None:
         """Läuft der Netzwerkstart, die MAC-Freigabeliste des Dienstes auf den Stand der Geräte bringen.
         after() danach (auch ohne Netzwerkstart) – z. B. eine VM erst einschalten, wenn die Startart gilt.
-        B-032: ob der Dienst läuft, wird im Hintergrund frisch gelesen; danach geht es im Hauptthread weiter."""
+        Ob der Dienst läuft, wird im Hintergrund frisch gelesen; danach geht es im Hauptthread weiter."""
         self.netboot.refresh(then=lambda: self._sync_netboot(after))
 
     def _sync_netboot(self, after=None) -> None:
@@ -446,7 +446,7 @@ class MainWindow(Gtk.ApplicationWindow):
         except (OSError, ValueError) as e:
             confirm_error(parent, f"Wake-on-LAN nicht gesendet: {e}")
             return
-        if with_agent:      # Ä-048 (R-ui 5): erst nach dem Senden vormerken – sonst bliebe sie bei Fehler stehen
+        if with_agent:      # erst nach dem Senden vormerken – sonst bliebe sie bei Fehler stehen
             self.request_agent(dev, True)
         what = "Einschalten + Agent" if with_agent else "Einschalten"
         self.store.add_history(dev, "notiz", f"{what} per Wake-on-LAN gesendet ({', '.join(macs)})")
@@ -537,7 +537,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def restart(self) -> None:
         """Neu starten (nach dem Import: Einstellungen, Schlüssel und Geräte frisch laden)."""
-        # Ä-048 (R-ui 6): execve überspringt destroy und atexit – das Demo-Gerät liefe sonst verwaist mit dem
+        # execve überspringt destroy und atexit – das Demo-Gerät liefe sonst verwaist mit dem
         # alten Schlüssel weiter
         self.set_demo(False)
         env = dict(os.environ)
@@ -654,7 +654,7 @@ class MainWindow(Gtk.ApplicationWindow):
         icon = Gtk.CellRendererPixbuf()
         col.pack_start(icon, False)
         col.add_attribute(icon, "icon-name", self.C_ICON)
-        self._img_colors: dict[tuple[str, str], str] = {}   # (Bereich, Ordner-rel) → Farbe (I-043)
+        self._img_colors: dict[tuple[str, str], str] = {}   # (Bereich, Ordner-rel) → Farbe
         dot = Gtk.CellRendererText()
         col.pack_start(dot, False)
         col.set_cell_data_func(dot, lambda _c, cell, model, it, _d=None: color_dot_cell(
@@ -675,7 +675,7 @@ class MainWindow(Gtk.ApplicationWindow):
             c = Gtk.TreeViewColumn(title, cell, text=idx)
             c.set_resizable(True)
             view.append_column(c)
-        # Geprüft: ✔ Datum (grün) / ✖ beschädigt (rot) / leer – aus dem Prüfergebnis des Images (I-007)
+        # Geprüft: ✔ Datum (grün) / ✖ beschädigt (rot) / leer – aus dem Prüfergebnis des Images
         cell = Gtk.CellRendererText()
         c = Gtk.TreeViewColumn("Geprüft", cell)
         c.set_cell_data_func(cell, self._check_cell)
@@ -683,8 +683,8 @@ class MainWindow(Gtk.ApplicationWindow):
         c.set_min_width(115)
         view.append_column(c)
         self._image_checks: dict[str, dict | None] = {}   # Image-Pfad → letztes Prüfergebnis
-        self._image_info: dict[str, nas.ImageInfo] = {}   # Image-Pfad → Angaben aus dem letzten Scan (Ä-048)
-        self._demo_tree: archive.Tree | None = None       # Images im Demo-Speicher (Ä-027)
+        self._image_info: dict[str, nas.ImageInfo] = {}   # Image-Pfad → Angaben aus dem letzten Scan
+        self._demo_tree: archive.Tree | None = None       # Images im Demo-Speicher
         self._old_demo_images: list[nas.ImageInfo] = []   # frühere Demo-Images auf dem NAS (ausgeblendet)
         self.checking: set[str] = set()                    # werden gerade geprüft (Löschen gesperrt)
         remember_columns(view, "images", {"Name": 260})
@@ -847,7 +847,7 @@ class MainWindow(Gtk.ApplicationWindow):
         return True
 
     def _is_master(self, path: str) -> bool:
-        """Master-Markierung laut letztem Scan (Ä-048: kein Dateizugriff im Hauptthread beim Rechtsklick)."""
+        """Master-Markierung laut letztem Scan (kein Dateizugriff im Hauptthread beim Rechtsklick)."""
         info = self._image_info.get(path)
         return info is not None and info.master
 
@@ -879,7 +879,7 @@ class MainWindow(Gtk.ApplicationWindow):
         old = list(self._old_demo_images)
         if root is None or not old:
             return
-        busy = [i for i in old if self.jobs.in_use(i.path)]      # B-026: wird gerade zurückgespielt → bleibt
+        busy = [i for i in old if self.jobs.in_use(i.path)]      # wird gerade zurückgespielt → bleibt
         old = [i for i in old if i not in busy]
         if busy:
             self.status(f"{len(busy)} Demo-Image{'s' if len(busy) != 1 else ''} übersprungen – wird gerade "
@@ -943,7 +943,7 @@ class MainWindow(Gtk.ApplicationWindow):
                 add("Löschen (nur leer)", lambda: self.on_delete_image(None))
 
     def set_archive_folder_color(self, area: str, rel: str, key: str | None) -> None:
-        """Farbe eines Archiv- bzw. OS-Ordners setzen oder entfernen (I-043)."""
+        """Farbe eines Archiv- bzw. OS-Ordners setzen oder entfernen."""
         root = self._nas_root()
         if root is None:
             return
@@ -994,7 +994,7 @@ class MainWindow(Gtk.ApplicationWindow):
             self.status("Zuerst rechts im Reiter „Images“ ein Disk- oder Clonezilla-Image wählen")
             return
         path = model[it][self.C_PATH]
-        info = self._image_info.get(path)      # Ä-048: aus dem letzten Scan statt Datei lesen
+        info = self._image_info.get(path)      # aus dem letzten Scan statt Datei lesen
         if model[it][self.C_AREA] == "demo" or (info is not None and info.demo):
             confirm_error(self, "Das ist ein Demo-Image (Attrappe vom Demo-Gerät) – daraus lässt sich kein "
                                 "Restore-Stick erstellen.")
@@ -1014,7 +1014,7 @@ class MainWindow(Gtk.ApplicationWindow):
         run_async(op, finished)
 
     def _in_use(self, what: str, *paths: str | Path, parent: Gtk.Window | None = None) -> bool:
-        """B-026: Liest ein laufender Auftrag einen der Pfade (bzw. etwas darin)? Dann Meldung, True = nichts tun."""
+        """Liest ein laufender Auftrag einen der Pfade (bzw. etwas darin)? Dann Meldung, True = nichts tun."""
         job = self.jobs.in_use(*paths)
         if job is None:
             return False
@@ -1060,7 +1060,7 @@ class MainWindow(Gtk.ApplicationWindow):
         if kind == "iso":
             path = model[it][self.C_PATH]
             old = os.path.basename(path)
-            if self._in_use(f"„{old}“", path):          # B-026
+            if self._in_use(f"„{old}“", path):
                 return
             new = ask_text(self, "ISO umbenennen", f"Neuer Name für „{old}“:", old)
             if new and new.strip() != old:
@@ -1068,7 +1068,7 @@ class MainWindow(Gtk.ApplicationWindow):
             return
         if kind == "osfolder" and "/" in rel:
             old = rel.rsplit("/", 1)[-1]
-            if self._in_use(f"Ordner „{rel}“", os.path.join(root, oslib.OS_DIR, rel)):      # B-026
+            if self._in_use(f"Ordner „{rel}“", os.path.join(root, oslib.OS_DIR, rel)):
                 return
             new = ask_text(self, "Ordner umbenennen", f"Neuer Name für „{old}“:", old)
             if new and new.strip() != old:
@@ -1079,7 +1079,7 @@ class MainWindow(Gtk.ApplicationWindow):
             return
         rel = model[it][self.C_REL]
         old = rel.rsplit("/", 1)[-1]
-        if self._in_use(f"Ordner „{rel}“", os.path.join(root, archive.ARCHIVE_DIR, rel)):      # B-026
+        if self._in_use(f"Ordner „{rel}“", os.path.join(root, archive.ARCHIVE_DIR, rel)):
             return
         new = ask_text(self, "Ordner umbenennen", f"Neuer Name für „{old}“:", old)
         if new and new.strip() != old:
@@ -1148,7 +1148,7 @@ class MainWindow(Gtk.ApplicationWindow):
         root = self._nas_root()
         if root is None:
             return
-        # B-026: liest ein laufender Auftrag das Image/die ISO bzw. etwas im Ordner → nicht verschieben
+        # liest ein laufender Auftrag das Image/die ISO bzw. etwas im Ordner → nicht verschieben
         busy = (lambda: self._in_use(f"Ordner „{rel}“", os.path.join(root, archive.ARCHIVE_DIR, rel))) \
             if kind == "folder" else (lambda: self._in_use(f"„{os.path.basename(path)}“", path))
         if kind == "iso":
@@ -1267,7 +1267,7 @@ class MainWindow(Gtk.ApplicationWindow):
         try:
             paths = local_files(selection.get_uris() or [])
         finally:
-            Gtk.drag_finish(ctx, bool(paths), False, time_)     # Ä-048 (R-ui 7): immer, sonst hängt der Drag
+            Gtk.drag_finish(ctx, bool(paths), False, time_)     # immer, sonst hängt der Drag
         rel = self.files_rel
         hit = view.get_dest_row_at_pos(x, y)
         if hit is not None:
@@ -1292,7 +1292,7 @@ class MainWindow(Gtk.ApplicationWindow):
             self.copy_to_nas(paths, self.files_rel)
 
     def open_software_library(self) -> None:
-        """Extras → „Software-Bibliothek …“ (Ä-041). Läuft das Demo-Gerät, zeigt das Fenster die Bibliothek im
+        """Extras → „Software-Bibliothek …“. Läuft das Demo-Gerät, zeigt das Fenster die Bibliothek im
         Demo-Speicher (das NAS bleibt unberührt), sonst die auf dem NAS."""
         from okula_recovery import software
         from okula_recovery.software_ui import SoftwareLibraryWindow
@@ -1316,8 +1316,8 @@ class MainWindow(Gtk.ApplicationWindow):
         self.software_window = SoftwareLibraryWindow(self, root, where)
 
     def cleanup_software_folder(self, root: str) -> None:
-        """Ä-041: Beschreibungen von I-020 in Verteilen/Software entfernen (nur diese) und Reste abgebrochener
-        Ladevorgänge der Bibliothek – im Hintergrund, Ergebnis in die Statuszeile und auf stderr (Log)."""
+        """Alte Beschreibungen (vor der Bibliothek) in Verteilen/Software entfernen (nur diese) und Reste
+        abgebrochener Ladevorgänge der Bibliothek – im Hintergrund, Ergebnis in die Statuszeile und auf stderr (Log)."""
         from okula_recovery import software
 
         def work():
@@ -1382,7 +1382,7 @@ class MainWindow(Gtk.ApplicationWindow):
     # ---------- Dateiverwaltung NAS ----------
 
     def _nas_root(self) -> str | None:
-        """Einhängepunkt des NAS, wenn verbunden. Ä-048 (R-ui 2): nur der Zwischenspeicher der letzten
+        """Einhängepunkt des NAS, wenn verbunden. Nur der Zwischenspeicher der letzten
         Hintergrund-Abfrage (refresh_nas_status) – eine Mount-Prüfung hängt bei totem CIFS den Hauptthread."""
         return self.nas_mount.root
 
@@ -1415,7 +1415,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def open_folder(self, rel: str) -> None:
         root = self._nas_root()
-        # Ä-048 (R-ui 4): neuer Lauf – ein langsameres Ergebnis eines früheren Ordners wird verworfen
+        # neuer Lauf – ein langsameres Ergebnis eines früheren Ordners wird verworfen
         done = self._folder_run.guard(lambda r: self._on_folder(root, rel, r))
         self.file_store.clear()
         if root is None:
@@ -1481,7 +1481,7 @@ class MainWindow(Gtk.ApplicationWindow):
         root, names = self._nas_root(), self._selected_files()
         if not root or len(names) != 1:
             return
-        if self._in_use(f"„{names[0]}“", os.path.join(root, self.files_rel, names[0])):       # B-026
+        if self._in_use(f"„{names[0]}“", os.path.join(root, self.files_rel, names[0])):
             return
         new = ask_text(self, "Umbenennen", f"Neuer Name für „{names[0]}“:", names[0])
         if new and new != names[0]:
@@ -1502,12 +1502,12 @@ class MainWindow(Gtk.ApplicationWindow):
             return
         if model[it][self.C_KIND] == "folder":
             rel = model[it][self.C_REL]
-            if not self._in_use(f"Ordner „{rel}“", os.path.join(root, archive.ARCHIVE_DIR, rel)):     # B-026
+            if not self._in_use(f"Ordner „{rel}“", os.path.join(root, archive.ARCHIVE_DIR, rel)):
                 self._archive_op(lambda: archive.delete_folder(root, rel), f"Ordner „{rel}“ gelöscht")
             return
         if model[it][self.C_KIND] == "osfolder" and "/" in model[it][self.C_REL]:
             rel = model[it][self.C_REL]
-            if not self._in_use(f"Ordner „{rel}“", os.path.join(root, oslib.OS_DIR, rel)):            # B-026
+            if not self._in_use(f"Ordner „{rel}“", os.path.join(root, oslib.OS_DIR, rel)):
                 self._archive_op(lambda: oslib.delete_folder(root, rel), f"Ordner „{rel}“ gelöscht")
             return
         if model[it][self.C_KIND] == "iso":
@@ -1535,7 +1535,7 @@ class MainWindow(Gtk.ApplicationWindow):
     def _confirm_delete(self, root: str, rel: str, names: list[str], parent: Gtk.Window | None = None,
                         extra: str = "") -> None:
         """Erst Umfang zählen (kann bei Images dauern), dann nachfragen, dann löschen.
-        B-026: liest ein laufender Auftrag einen der Einträge (bzw. etwas darin) → Meldung, nichts löschen."""
+        Liest ein laufender Auftrag einen der Einträge (bzw. etwas darin) → Meldung, nichts löschen."""
         paths = [os.path.join(root, rel, n) for n in names]
         what = f"„{names[0]}“" if len(names) == 1 else f"{len(names)} Einträge"
         if self._in_use(what, *paths, parent=parent):
@@ -1580,7 +1580,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def refresh_nas_status(self, auto_mount: bool = False) -> bool:
         """Kurzstatus im Hintergrund abfragen (Timer: True = weiterlaufen). Läuft schon eine Abfrage, nicht doppelt;
-        hängt sie zu lange (CIFS antwortet nicht), gilt das NAS als nicht verbunden (Ä-048)."""
+        hängt sie zu lange (CIFS antwortet nicht), gilt das NAS als nicht verbunden."""
         if self.nas_mount.begin():
             cfg = self.cfg.nas
             run_async(lambda: nas.quick_status(cfg, auto_mount), lambda st: self._on_nas_status(st, cfg.mount_point))
@@ -1622,7 +1622,7 @@ class MainWindow(Gtk.ApplicationWindow):
         if st.state != self.nas_state:
             self.nas_state = st.state
             if st.state == "ok" and self._nas_root():
-                self.cleanup_software_folder(self._nas_root())     # Ä-041: einmal je Verbindung
+                self.cleanup_software_folder(self._nas_root())     # einmal je Verbindung
             # Wechsel verbunden ↔ getrennt: Listen neu laden bzw. leeren
             self.refresh_images()
             self.refresh_files()
@@ -1665,13 +1665,13 @@ class MainWindow(Gtk.ApplicationWindow):
                 saved = e
             return tree, systems, saved, demo_tree, demo_saved
 
-        # Ä-048 (R-ui 4): mehrere Läufe kurz nacheinander (Auftragsende, Löschen, Timer) – nur der zuletzt
+        # mehrere Läufe kurz nacheinander (Auftragsende, Löschen, Timer) – nur der zuletzt
         # gestartete zählt, sonst zeigt ein langsamer alter Scan z. B. ein gelöschtes Image wieder
         run_async(work, self._images_run.guard(self._on_images))
 
     def _image_row(self, img: nas.ImageInfo, rel: str, area: str) -> list:
         self._image_checks[str(img.path)] = img.check
-        self._image_info[str(img.path)] = img     # Ä-048: Master/Demo fürs Kontextmenü ohne NAS-Zugriff
+        self._image_info[str(img.path)] = img     # Master/Demo fürs Kontextmenü ohne NAS-Zugriff
         tip = str(img.path) + ("\n" + imagecheck.tooltip(img.check) if imagecheck.checkable(img) else "")
         return [IMAGE_ICONS.get(img.kind, FILE_IMAGE_ICON), ("★ Master · " if img.master else "") + img.name,
                 img.kind, nas.format_size(img.size),
@@ -1687,7 +1687,7 @@ class MainWindow(Gtk.ApplicationWindow):
         else:
             cell.set_property("markup", imagecheck.cell(self._image_checks.get(path)))
 
-    # ---------- Image prüfen (I-007) ----------
+    # ---------- Image prüfen ----------
 
     def check_folder(self, rel: str | None) -> None:
         """Alle Images eines Ordners (mit Unterordnern) prüfen; rel=None = „Nicht einsortiert“."""
@@ -1740,7 +1740,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def _check_history(self, path: str, res: dict) -> None:
         """Eintrag im Verlauf des Geräts, zu dem das Image gehört (Okula-Images: Herkunft aus okula-image.json).
-        Ä-048: die Herkunft wird im Hintergrund gelesen (NAS), der Eintrag danach im Hauptthread geschrieben."""
+        Die Herkunft wird im Hintergrund gelesen (NAS), der Eintrag danach im Hauptthread geschrieben."""
         run_async(lambda: hintergrund.image_source(path),
                   lambda src: self._check_history_done(path, res, src))
 
@@ -1967,7 +1967,7 @@ class MainWindow(Gtk.ApplicationWindow):
         rel_path = os.path.relpath(b.path, root)
         if rel_path.startswith(".."):
             return
-        if self._in_use("Dieses Backup", b.path, parent=parent):       # B-026: gemeinsame Prüfung
+        if self._in_use("Dieses Backup", b.path, parent=parent):
             return
         extra = f"{b.device} · {b.created:%d.%m.%Y %H:%M} · {b.summary}\n" + (f"Notiz: {b.note}\n" if b.note else "")
         self._confirm_delete(root, nasfiles.parent(rel_path), [os.path.basename(rel_path)], parent, extra + "\n")
@@ -2111,7 +2111,7 @@ class MainWindow(Gtk.ApplicationWindow):
         icon = Gtk.CellRendererPixbuf()
         col.pack_start(icon, False)
         col.add_attribute(icon, "icon-name", self.D_ICON)
-        self._dev_colors: dict[str, str] = {}   # Ordner-rel → Farbe (I-043)
+        self._dev_colors: dict[str, str] = {}   # Ordner-rel → Farbe
         dot = Gtk.CellRendererText()
         col.pack_start(dot, False)
         col.set_cell_data_func(dot, lambda _c, cell, model, it, _d=None: color_dot_cell(
@@ -2177,7 +2177,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self.btn_restore.connect("clicked", lambda _b: self._with_device(self.start_restore))
         for b in (self.btn_open, self.btn_image, self.btn_restore):
             actions.pack_start(b, False, False, 0)
-        # Neustart in Windows / in den Agent (Ä-045) und Symbol Herunterfahren (rechts, abgesetzt)
+        # Neustart in Windows / in den Agent und Symbol Herunterfahren (rechts, abgesetzt)
         self.power_buttons = power_buttons(lambda action: self._with_device(lambda d: self.power(d, action)))
         for b in reversed(self.power_buttons.values()):
             actions.pack_end(b, False, False, 0)
@@ -2207,7 +2207,7 @@ class MainWindow(Gtk.ApplicationWindow):
         auto = self.automation.text(dev)
         if what:
             return what, fraction, eta
-        tag = vm.GUEST_AGENT_TAG if self.vm_guest_agent(dev) else ""     # I-041: Kennzeichen in der Liste
+        tag = vm.GUEST_AGENT_TAG if self.vm_guest_agent(dev) else ""     # Kennzeichen in der Liste
         if agent is None:
             return " · ".join(p for p in (self.vm_state_text(dev) if dev.is_vm else "nicht verbunden", tag, auto)
                               if p), None, ""
@@ -2261,7 +2261,7 @@ class MainWindow(Gtk.ApplicationWindow):
         for dev in new:
             store.append(unsorted, self._device_values(dev))
         vms = self.store.in_folder(devices.VM_FOLDER)
-        if vms or vm.available():     # fester Ordner, keine Unterordner (I-001)
+        if vms or vm.available():     # fester Ordner, keine Unterordner
             folder = store.append(None, ["computer-symbolic", f"{devices.VM_FOLDER} ({len(vms)})", "", "", "", "",
                                          "", "vmfolder", devices.VM_FOLDER] + self.NO_PROGRESS)
             for dev in vms:
@@ -2415,7 +2415,7 @@ class MainWindow(Gtk.ApplicationWindow):
             send.set_submenu(sub)
             menu.append(send)
             add("Windows anpassen …", lambda: self.on_tweak_windows(dev), ready)
-            add("Software installieren …", lambda: self.on_install_software(dev), ready)     # Ä-044
+            add("Software installieren …", lambda: self.on_install_software(dev), ready)
             menu.append(Gtk.SeparatorMenuItem())   # Strom abgesetzt von den Aufträgen
         if dev is not None and dev.is_vm:
             # VM: Einschalten, Bildschirm, Ausschalten … über libvirt statt Wake-on-LAN
@@ -2445,7 +2445,7 @@ class MainWindow(Gtk.ApplicationWindow):
             return True
         if dev is not None:
             add("Herunterfahren", lambda: self.power(dev, "poweroff"), ready)
-            for target in (neustart.WINDOWS, neustart.AGENT):        # Ä-045: zwei eindeutige Neustart-Einträge
+            for target in (neustart.WINDOWS, neustart.AGENT):
                 why = self.reboot_why(dev, target)
                 item = Gtk.MenuItem(label=neustart.LABELS[target], sensitive=not why)
                 item.set_tooltip_text(why or neustart.TIPS[target])
@@ -2510,7 +2510,7 @@ class MainWindow(Gtk.ApplicationWindow):
         return True
 
     def _device_color_item(self, rel: str) -> Gtk.MenuItem:
-        """„Farbe …“ für einen Ordner der Geräteliste (I-043)."""
+        """„Farbe …“ für einen Ordner der Geräteliste."""
         def op(key: str | None) -> None:
             if rel == devices.VM_FOLDER:
                 self.store.ensure_vm_folder()      # Ordner gibt es erst mit der ersten VM
@@ -2591,7 +2591,7 @@ class MainWindow(Gtk.ApplicationWindow):
             self.forget_bitlocker(dev)
 
     def forget_bitlocker(self, dev: devices.Device) -> None:
-        """I-012: Gerät gelöscht → hinterlegte BitLocker-Schlüssel mit löschen (Root-Helfer, im Hintergrund)."""
+        """Gerät gelöscht → hinterlegte BitLocker-Schlüssel mit löschen (Root-Helfer, im Hintergrund)."""
         def done(result) -> None:
             if isinstance(result, Exception):
                 self.status(f"BitLocker-Schlüssel von „{dev.name}“ nicht entfernt: {result}")
@@ -2655,7 +2655,7 @@ class MainWindow(Gtk.ApplicationWindow):
             win.refresh()
         return True
 
-    # ---------- Virtuelle Maschinen (I-001) ----------
+    # ---------- Virtuelle Maschinen ----------
 
     def vm_poll(self) -> None:
         """Zustand aller VMs lesen (ein virsh-Aufruf, im Hintergrund) und die Anzeige nachführen."""
@@ -2793,7 +2793,7 @@ class MainWindow(Gtk.ApplicationWindow):
             ok = dlg.run() == Gtk.ResponseType.OK
             profile_name, name = dlg.values()
             p = vm.profile(profile_name)
-            p.guest_agent = dlg.guest_agent()            # I-041
+            p.guest_agent = dlg.guest_agent()
             dlg.destroy()
             if not ok:
                 return
@@ -2812,7 +2812,7 @@ class MainWindow(Gtk.ApplicationWindow):
                     "Gerätefenster")
         self.open_device(dev)
 
-    # ---------- Digitaler Zwilling (I-001 Auftrag 3) ----------
+    # ---------- Digitaler Zwilling ----------
 
     def twin_why(self, dev: devices.Device) -> str:
         """Warum „VM mit dieser Hardware erstellen …“ nicht geht ("" = möglich)."""
@@ -2977,7 +2977,7 @@ class MainWindow(Gtk.ApplicationWindow):
             confirm_error(parent, why)
             return
         name = dev.vm["name"]
-        if mode == "normal" and vm.blank_disk(dev.inventory, dev.history):     # Ä-036: noch nie ein System
+        if mode == "normal" and vm.blank_disk(dev.inventory, dev.history):     # noch nie ein System
             answer = ask_blank_disk(parent, dev.name)
             if not answer:
                 return
@@ -3060,7 +3060,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def vm_shutdown(self, dev: devices.Device) -> None:
         """Herunterfahren ohne Agent: Signal an das Betriebssystem der VM (ACPI). Neustarts laufen über
-        reboot_to (Ä-045), darum hier nur Herunterfahren (Ä-048, R-ui 8)."""
+        reboot_to, darum hier nur Herunterfahren."""
         parent = self._parent_for(dev)
         why = self.vm_why(dev, "stop")
         if why:
@@ -3109,7 +3109,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self._vm_task(lambda: (self.virsh.get_profile(name), len(self.virsh.snapshots(name))), dev=dev, after=edit)
 
     def _vm_guest_flag(self, dev: devices.Device, p: vm.VmProfile) -> None:
-        """I-041: Gastagent laut Profil im Geräteeintrag vermerken (Kennzeichen in Liste und Gerätefenster,
+        """Gastagent laut Profil im Geräteeintrag vermerken (Kennzeichen in Liste und Gerätefenster,
         Warnung beim Master) – ohne virsh-Aufruf beim Zeichnen der Liste."""
         if bool(dev.vm.get("guest_agent")) == p.guest_agent:
             return
@@ -3125,7 +3125,7 @@ class MainWindow(Gtk.ApplicationWindow):
         return dev.is_vm and bool(dev.vm.get("guest_agent"))
 
     def warn_guest_agent_master(self, parent: Gtk.Window, dev: devices.Device | None) -> bool:
-        """I-041: Master bzw. Image aus einer VM mit Gastagent → Warnung (nicht sperren). True = weiter."""
+        """Master bzw. Image aus einer VM mit Gastagent → Warnung (nicht sperren). True = weiter."""
         if dev is None or not self.vm_guest_agent(dev):
             return True
         return confirm(parent, f"„{dev.name}“ ist eine VM mit Gastagent", vm.GUEST_AGENT_MASTER_WARNING,
@@ -3164,10 +3164,10 @@ class MainWindow(Gtk.ApplicationWindow):
 
         self._vm_task(work, dev=dev, after=after)
 
-    # ---------- Snapshots (I-001 Auftrag 4) ----------
+    # ---------- Snapshots ----------
 
     def _snapshot_info(self, dev: devices.Device) -> dict:
-        """Stand des Geräteeintrags zum Snapshot: Disks und Systeme aus dem Inventar, Disk leer (Ä-036).
+        """Stand des Geräteeintrags zum Snapshot: Disks und Systeme aus dem Inventar, Disk leer.
         Beim Zurücksetzen gilt wieder dieser Stand."""
         inv = dev.inventory
         return {"disks": json.loads(json.dumps(inv.get("disks") or [])),
@@ -3369,7 +3369,7 @@ class MainWindow(Gtk.ApplicationWindow):
             return
         s = automation.settings(dev)
         s.enabled = not s.enabled
-        missing = self.automation.problems(dev, s)       # Ä-048: NAS-Teil aus dem Hintergrund (zwischengespeichert)
+        missing = self.automation.problems(dev, s)       # NAS-Teil aus dem Hintergrund (zwischengespeichert)
         if s.enabled and missing:
             win = self.open_device(dev)
             win.show_automation()
@@ -3383,7 +3383,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self.save_automation(dev, s)
 
     def confirm_automation(self, dev: devices.Device, s: automation.Settings, parent: Gtk.Window) -> bool:
-        """Rückfrage beim Einschalten von Hand (Ä-007; Häkchen Auto und Schalter im Reiter). True = einschalten."""
+        """Rückfrage beim Einschalten von Hand (Häkchen Auto und Schalter im Reiter). True = einschalten."""
         root = self.root_for(dev)
         chosen = next((i for i in self.restorable_images(dev)
                        if root and s.image and str(i.path) == str(Path(root) / s.image)), None)
@@ -3507,7 +3507,7 @@ class MainWindow(Gtk.ApplicationWindow):
         run_async(work, done)
 
     def set_master_image(self, path: str, on: bool) -> None:
-        """Master-Markierung setzen/entfernen. Ä-048: Herkunft lesen und Markierung schreiben im Hintergrund (NAS)."""
+        """Master-Markierung setzen/entfernen. Herkunft lesen und Markierung schreiben im Hintergrund (NAS)."""
         def write() -> None:
             def done(result) -> None:
                 if isinstance(result, Exception):
@@ -3523,12 +3523,12 @@ class MainWindow(Gtk.ApplicationWindow):
             return
 
         def checked(src) -> None:
-            if self.warn_guest_agent_master(self, self._source_device(src)):     # I-041
+            if self.warn_guest_agent_master(self, self._source_device(src)):
                 write()
         run_async(lambda: hintergrund.image_source(path), checked)
 
     def on_send_folders(self, dev: devices.Device, preset: str = "") -> None:
-        """Ordner senden: Test Files direkt, Software und Content (oder ohne Vorgabe) über die Auswahl (Ä-051)."""
+        """Ordner senden: Test Files direkt, Software und Content (oder ohne Vorgabe) über die Auswahl."""
         parent = self._parent_for(dev)
         agent = self._ready_agent(dev, parent)
         root = self.root_for(dev)
@@ -3543,7 +3543,7 @@ class MainWindow(Gtk.ApplicationWindow):
                                   "verschlüsselt) – Inventar neu einlesen.")
             return
         if preset == "testfiles":
-            # Ä-048: Ordner „Verteilen“ im Hintergrund anlegen (R-ui 3: NAS schreibgeschützt/weg → Meldung)
+            # Ordner „Verteilen“ im Hintergrund anlegen (NAS schreibgeschützt/weg → Meldung)
             def ensured(result) -> None:
                 if isinstance(result, Exception):
                     confirm_error(parent, "Ordner „Verteilen“ auf dem NAS nicht nutzbar: "
@@ -3552,7 +3552,7 @@ class MainWindow(Gtk.ApplicationWindow):
                 self._send_folders(dev, agent, disk, root, distribute.items_for(False, True, []), parent)
             run_async(lambda: distribute.ensure(root), ensured)
             return
-        dlg = SendFoldersDialog(parent, root, dev.name)    # liest und legt im Hintergrund an (Ä-048)
+        dlg = SendFoldersDialog(parent, root, dev.name)    # liest und legt im Hintergrund an
         ok = dlg.run() == Gtk.ResponseType.OK
         items = dlg.items()
         dlg.destroy()
@@ -3575,7 +3575,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self.open_device(dev).show_jobs()
 
     def on_tweak_windows(self, dev: devices.Device) -> None:
-        """Windows anpassen (I-039): Dialog, Skript im Tool erzeugen, Agent legt es als Startskript ab."""
+        """Windows anpassen: Dialog, Skript im Tool erzeugen, Agent legt es als Startskript ab."""
         parent = self._parent_for(dev)
         agent = self._ready_agent(dev, parent)
         if agent is None:
@@ -3613,7 +3613,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self.open_device(dev).show_jobs()
 
     def on_install_software(self, dev: devices.Device) -> None:
-        """Software installieren an einem Gerät mit Windows (Ä-044): gleiche Bereitschaft wie Windows anpassen,
+        """Software installieren an einem Gerät mit Windows: gleiche Bereitschaft wie Windows anpassen,
         Auswahl aus der Software-Bibliothek, der Agent legt Installer und Startskript ab (wie Danach anpassen)."""
         from okula_recovery.software_ui import SoftwareInstallDialog
         parent = self._parent_for(dev)
@@ -3707,7 +3707,7 @@ class MainWindow(Gtk.ApplicationWindow):
     def _device_for_agent(self, info: discovery.AgentInfo) -> devices.Device | None:
         dev_id = self.device_of_agent.get(info.agent_id, "")
         if dev_id and info.agent_id not in self.inv_seen and self.store.agent_ambiguous(info.agent_id):
-            dev_id = ""   # B-033: Kennung ab Werk an mehreren Geräten – erst nach dem Inventar (MAC/Disk) zuordnen
+            dev_id = ""   # Kennung ab Werk an mehreren Geräten – erst nach dem Inventar (MAC/Disk) zuordnen
         dev = self.store.devices.get(dev_id)
         if dev is None:
             # Ohne Inventar nur über die Agent-ID (Board-UUID) – eine MAC kann von einem geteilten
@@ -3720,7 +3720,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def _agent_key(self, info: discovery.AgentInfo) -> str:
         """Agent-ID im Tool. Melden sich zwei Geräte mit derselben ID (gleiche Board-UUID ab Werk), aber
-        verschiedener MAC, bekommt das zweite „ID@MAC“ – ein Gerät sendet immer dieselbe MAC (B-001)."""
+        verschiedener MAC, bekommt das zweite „ID@MAC“ – ein Gerät sendet immer dieselbe MAC."""
         aid, mac = info.agent_id, (info.mac or "").lower()
         alias = f"{aid}@{mac}"
         if alias in self.agents or alias in self.device_of_agent or \
@@ -3733,7 +3733,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def _on_agent(self, info: discovery.AgentInfo) -> bool:
         info.agent_id = aid = self._agent_key(info)
-        if not discovery.room_for(self.agents, aid):      # Ä-048 (R-client 6): Obergrenze verbundener Agents
+        if not discovery.room_for(self.agents, aid):      # Obergrenze verbundener Agents
             return False
         self.agents[aid] = info
         dev = self._device_for_agent(info)
@@ -3743,7 +3743,7 @@ class MainWindow(Gtk.ApplicationWindow):
                 and time.monotonic() >= self.inv_retry.get(aid, 0.0):
             self.fetch_inventory(info)
         elif not info.control_port and dev is None and aid not in self.unknown_noted:
-            # Ä-048 (R-client 6): ohne Steuerdienst (alter Stick, Stick ohne Schlüssel) kein neues Gerät aus dem
+            # ohne Steuerdienst (alter Stick, Stick ohne Schlüssel) kein neues Gerät aus dem
             # Beacon – erfasst wird nur nach erfolgreichem Inventar-Abruf mit dem Schlüssel
             self.unknown_noted.add(aid)
             self.status(f"Agent an {info.ip} ohne Steuerdienst (Stick zu alt oder ohne Schlüssel) – nicht erfasst. "
@@ -3765,7 +3765,7 @@ class MainWindow(Gtk.ApplicationWindow):
                     self.status(f"Inventar von {current.ip} nicht lesbar: {result}")
                     self.update_device_rows()
                     return
-                # Ä-048 (R-client 6): kein Gerät aus dem Beacon anlegen – nur nach erfolgreichem Abruf mit dem
+                # kein Gerät aus dem Beacon anlegen – nur nach erfolgreichem Abruf mit dem
                 # Schlüssel. Später noch einmal versuchen (Agent startet evtl. noch).
                 self.inv_retry[aid] = time.monotonic() + INV_RETRY
                 self.status(f"Agent an {current.ip} nicht erfasst – Inventar nicht lesbar: {result}")
@@ -3780,7 +3780,7 @@ class MainWindow(Gtk.ApplicationWindow):
             for dev_id, a in list(self.online.items()):
                 if a == aid and dev_id != dev.id:  # vorläufige Zuordnung war falsch
                     del self.online[dev_id]
-                    self.automation.cancel(dev_id)    # B-033: nie die Automatisierung des falschen Geräts
+                    self.automation.cancel(dev_id)    # nie die Automatisierung des falschen Geräts
                     self.automation.offline(dev_id)
             self.device_of_agent[aid] = dev.id
             if aid in self.agents and self.online.get(dev.id) != aid:
@@ -3802,7 +3802,7 @@ class MainWindow(Gtk.ApplicationWindow):
         run_async(lambda: agentclient.get_inventory(info.ip, key, info.control_port, refresh), done)
 
     def _after_split(self) -> None:
-        """Wurde ein zweites Gerät von einem Eintrag abgetrennt, dessen Inventar neu holen (B-001)."""
+        """Wurde ein zweites Gerät von einem Eintrag abgetrennt, dessen Inventar neu holen."""
         while self.store.splits:
             dev_id = self.store.splits.pop()
             aid = self.online.get(dev_id)
@@ -3901,7 +3901,7 @@ class MainWindow(Gtk.ApplicationWindow):
         if root is None:
             confirm_error(parent, "NAS ist nicht verbunden – Menü → NAS-Verbindung …")
             return
-        if not self.warn_guest_agent_master(parent, dev):       # I-041: Image aus einer VM mit Gastagent
+        if not self.warn_guest_agent_master(parent, dev):       # Image aus einer VM mit Gastagent
             return
         ImageDialog(parent, agent, root, name=dev.name,
                     start_job=lambda disk, name, shutdown: self._start_image_job(dev, agent, root, disk, name,
@@ -3937,15 +3937,15 @@ class MainWindow(Gtk.ApplicationWindow):
             customize = None
             if custom is not None:
                 from okula_recovery import linuxsetup, winunattend
-                copy_profile = bool(custom.get("copy_profile"))     # Ä-040
+                copy_profile = bool(custom.get("copy_profile"))
                 customize = {"unattend": winunattend.master_unattend(dev.name, dev.windows_key[0], custom["swiss"],
                                                                      custom["account"], copy_profile),
                              "hostname": linuxsetup.hostname(dev.name), "copy_profile": copy_profile}
             soft = {"nas_root": root, "names": list(custom["software"]), "device": dev.name} \
-                if custom is not None and custom.get("software") else None     # I-020
+                if custom is not None and custom.get("software") else None
             tw = {**custom["tweak"], "device": dev.name} \
-                if custom is not None and custom.get("tweak") else None        # Ä-046
-            if grow_gb and dev.is_vm:           # Ä-037: Snapshot erst nach dem Vergrössern (im Auftrag)
+                if custom is not None and custom.get("tweak") else None
+            if grow_gb and dev.is_vm:           # Snapshot erst nach dem Vergrössern (im Auftrag)
                 self._grow_restore(dev, image, source_disk, target, verify, shutdown, label, customize, grow_gb,
                                    snapshot, soft, tw)
                 return
@@ -3977,7 +3977,7 @@ class MainWindow(Gtk.ApplicationWindow):
     def _grow_restore(self, dev: devices.Device, image: str, source_disk: str | None, target: str, verify: bool,
                       shutdown: bool, label: str, customize: dict | None, grow_gb: int, snapshot: bool,
                       soft: dict | None = None, tw: dict | None = None) -> None:
-        """Ä-037: Ein Auftrag „VM-Disk vergrössern und zurückspielen“ – VM herunterfahren → Disk vergrössern →
+        """Ein Auftrag „VM-Disk vergrössern und zurückspielen“ – VM herunterfahren → Disk vergrössern →
         Einschalten und Agent starten → ggf. Snapshot → Zurückspielen (Ablauf in jobs.grow_restore_work)."""
         name, key = dev.vm["name"], self.key
         what = f"VM-Disk vergrössern und zurückspielen {label} → {target}"
@@ -3995,7 +3995,7 @@ class MainWindow(Gtk.ApplicationWindow):
                               shutdown)
                 if error is None and soft:
                     GLib.idle_add(self._software_history, dev.id, soft)
-                if error is None and tw:                                       # Ä-046
+                if error is None and tw:
                     GLib.idle_add(self._tweak_history, dev.id, tw, "wird beim ersten Windows-Start umgesetzt")
             return jobs.restore_work(agent.ip, key, agent.control_port, image, target, source_disk, verify, after,
                                      customize, None, soft, tw)
@@ -4064,13 +4064,13 @@ class MainWindow(Gtk.ApplicationWindow):
 
         def start(iso: oslib.IsoInfo, disk: dict, index: int | None, opts, snapshot: bool = False,
                   software: list[str] | None = None, tweak: dict | None = None) -> None:
-            if getattr(opts, "audit_mode", False) and not self.warn_guest_agent_master(parent, dev):     # I-041
+            if getattr(opts, "audit_mode", False) and not self.warn_guest_agent_master(parent, dev):
                 raise ValueError("abgebrochen (VM mit Gastagent)")       # Dialog bleibt offen, Text im Status
             if snapshot and dev.is_vm:           # Häkchen „Vorher Snapshot“; Fehler → Dialog meldet, kein Auftrag
                 self.vm_auto_snapshot(dev, "OS-Installation")
             if iso.family == "windows":
                 edition = next((e["name"] for e in iso.meta["windows"]["editions"] if e["index"] == index), "")
-                audit = " für Master-Image (Audit-Modus)" if getattr(opts, "audit_mode", False) else ""  # I-038
+                audit = " für Master-Image (Audit-Modus)" if getattr(opts, "audit_mode", False) else ""
                 what = f"Windows-Installation {edition}{audit} → {disk['path']}"
                 kind = "install"
             else:
@@ -4079,7 +4079,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
             soft = {"nas_root": soft_root, "names": list(software), "device": dev.name} \
                 if software and soft_root and kind == "install" else None
-            tw = {**tweak, "device": dev.name} if tweak and kind == "install" else None      # Ä-046
+            tw = {**tweak, "device": dev.name} if tweak and kind == "install" else None
 
             def after(job, boot, error) -> None:
                 if error is None and getattr(opts, "unsupported_hardware", False):
@@ -4103,7 +4103,7 @@ class MainWindow(Gtk.ApplicationWindow):
         InstallDialog(parent, agent, isos, dev, start, preselect, nas_root=soft_root)
 
     def _software_history(self, dev_id: str, soft: dict) -> bool:
-        """I-020: Verlauf „Software: VLC, … (wird beim ersten Start installiert)“."""
+        """Verlauf „Software: VLC, … (wird beim ersten Start installiert)“."""
         from okula_recovery import software
         dev = self.store.devices.get(dev_id)
         if dev is not None:
@@ -4120,7 +4120,7 @@ class MainWindow(Gtk.ApplicationWindow):
         return False
 
     def _tweak_history(self, dev_id: str, tweak: dict, when: str) -> bool:
-        """Ä-046: Verlauf „Windows anpassen (Vorlage Clean: …) – wird … umgesetzt“."""
+        """Verlauf „Windows anpassen (Vorlage Clean: …) – wird … umgesetzt“."""
         dev = self.store.devices.get(dev_id)
         if dev is not None and wintweaks.clean_choice(tweak):
             self.store.add_history(dev, "tweak", wintweaks.choice_history(tweak, when), ok=True)
@@ -4138,7 +4138,7 @@ class MainWindow(Gtk.ApplicationWindow):
         return False
 
     def start_hwtest(self, dev: devices.Device, level: str, disks: list[str]) -> None:
-        """Hardware-Test (I-023): läuft als Auftrag, Ergebnis beim Gerät und im Verlauf."""
+        """Hardware-Test: läuft als Auftrag, Ergebnis beim Gerät und im Verlauf."""
         from okula_recovery import hwreport
         parent = self._parent_for(dev)
         agent = self._ready_agent(dev, parent)
@@ -4324,7 +4324,7 @@ class MainWindow(Gtk.ApplicationWindow):
             elif error is None and job.kind == "tweak":
                 self.store.add_history(dev, job.kind, f"{what}: Startskript abgelegt, wird beim nächsten "
                                                       "Windows-Start umgesetzt", ok=True)
-            elif error is None and job.kind == "software":                 # Ä-044
+            elif error is None and job.kind == "software":
                 self.store.add_history(dev, job.kind, jobs.software_history(what), ok=True)
             elif error is None:
                 where = ""
@@ -4334,7 +4334,7 @@ class MainWindow(Gtk.ApplicationWindow):
                     where = f" → NAS: /{os.path.relpath(path, self._nas_root())}"
                 self.store.add_history(dev, job.kind, f"{what} erfolgreich{where}", ok=True)
             else:
-                # Ä-048 (wie B-028): nur der Abbruch selbst zählt als abgebrochen – ein Fehler davor (Verbindung
+                # nur der Abbruch selbst zählt als abgebrochen – ein Fehler davor (Verbindung
                 # weg, danach noch Abbrechen gedrückt) behält seine Ursache im Verlauf
                 cancelled = job.cancel.is_set() and jobs.is_cancel_error(error)
                 state = "abgebrochen" if cancelled else f"fehlgeschlagen: {error}"
@@ -4347,7 +4347,7 @@ class MainWindow(Gtk.ApplicationWindow):
         if error is None and shutdown and dev is not None:
             self._power_after(dev, job)
         elif error is None and dev is not None and job.kind in neustart.AFTER_SEND_KINDS:
-            self.ask_reboot_after_send(dev, job)     # Ä-045: direkt fragen statt Umweg über ein Menü
+            self.ask_reboot_after_send(dev, job)     # direkt fragen statt Umweg über ein Menü
         return False
 
     def _power_after(self, dev: devices.Device, job: jobs.Job) -> None:
@@ -4393,7 +4393,7 @@ class MainWindow(Gtk.ApplicationWindow):
         if agent.agent_id not in self.inv_pending:
             self.fetch_inventory(agent, refresh=True)
 
-    # ---------- Ä-045: Neustart in Windows / Neustart in den Agent ----------
+    # ---------- Neustart in Windows / Neustart in den Agent ----------
 
     def reboot_why(self, dev: devices.Device | None, target: str) -> str:
         """Warum „Neustart in Windows“ bzw. „Neustart in den Agent“ gerade nicht geht ("" = möglich)."""
@@ -4518,7 +4518,7 @@ class MainWindow(Gtk.ApplicationWindow):
         return False
 
     def power(self, dev: devices.Device, action: str) -> None:
-        if action.startswith("reboot-"):            # Ä-045: Neustart in Windows / in den Agent
+        if action.startswith("reboot-"):            # Neustart in Windows / in den Agent
             self.reboot_to(dev, action.split("-", 1)[1])
             return
         parent = self._parent_for(dev)
@@ -4555,7 +4555,7 @@ class MainWindow(Gtk.ApplicationWindow):
         run_async(lambda: agentclient.power(agent.ip, key, action, agent.control_port), done)
 
     def _on_job_change(self, job: jobs.Job) -> bool:
-        if job.kind == usbjobs.KIND:      # Ä-052: USB-Vorgänge (kein Gerät)
+        if job.kind == usbjobs.KIND:      # USB-Vorgänge (kein Gerät)
             self.usb_jobs.refresh(job)
             return False
         self.update_device_rows()
@@ -4603,7 +4603,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
 
 def local_files(uris) -> list[str]:
-    """Lokale Pfade aus Drag-and-Drop-URIs. Ä-048 (R-ui 7): URIs, die GLib nicht umwandeln kann (z. B.
+    """Lokale Pfade aus Drag-and-Drop-URIs. URIs, die GLib nicht umwandeln kann (z. B.
     file://host/pfad aus einem Netzwerk-Dateimanager), werden übersprungen statt den Handler abzubrechen."""
     paths = []
     for uri in uris or []:
@@ -4617,8 +4617,8 @@ def local_files(uris) -> list[str]:
 
 
 def key_problem(load=None) -> str:
-    """Ä-048: Lässt sich der Schlüssel Tool ↔ Agent-Sticks laden bzw. (erstes Mal) anlegen? "" = ja, sonst der Grund.
-    Eine vorhandene, aber kaputte Schlüsseldatei wird nie still ersetzt (B-027) – das Tool meldet es beim Start."""
+    """Lässt sich der Schlüssel Tool ↔ Agent-Sticks laden bzw. (erstes Mal) anlegen? "" = ja, sonst der Grund.
+    Eine vorhandene, aber kaputte Schlüsseldatei wird nie still ersetzt – das Tool meldet es beim Start."""
     try:
         (load or agentclient.load_or_create_key)()
     except agentclient.AgentError as e:
@@ -4644,7 +4644,7 @@ class App(Gtk.Application):
         win = self.get_active_window()
         if win is None:
             problem = key_problem()
-            if problem:            # Ä-048: verständliche Meldung statt Absturz beim Start
+            if problem:            # verständliche Meldung statt Absturz beim Start
                 dlg = Gtk.MessageDialog(message_type=Gtk.MessageType.ERROR, buttons=Gtk.ButtonsType.CLOSE,
                                         text="Schlüssel für die Agent-Sticks nicht lesbar")
                 dlg.format_secondary_text(f"{problem}\n\nDas Tool wird beendet.")
@@ -4658,7 +4658,7 @@ class App(Gtk.Application):
 
 
 def main() -> int:
-    # B-032: Absturz- und Hänger-Protokoll (~/.local/state/okula-recovery/absturz.log)
+    # Absturz- und Hänger-Protokoll (~/.local/state/okula-recovery/absturz.log)
     from okula_recovery import absturz
     crash_log = absturz.install(__version__)
     watch = absturz.HangWatch(crash_log)

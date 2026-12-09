@@ -38,7 +38,8 @@ def show_stick_result(parent: Gtk.Window, ok: bool, error: str, done_title: str)
 
 
 def ident_args(disks) -> list[str]:
-    """B-029: „--ident <JSON>“ je Datenträger (Seriennummer, Modell, Grösse) für den Root-Helfer."""
+    """„--ident <JSON>“ je Datenträger (Seriennummer, Modell, Grösse): Der Root-Helfer prüft damit, ob noch derselbe
+    Datenträger steckt."""
     args: list[str] = []
     for d in disks:
         if d is not None:
@@ -81,7 +82,7 @@ def run_helper(cmd: list[str], stdin_text: str, on_progress, on_line, on_done,
     """Root-Helfer im Hintergrund starten und seine Ausgabe auswerten (PROGRESS/WARN/DONE/ERROR).
 
     Die Rückrufe laufen im GTK-Hauptthread: on_progress(anteil, text), on_line(zeile), on_done(ok, fehler).
-    B-032: gedrosselt (helperlauf.Throttle) – höchstens ~10 Rückrufe pro Sekunde, Fortschritt nur der letzte Wert.
+    Gedrosselt (helperlauf.Throttle) – höchstens ~10 Rückrufe pro Sekunde, Fortschritt nur der letzte Wert.
     keep_stdin: stdin offen lassen, damit HelperRun.cancel() abbrechen kann.
     """
     cwd = str(Path(stick.__file__).resolve().parent.parent)
@@ -96,7 +97,7 @@ JOB_WINDOWS: dict[int, Gtk.Window] = {}   # Auftrags-ID → Fenster des USB-Vorg
 
 
 class UsbJobMixin:
-    """Ä-052/B-029: gemeinsam für USB klonen, USB formatieren, Agent-USB-Stick und Boot-Stick.
+    """Gemeinsam für USB klonen, USB formatieren, Agent-USB-Stick und Boot-Stick.
 
     Fenster nicht modal (Hauptfenster bleibt bedienbar, minimierbar). Der Vorgang läuft als Auftrag im JobManager
     des Hauptfensters (usbjobs.start) und steht in der Auftragsliste „USB-Vorgänge“. Fenster schliessen während des
@@ -267,7 +268,7 @@ class StickDialog(UsbJobMixin, Gtk.Dialog):
 
     def __init__(self, parent: Gtk.Window, image: str | None = None, source_disks: list[str] | None = None):
         title = "Restore-Stick erstellen" if image else "Agent-USB-Stick erstellen"
-        super().__init__(title=title, transient_for=parent, modal=False)   # Ä-052: Tool bleibt bedienbar
+        super().__init__(title=title, transient_for=parent, modal=False)   # Tool bleibt bedienbar
         self.set_default_size(780, 640)
         self.busy = False
         self.image = image

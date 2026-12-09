@@ -1,4 +1,4 @@
-// Projektübersicht (I-034) – liest /api/daten, speichert Rückmeldungen per POST (JSON). Kein externes Skript.
+// Projektübersicht – liest /api/daten, speichert Rückmeldungen per POST (JSON). Kein externes Skript.
 "use strict";
 
 const ART_NAMEN = { test: "Test", bug: "Bug", aenderung: "Änderung", idee: "Idee", uebergabe: "Offener Punkt",

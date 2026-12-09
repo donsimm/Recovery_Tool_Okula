@@ -1,4 +1,4 @@
-"""Reiter „Snapshots“ im Gerätefenster einer VM (I-001 Auftrag 4): Liste, erstellen, zurück, löschen."""
+"""Reiter „Snapshots“ im Gerätefenster einer VM: Liste, erstellen, zurück, löschen."""
 
 from __future__ import annotations
 

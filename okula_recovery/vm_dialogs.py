@@ -1,4 +1,4 @@
-"""Dialoge für virtuelle Maschinen (I-001): Neue virtuelle Maschine, Hardware ändern, ISO wählen."""
+"""Dialoge für virtuelle Maschinen: Neue virtuelle Maschine, Hardware ändern, ISO wählen."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def hardware_rows(p: vm.VmProfile) -> list[tuple[str, str]]:
 
 
 def guest_agent_check(active: bool) -> Gtk.CheckButton:
-    """I-041: Häkchen „Gastagent (nur Test-VMs)“, Standard aus; Tooltip nennt den Grund."""
+    """Häkchen „Gastagent (nur Test-VMs)“, Standard aus; Tooltip nennt den Grund."""
     check = Gtk.CheckButton(label=vm.GUEST_AGENT_LABEL)
     check.set_active(active)
     check.set_tooltip_text(vm.GUEST_AGENT_TIP)
@@ -172,7 +172,7 @@ class HardwareDialog(Gtk.Dialog):
         self.disk.set_value(p.disk.size_gb)
         self.disk.set_tooltip_text("Nur vergrössern – verkleinern geht nicht. Die Partitionen in der VM bleiben "
                                    "gleich gross (danach im Betriebssystem erweitern).")
-        if snapshots:                    # Snapshots bauen auf der Grösse auf (I-001 Auftrag 4)
+        if snapshots:                    # Snapshots bauen auf der Grösse auf
             self.disk.set_sensitive(False)
             self.disk.set_tooltip_text(f"Die VM hat {snapshots} Snapshot{'s' if snapshots != 1 else ''} – zum "
                                        "Vergrössern der Disk zuerst Snapshots löschen (Reiter „Snapshots“)")
@@ -189,7 +189,7 @@ class HardwareDialog(Gtk.Dialog):
             if unit:
                 grid.attach(Gtk.Label(label=unit, xalign=0), 2, i, 1, 1)
         box.pack_start(grid, False, False, 0)
-        self.guest = guest_agent_check(p.guest_agent)            # I-041
+        self.guest = guest_agent_check(p.guest_agent)
         box.pack_start(self.guest, False, False, 0)
 
         risky = Gtk.Expander(label="Firmware und Disk-Anschluss (Achtung)")
@@ -419,12 +419,12 @@ class TwinDialog(Gtk.Dialog):
         self.ok.set_sensitive(not errors)
 
 
-# Antworten der Rückfrage „Disk ist leer“ (Ä-036)
+# Antworten der Rückfrage „Disk ist leer“
 BLANK_AGENT, BLANK_ISO, BLANK_ANYWAY = 1, 2, 3
 
 
 def ask_blank_disk(parent: Gtk.Window, name: str) -> int:
-    """Ä-036: VM ohne System einschalten? → BLANK_AGENT | BLANK_ISO | BLANK_ANYWAY, 0 = Abbrechen."""
+    """VM ohne System einschalten? → BLANK_AGENT | BLANK_ISO | BLANK_ANYWAY, 0 = Abbrechen."""
     dlg = Gtk.MessageDialog(transient_for=parent, modal=True, message_type=Gtk.MessageType.QUESTION,
                             buttons=Gtk.ButtonsType.NONE, text=f"Die Disk von {name} ist leer")
     dlg.format_secondary_text(f"Die Disk von {name} ist leer – ohne System startet die VM ins UEFI-Menü bzw. meldet "

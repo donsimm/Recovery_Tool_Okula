@@ -1,4 +1,4 @@
-"""Oberfläche „Software installieren“ (I-020) und Software-Bibliothek (Ä-041): Auswahlliste mit Häkchen
+"""Oberfläche „Software installieren“ und Software-Bibliothek: Auswahlliste mit Häkchen
 (OS installieren, Image zurückspielen, Automatisierung) und das Fenster Extras → „Software-Bibliothek …“
 (laden, Angaben bearbeiten, löschen). Logik in software.py."""
 
@@ -30,7 +30,7 @@ class SoftwareChooser(Gtk.Box):
     """Liste „Software installieren“ mit Häkchen, Suchfeld und Spalten Programm, Version, Grösse, Status.
 
     Nur Einträge mit Status „bereit“ oder „nur kopieren“ lassen sich ankreuzen; die Gesamtgrösse steht darunter.
-    Ist ein Office-Eintrag angehakt (I-042), erscheinen darunter Produkt und Apps; selected() liefert sie mit
+    Ist ein Office-Eintrag angehakt, erscheinen darunter Produkt und Apps; selected() liefert sie mit
     („<Eintrag>|<Produkt>:<Apps>“, software.choice_text). Es lässt sich nur ein Office-Eintrag anhaken."""
 
     # Häkchen, Programm, Version, Grösse (Text), Status, Name, wählbar, Grösse (Byte), Tooltip, sichtbar, Office
@@ -39,7 +39,7 @@ class SoftwareChooser(Gtk.Box):
     def __init__(self, on_change: Callable[[], None] | None = None, height: int = 140, when: str = "ersten"):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.on_change = on_change or (lambda: None)
-        self.when = when             # „ersten“ (Aufsetzen) bzw. „nächsten“ Windows-Start (Ä-044)
+        self.when = when             # „ersten“ (Aufsetzen) bzw. „nächsten“ Windows-Start (am Gerät)
         self.entries: list[software.Entry] = []
         self.nas_root: str | None = None
         self.loaded = False
@@ -80,7 +80,7 @@ class SoftwareChooser(Gtk.Box):
         self.pack_start(self.hint, False, False, 0)
         self._update_total()
 
-    # ---------- Office (I-042) ----------
+    # ---------- Office ----------
 
     def _office_options(self) -> Gtk.Box:
         """Optionen unter der Liste, nur sichtbar, solange ein Office-Eintrag angehakt ist: Produkt, Häkchen je App,
@@ -199,7 +199,7 @@ class SoftwareChooser(Gtk.Box):
             self.store.remove(it)
         elif row[self.C_OK]:
             row[self.C_ON] = not row[self.C_ON]
-            if row[self.C_ON] and row[self.C_OFFICE]:     # I-042: nur ein Office-Eintrag
+            if row[self.C_ON] and row[self.C_OFFICE]:     # nur ein Office-Eintrag
                 for other in self.store:
                     if other[self.C_OFFICE] and other[self.C_NAME] != row[self.C_NAME]:
                         other[self.C_ON] = False
@@ -233,7 +233,7 @@ class SoftwareChooser(Gtk.Box):
 
 
 class SoftwareInstallDialog(Gtk.Dialog):
-    """Software installieren an einem Gerät mit Windows (Ä-044): Auswahl aus der Bibliothek (nur „bereit“ und „nur
+    """Software installieren an einem Gerät mit Windows: Auswahl aus der Bibliothek (nur „bereit“ und „nur
     kopieren“ wählbar), Senden legt Installer und Startskript ab – Windows installiert beim nächsten Start."""
 
     def __init__(self, parent: Gtk.Window | None, device_name: str, nas_root: str):
@@ -275,7 +275,7 @@ class SoftwareInstallDialog(Gtk.Dialog):
 
 
 def library_busy(parent) -> software.Busy | None:
-    """Ä-048: Prüfung „wird gerade von <Auftrag> auf <Gerät> verwendet“ aus den Aufträgen des Hauptfensters
+    """Prüfung „wird gerade von <Auftrag> auf <Gerät> verwendet“ aus den Aufträgen des Hauptfensters
     (parent.jobs, Gerätenamen aus parent.store); ohne Aufträge None."""
     jm = getattr(parent, "jobs", None)
     if jm is None:
@@ -289,10 +289,10 @@ def library_busy(parent) -> software.Busy | None:
 
 
 class SoftwareLibraryWindow(Gtk.Window):
-    """Extras → „Software-Bibliothek …“ (Ä-041): oben laden (Datei, Ordner, Ziehen und Ablegen), darunter die Liste
+    """Extras → „Software-Bibliothek …“: oben laden (Datei, Ordner, Ziehen und Ablegen), darunter die Liste
     mit den Angaben – Programm, Version, Hersteller, Parameter und Rückgabewerte direkt in der Zeile bearbeitbar, Art
-    und Installer über „Bearbeiten …“, „Neu erkennen“ (Ä-043) über Knopf und Kontextmenü; unter der Liste die
-    Angaben des markierten Eintrags (Typ, Hersteller, Hinweis bei „Parameter fehlt“). Spalte „Info“ (Ä-050):
+    und Installer über „Bearbeiten …“, „Neu erkennen“ über Knopf und Kontextmenü; unter der Liste die
+    Angaben des markierten Eintrags (Typ, Hersteller, Hinweis bei „Parameter fehlt“). Spalte „Info“:
     erste Zeile des freien Textes, einzeilig direkt bearbeitbar; mehrzeilig öffnet Doppelklick „Bearbeiten …“ auf dem
     Reiter Info."""
 
@@ -313,7 +313,7 @@ class SoftwareLibraryWindow(Gtk.Window):
         self.closing = False
         self.select_after = ""
         self.message = ""              # Meldung, die nach dem nächsten Neulesen vor der Zählung stehen bleibt
-        self.busy = library_busy(parent)   # Ä-048: Programm in einem laufenden Auftrag → nicht löschen/ändern
+        self.busy = library_busy(parent)   # Programm in einem laufenden Auftrag → nicht löschen/ändern
         self.connect("delete-event", self._on_delete)
         self.connect("destroy", lambda _w: setattr(self, "closing", True))
 
@@ -476,7 +476,7 @@ class SoftwareLibraryWindow(Gtk.Window):
             self.store.append([e.name, e.program, e.version, e.kind_label, e.args if install else "–",
                                ", ".join(str(c) for c in e.exit_codes) if install else "–", e.status,
                                nas.format_size(e.size), e.size, GLib.markup_escape_text("\n".join(tip)),
-                               install and not e.is_office, e.publisher,      # I-042: Office-Parameter fest
+                               install and not e.is_office, e.publisher,      # Office-Parameter fest
                                software.first_line(e.info), "\n" not in e.info, e.search_text])
         counts = {s: sum(1 for e in result if e.status == s) for s in (software.READY, software.MISSING)}
         summary = (f"{len(result)} Einträge · {counts[software.READY]} bereit · "
@@ -551,7 +551,7 @@ class SoftwareLibraryWindow(Gtk.Window):
         self._save(name, {field_name: text})
 
     def _on_activated(self, _view, path, column) -> None:
-        """Doppelklick auf eine mehrzeilige Info (Ä-050): „Bearbeiten …“ auf dem Reiter Info – in der Zeile liesse
+        """Doppelklick auf eine mehrzeilige Info: „Bearbeiten …“ auf dem Reiter Info – in der Zeile liesse
         sich nur die erste Zeile bearbeiten."""
         if column is self.info_column and not self.sorted[path][self.C_INFO_EDIT]:
             self.on_edit(page=SoftwareEditDialog.PAGE_INFO)
@@ -564,7 +564,7 @@ class SoftwareLibraryWindow(Gtk.Window):
         run_async(lambda: software.update(self.root, name, busy=self.busy, **values), done)
 
     def _blocked(self, entry: software.Entry) -> bool:
-        """Ä-048: Überträgt ein laufender Auftrag das Programm? Dann Meldung, True = nichts tun."""
+        """Überträgt ein laufender Auftrag das Programm? Dann Meldung, True = nichts tun."""
         message = self.busy(entry.path, f"„{entry.label}“") if self.busy is not None else ""
         if message:
             confirm_error(self, message, "Wird gerade verwendet")
@@ -586,7 +586,7 @@ class SoftwareLibraryWindow(Gtk.Window):
         self.reload(select=entry.name)
 
     def on_redetect(self) -> None:
-        """„Neu erkennen“ (Ä-043): von Hand geänderte Angaben erst nach Rückfrage überschreiben."""
+        """„Neu erkennen“: von Hand geänderte Angaben erst nach Rückfrage überschreiben."""
         entry = self._selected_entry()
         if entry is None or self.running or self._blocked(entry):
             return
@@ -776,7 +776,7 @@ class SoftwareLibraryWindow(Gtk.Window):
 
 class SoftwareEditDialog(Gtk.Dialog):
     """Ein Programm – Reiter „Angaben“: Name, Version, Art, Installer (Ordner), Parameter, Rückgabewerte; Reiter
-    „Info“ (Ä-050): freier, mehrzeiliger Text der Techniker."""
+    „Info“: freier, mehrzeiliger Text der Techniker."""
 
     PAGE_ANGABEN, PAGE_INFO = 0, 1
 
@@ -865,7 +865,7 @@ class SoftwareEditDialog(Gtk.Dialog):
             w.set_sensitive(install and not self._office())
 
     def _office(self) -> bool:
-        """I-042: Office – Parameter und Konfiguration erzeugt das Tool je Auftrag (nicht von Hand)."""
+        """Office – Parameter und Konfiguration erzeugt das Tool je Auftrag (nicht von Hand)."""
         return self.entry.kind == software.OFFICE and self.mode.get_active_id() == software.INSTALL
 
     def values(self) -> dict:
@@ -885,7 +885,7 @@ class SoftwareEditDialog(Gtk.Dialog):
 
 def detail_markup(entry: software.Entry) -> str:
     """Zeile unter der Liste: „Typ: Qt Installer Framework · Hersteller: … · Installer: …“, darunter bei
-    „Parameter fehlt“ der Hinweis, was zu tun ist (Ä-043)."""
+    „Parameter fehlt“ der Hinweis, was zu tun ist."""
     esc = GLib.markup_escape_text
     kind = software.KINDS[software.OFFICE][0] if entry.is_office else entry.kind_label
     parts = [f"<b>Typ:</b> {esc(kind)}"]

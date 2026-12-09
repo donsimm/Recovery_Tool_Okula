@@ -46,10 +46,10 @@ SOFTWARE_EMPTY = "keine – Unterordner oder Dateien unter NAS: /Verteilen/Softw
 
 
 class SoftwareEntryChooser(Gtk.Box):
-    """Ä-051: Einträge unter Verteilen/Software zum Anhaken (Ordner und einzelne Dateien) mit Häkchen „Alle“.
+    """Einträge unter Verteilen/Software zum Anhaken (Ordner und einzelne Dateien) mit Häkchen „Alle“.
 
     „Alle“ = der ganze Ordner, auch später hinzugekommene Einträge (gespeichert als software=True ohne Liste – so
-    verhält sich auch die alte Einstellung „Software“); Ä-053: das Gerät ersetzt dann Desktop\\Software ganz. Sind
+    verhält sich auch die alte Einstellung „Software“); das Gerät ersetzt dann Desktop\\Software ganz. Sind
     alle Einträge einzeln angehakt, gilt das ebenfalls als „Alle“. Gespeicherte Einträge, die auf dem NAS fehlen,
     bleiben sichtbar."""
 
@@ -77,7 +77,7 @@ class SoftwareEntryChooser(Gtk.Box):
 
     def load(self, nas_root, software: bool = False, items: list[str] | None = None,
              names: list[str] | None = None) -> None:
-        """names: schon gelesene Einträge (Ä-048, Ordner senden liest im Hintergrund); None = selbst lesen."""
+        """names: schon gelesene Einträge (Ordner senden liest im Hintergrund); None = selbst lesen."""
         self._updating = True
         try:
             for child in self.list.get_children():
@@ -110,7 +110,7 @@ class SoftwareEntryChooser(Gtk.Box):
         self._sync_hint()
 
     def _sync_hint(self) -> None:
-        """Ä-053: alle Einträge einzeln angehakt (ohne „Alle“) – Hinweis, dass das wie „Alle“ wirkt."""
+        """Alle Einträge einzeln angehakt (ohne „Alle“) – Hinweis, dass das wie „Alle“ wirkt."""
         self.hint.set_visible(not self.all.get_active() and self.selection() == (True, []))
 
     def _all_toggled(self) -> None:
@@ -133,7 +133,7 @@ class SoftwareEntryChooser(Gtk.Box):
             self.on_change()
 
     def selection(self) -> tuple[bool, list[str]]:
-        """(software, software_items) wie in den Einstellungen: (True, []) = alle (ganzer Ordner, Ä-053) – auch wenn
+        """(software, software_items) wie in den Einstellungen: (True, []) = alle (ganzer Ordner) – auch wenn
         alle Einträge einzeln angehakt sind."""
         chosen = [n for n, c in self.checks.items() if c.get_active()]
         return distribute.software_choice(self.names, self.all.get_active(), chosen)
@@ -163,7 +163,7 @@ class AutomationTab(Gtk.Box):
         self.rearm = Gtk.CheckButton(label="Nach 3 Tagen wieder einschalten")
         self.rearm.connect("toggled", lambda _c: self._changed())
         self.pack_start(self.rearm, False, False, 0)
-        # nur VMs (I-001 Auftrag 4): Snapshot der Disk direkt vor dem Auftrag
+        # nur VMs: Snapshot der Disk direkt vor dem Auftrag
         self.snapshot = Gtk.CheckButton(label="Vorher Snapshot", no_show_all=not dev.is_vm)
         self.snapshot.set_tooltip_text("Direkt vor dem Start einen Snapshot der Disk der VM erstellen (Reiter "
                                        "„Snapshots“) – damit lässt sich der Stand davor in Sekunden zurückholen. "
@@ -238,22 +238,22 @@ class AutomationTab(Gtk.Box):
         r.pack_start(self.account, False, False, 0)
         r.pack_start(_hint("Passwort beim ersten Anmelden setzen (wird nirgends gespeichert)"), False, False, 0)
         s3.pack_start(r, False, False, 0)
-        self.copy_profile = Gtk.CheckButton(label=winunattend.COPY_PROFILE_LABEL)     # Ä-040
+        self.copy_profile = Gtk.CheckButton(label=winunattend.COPY_PROFILE_LABEL)
         self.copy_profile.set_tooltip_text(winunattend.COPY_PROFILE_TOOLTIP)
         self.copy_profile.connect("toggled", lambda _c: self._changed())
         s3.pack_start(self.copy_profile, False, False, 0)
-        # I-020: Software installieren – beim ersten Start nach der Ersteinrichtung (gleiche Liste wie im Dialog)
+        # Software installieren – beim ersten Start nach der Ersteinrichtung (gleiche Liste wie im Dialog)
         from okula_recovery.software_ui import SoftwareChooser
         self.install_software = SoftwareChooser(on_change=self._changed, height=110)
         s3.pack_start(self.install_software, False, False, 0)
-        # Ä-046: Windows anpassen – nach der Software beim ersten Start (wie „Windows anpassen …“)
+        # Windows anpassen – nach der Software beim ersten Start (wie „Windows anpassen …“)
         self.tweak = TweakChooser(on_change=self._changed, device_name=dev.name)
         s3.pack_start(self.tweak, False, False, 0)
 
         s4 = numbered_section(grid, "4", "Ordner senden", "Option – auf den Desktop für alle Benutzer, ersetzt "
                                                          "vorhandene Einträge gleichen Namens")
         s4.pack_start(Gtk.Label(label=f"{distribute.SOFTWARE}:", xalign=0), False, False, 0)
-        self.software = SoftwareEntryChooser(on_change=self._changed, flow=True)     # Ä-051
+        self.software = SoftwareEntryChooser(on_change=self._changed, flow=True)
         s4.pack_start(self.software, False, False, 0)
         self.testfiles = Gtk.CheckButton(label=distribute.TESTFILES)
         self.testfiles.connect("toggled", lambda _c: self._changed())
@@ -373,7 +373,7 @@ class AutomationTab(Gtk.Box):
             f"Gerätename „{self.dev.name}“ → {computer_name_text(self.dev.name)} · Linux: "
             f"{linuxsetup.hostname(self.dev.name)}\nWindows-Schlüssel: {key_text}\n"
             "Nur bei Master-Images (mit Sysprep). Name ändern: Gerät oben umbenennen.")
-        missing = self.main.automation.problems(self.dev, s)     # Ä-048: NAS-Teil aus dem Hintergrund
+        missing = self.main.automation.problems(self.dev, s)     # NAS-Teil aus dem Hintergrund
         self.problems.set_text(("Noch nötig: " + " · ".join(missing)) if missing else "")
         root = self.main.root_for(self.dev)
         chosen = next((i for i in self.main.restorable_images(self.dev)
@@ -428,8 +428,8 @@ class AutomationTab(Gtk.Box):
             return
         s = self._collect()
         if s.enabled and not automation.settings(self.dev).enabled:
-            # von Hand eingeschaltet (Ä-007): erst vollständig, dann Rückfrage – sonst bleibt alles aus
-            missing = self.main.automation.problems(self.dev, s)     # Ä-048: NAS-Teil aus dem Hintergrund
+            # von Hand eingeschaltet: erst vollständig, dann Rückfrage – sonst bleibt alles aus
+            missing = self.main.automation.problems(self.dev, s)     # NAS-Teil aus dem Hintergrund
             if missing:
                 confirm_error(self.get_toplevel(), "Automatisierung noch nicht eingerichtet:\n· " + "\n· ".join(missing))
             if missing or not self.main.confirm_automation(self.dev, s, self.get_toplevel()):
@@ -484,7 +484,7 @@ NO_PROJECTS = "Keine Projekte – Ordner unter NAS: /Verteilen/Content anlegen (
 class SendFoldersDialog(Gtk.Dialog):
     """Ordner senden: Software-Einträge, Test Files und Content-Projekte auf den öffentlichen Desktop des Geräts.
 
-    Ä-048: Die Auswahl liest der Dialog im Hintergrund (distribute.listing, legt fehlende Ordner an); bis dahin steht
+    Die Auswahl liest der Dialog im Hintergrund (distribute.listing, legt fehlende Ordner an); bis dahin steht
     „wird gelesen …“, Senden ist gesperrt. Ist das NAS nicht nutzbar: Meldung, Dialog schliesst (Abbrechen)."""
 
     def __init__(self, parent: Gtk.Window, nas_root: str, device_name: str, preset: str = ""):
@@ -503,7 +503,7 @@ class SendFoldersDialog(Gtk.Dialog):
                         "Vorhandene Einträge gleichen Namens werden ersetzt, andere bleiben – bei Software "
                         "<i>Alle</i> wird der ganze Ordner Software ersetzt.")
         box.pack_start(head, False, False, 0)
-        # Ä-051: Software wie Content – Ordner und Dateien einzeln, „Alle“ hakt alles an
+        # Software wie Content – Ordner und Dateien einzeln, „Alle“ hakt alles an
         box.pack_start(Gtk.Label(label=f"{distribute.SOFTWARE} – Einträge wählen:", xalign=0), False, False, 0)
         self.software = SoftwareEntryChooser(on_change=self._update)
         self.software.all.set_sensitive(False)
@@ -564,8 +564,8 @@ class SendFoldersDialog(Gtk.Dialog):
 
 
 class WindowsTweakDialog(Gtk.Dialog):
-    """Windows anpassen (I-039): Vorlage, Häkchen je Gruppe, automatische Anmeldung – Senden legt ein Startskript ab.
-    choose (Ä-046): nur auswählen („Übernehmen“) für OS installieren, Danach anpassen und Automatisierung – ohne
+    """Windows anpassen: Vorlage, Häkchen je Gruppe, automatische Anmeldung – Senden legt ein Startskript ab.
+    choose: nur auswählen („Übernehmen“) für OS installieren, Danach anpassen und Automatisierung – ohne
     automatische Anmeldung (kein Passwort beim Aufsetzen)."""
 
     def __init__(self, parent: Gtk.Window, device_name: str, choose: bool = False, selected=None,
@@ -639,7 +639,7 @@ class WindowsTweakDialog(Gtk.Dialog):
                                          "noch nicht umgesetzt sind.", 80), False, False, 0)
         self.get_content_area().add(box)
         self.show_all()
-        if choose:                         # Ä-046: ohne automatische Anmeldung
+        if choose:                         # beim Aufsetzen gibt es kein Passwort für die Anmeldung
             logon = self.checks[wintweaks.AUTOLOGON]
             logon.set_active(False)
             logon.set_sensitive(False)
@@ -706,7 +706,7 @@ class WindowsTweakDialog(Gtk.Dialog):
 
 
 class TweakChooser(Gtk.Box):
-    """Ä-046: „Windows anpassen“ beim Aufsetzen mitgeben (OS installieren, Danach anpassen, Automatisierung) –
+    """„Windows anpassen“ beim Aufsetzen mitgeben (OS installieren, Danach anpassen, Automatisierung) –
     Häkchen, Vorlage und „Einstellungen …“ (Dialog „Windows anpassen“ im Auswahlmodus, gleiche Optionen und Tooltips).
     selection() = wintweaks.choice ({"template", "keys"}) oder None."""
 
@@ -856,7 +856,7 @@ class SettingsDialog(Gtk.Dialog):
         run_async(warranty.configured, self._show_keys)
 
     def _build_bandwidth(self, bw: bandwidth.Settings) -> Gtk.Widget:
-        """Bandbreite (I-030): Grenze für alle Aufträge zusammen, optional nur im Zeitfenster."""
+        """Bandbreite: Grenze für alle Aufträge zusammen, optional nur im Zeitfenster."""
         frame = Gtk.Frame(label="Bandbreite")
         inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=10)
         self.bw_on = Gtk.CheckButton(label="Bandbreite begrenzen", active=bw.enabled)
@@ -926,7 +926,7 @@ class SettingsDialog(Gtk.Dialog):
             "end": self.bw_to.get_active_id(), "days": [i for i, b in enumerate(self.bw_days) if b.get_active()]})
 
     def _build_project(self, current: str) -> Gtk.Widget:
-        """Projektübersicht (I-034): Ordner des Repos, aus dessen docs/ die Seite liest."""
+        """Projektübersicht: Ordner des Repos, aus dessen docs/ die Seite liest."""
         frame = Gtk.Frame(label="Projektübersicht")
         inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=10)
         row = Gtk.Box(spacing=8)

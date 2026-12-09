@@ -65,7 +65,7 @@ class BackupDialog(Gtk.Dialog):
         head.set_markup(f"Gerät: <b>{GLib.markup_escape_text(device.name)}</b>  ({agent.ip})  · Ziel: NAS: /"
                         f"{backups.BACKUP_DIR}/{GLib.markup_escape_text(agentclient.safe_name(device.name))}/…")
         box.pack_start(head, False, False, 0)
-        self.bl_keys: dict[str, str] = {}          # I-012: Schlüssel {partition: schlüssel}, nur für den Agent
+        self.bl_keys: dict[str, str] = {}          # BitLocker-Schlüssel {partition: schlüssel}, nur für den Agent
         self.bl_box = self._build_bitlocker()
         box.pack_start(self.bl_box, False, False, 0)
 
@@ -110,7 +110,7 @@ class BackupDialog(Gtk.Dialog):
         self.bl_box.hide()
         _bg(self._load_profiles, self._on_profiles)
 
-    # ---------- BitLocker (I-012) ----------
+    # ---------- BitLocker ----------
 
     def _build_bitlocker(self) -> Gtk.Widget:
         frame = Gtk.Frame(label="BitLocker")
@@ -395,7 +395,7 @@ class BackupDialog(Gtk.Dialog):
         return sources, backups.describe_selection(mode, names, storage)
 
     def _keys_for(self, parts) -> dict[str, str] | None:
-        """BitLocker-Schlüssel nur für die betroffenen Partitionen (I-012)."""
+        """BitLocker-Schlüssel nur für die betroffenen Partitionen."""
         return {p: self.bl_keys[p] for p in set(parts) if p in self.bl_keys} or None
 
     def _disk(self, sources: list[dict]) -> str:

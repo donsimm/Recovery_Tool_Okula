@@ -18,7 +18,7 @@ from okula_recovery.usbtools import DiskInfo, disk_details, gb  # noqa: E402
 
 
 class _UsbDialog(UsbJobMixin, Gtk.Dialog):
-    """Gemeinsam: Datenträgerliste, Fortschritt, Protokoll, Abbrechen. Ä-052: nicht modal, Vorgang als Auftrag;
+    """Gemeinsam: Datenträgerliste, Fortschritt, Protokoll, Abbrechen. Nicht modal, Vorgang als Auftrag;
     Schliessen während der Arbeit blendet das Fenster nur aus."""
 
     START_LABEL = "Start"
@@ -138,7 +138,7 @@ class _UsbDialog(UsbJobMixin, Gtk.Dialog):
     def run_helper(self, sub: str, args: list[str], intro: str, paths: list[str], title: str) -> None:
         disks = [self._disk(p) for p in paths]
         try:
-            cmd = helper_subcommand(sub, args + ident_args(disks))   # B-029: Seriennummern mitgeben
+            cmd = helper_subcommand(sub, args + ident_args(disks))   # Helfer prüft, ob noch dieselben Datenträger stecken
         except FileNotFoundError as e:
             self._log(str(e))
             return
@@ -437,7 +437,7 @@ def job_status(job: jobs.Job) -> tuple[float, str]:
 
 
 class UsbJobsBar(Gtk.Box):
-    """Ä-052: Auftragsliste „USB-Vorgänge“ im Hauptfenster (über der Statuszeile). Je Vorgang Titel, Fortschritt
+    """Auftragsliste „USB-Vorgänge“ im Hauptfenster (über der Statuszeile). Je Vorgang Titel, Fortschritt
     bzw. Ergebnis, Anzeigen (Fenster wieder zeigen), Abbrechen (wie im Fenster) und Ausblenden (fertige Zeile)."""
 
     def __init__(self, main: Gtk.Window, jm: jobs.JobManager):

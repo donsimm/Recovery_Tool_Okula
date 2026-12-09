@@ -1,4 +1,4 @@
-"""Fenster „Images prüfen“ (I-007): prüft ein oder mehrere Images nacheinander im Hintergrund.
+"""Fenster „Images prüfen“: prüft ein oder mehrere Images nacheinander im Hintergrund.
 
 Nicht modal – das Tool bleibt bedienbar. Fortschritt mit Prozent und Restzeit, „Abbrechen“, am Ende eine
 Zusammenfassung („12 Images geprüft: 11 ✔, 1 ✖“). Die Arbeit macht imagecheck.run.

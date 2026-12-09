@@ -44,7 +44,7 @@ class PxeDialog(Gtk.Dialog):
         self.server = Gtk.ComboBoxText(hexpand=True)
         for iface in network.local_interfaces():
             self.server.append(str(iface.ip), f"{iface.ip}  ({iface.network})")
-        state = main.netboot.state     # B-032: zuletzt im Hintergrund gelesen, keine Datei/systemctl hier
+        state = main.netboot.state     # zuletzt im Hintergrund gelesen – kein Datei-/systemctl-Zugriff im GTK-Thread
         if not self.server.set_active_id(state.get("server") or ""):
             self.server.set_active(0)
         self.server.connect("changed", lambda _c: self.update())
@@ -138,7 +138,7 @@ class PxeDialog(Gtk.Dialog):
             row[0] = dev.netboot
 
     def update(self) -> None:
-        state, active = self.main.netboot.state, self.main.netboot.active   # B-032: ohne systemctl im Hauptthread
+        state, active = self.main.netboot.state, self.main.netboot.active   # ohne systemctl im Hauptthread
         server = self.server.get_active_id()
         if not state:
             text, cls = "● Noch nicht vorbereitet – Debian-Live-ISO wählen und „Vorbereiten“", "status-idle"

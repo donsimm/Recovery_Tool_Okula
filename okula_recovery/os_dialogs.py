@@ -267,7 +267,7 @@ class BootStickDialog(UsbJobMixin, Gtk.Dialog):
     """Boot-Stick aus ISO – die Möglichkeiten von Rufus, mit Vorgaben für die Schweiz."""
 
     def __init__(self, parent: Gtk.Window, iso: oslib.IsoInfo):
-        super().__init__(title="Boot-Stick erstellen", transient_for=parent, modal=False)  # Ä-052
+        super().__init__(title="Boot-Stick erstellen", transient_for=parent, modal=False)  # Tool bleibt bedienbar
         self.set_default_size(720, 680)
         self.iso = iso
         self.meta = iso.meta
@@ -468,7 +468,7 @@ class BootStickDialog(UsbJobMixin, Gtk.Dialog):
             return
         if mode == "windows" and self.w_account.get_active():
             problem = winunattend.pruefe_kontoname(self.w_user.get_text())
-            if problem:  # B-012: Konto liesse sich in Windows nicht anlegen → Einrichtung hinge
+            if problem:  # Konto liesse sich in Windows nicht anlegen → Einrichtung hinge
                 self._log(f"Nicht gestartet: {problem}")
                 confirm_error(self, problem, title="Benutzername nicht möglich")
                 self.w_user.grab_focus()
@@ -484,7 +484,7 @@ class BootStickDialog(UsbJobMixin, Gtk.Dialog):
         if not self.verify.get_active():
             args.append("--no-verify")
         disk = self.disks.get(device)
-        args += ident_args([disk])                       # B-029: Seriennummer des Sticks
+        args += ident_args([disk])                       # Helfer prüft, ob noch derselbe Stick steckt
         stdin = ""
         if mode == "windows":
             opts = self.options()
@@ -545,8 +545,8 @@ class InstallDialog(Gtk.Dialog):
     def __init__(self, parent: Gtk.Window, agent, isos: list[oslib.IsoInfo], device, start_job,
                  preselect: str | None = None, nas_root: str | None = None):
         """start_job(iso, disk_info, edition_index|None, optionen, snapshot=…, software=[…], tweak={…}) – Optionen:
-        WinOptions oder LinuxOptions; snapshot: nur VMs, Häkchen „Vorher Snapshot“; software (I-020): gewählte
-        Programme aus der Software-Bibliothek (Ä-041, nur Windows); tweak (Ä-046): Auswahl „Windows anpassen“
+        WinOptions oder LinuxOptions; snapshot: nur VMs, Häkchen „Vorher Snapshot“; software: gewählte
+        Programme aus der Software-Bibliothek (nur Windows); tweak: Auswahl „Windows anpassen“
         (wintweaks.choice, nur Windows, nicht im Audit-Modus)."""
         from okula_recovery.software_ui import SoftwareChooser
         from okula_recovery import linuxsetup
@@ -623,7 +623,7 @@ class InstallDialog(Gtk.Dialog):
         self.w_privacy = Gtk.CheckButton(label="Datenschutz-Fragen überspringen (alles aus)", active=True)
         self.w_bitlocker = Gtk.CheckButton(label="Keine automatische BitLocker-Verschlüsselung", active=True)
         self.w_account.connect("toggled", lambda _c: self._update())
-        # I-038: Windows für ein Master-Image – startet im Audit-Modus (Sysprep danach am Gerät)
+        # Windows für ein Master-Image – startet im Audit-Modus (Sysprep danach am Gerät)
         self.w_audit = Gtk.CheckButton(label="Für Master-Image (Audit-Modus)")
         self.w_audit.set_tooltip_text("Kein Konto, kein Computername, kein Schlüssel – Windows startet im "
                                       "Audit-Modus zum Einrichten und für Sysprep.")
@@ -636,11 +636,11 @@ class InstallDialog(Gtk.Dialog):
             else:
                 wbox.attach(Gtk.Label(label=a, xalign=0, margin_start=24), 0, i, 1, 1)
                 wbox.attach(b, 1, i, 1, 1)
-        # I-020: Software aus der Software-Bibliothek (Ä-041) – mit Audit-Modus landet sie im Master-Image
+        # mit Audit-Modus landet die Software im Master-Image
         self.software = SoftwareChooser(height=110)
         wbox.attach(self.software, 0, len(rows), 3, 1)
         self.software.load(nas_root)
-        # Ä-046: Windows anpassen beim Aufsetzen – nicht beim Master-Image (Audit-Modus)
+        # Windows anpassen beim Aufsetzen – nicht beim Master-Image (Audit-Modus)
         from okula_recovery.automation_tab import TweakChooser
         self.tweak = TweakChooser(on_change=self._update, device_name=device.name)
         wbox.attach(self.tweak, 0, len(rows) + 1, 3, 1)
@@ -721,7 +721,7 @@ class InstallDialog(Gtk.Dialog):
             w.show()
         grid.attach(self.unsupported, 0, r, 2, 1)
         r += 1
-        # nur VMs (I-001 Auftrag 4): Snapshot der Disk direkt vor der Installation
+        # nur VMs: Snapshot der Disk direkt vor der Installation
         is_vm = bool(getattr(device, "is_vm", False))
         self.snapshot = Gtk.CheckButton(label="Vorher Snapshot", active=is_vm, no_show_all=not is_vm)
         self.snapshot.set_tooltip_text("Direkt vor dem Start einen Snapshot der Disk der VM erstellen (Reiter "
@@ -858,7 +858,7 @@ class InstallDialog(Gtk.Dialog):
             self.btn_start.set_sensitive(False)
             return
         windows = iso is not None and iso.family == "windows"
-        audit = windows and self.w_audit.get_active()  # I-038: kein Konto, kein Name, kein Schlüssel
+        audit = windows and self.w_audit.get_active()  # Audit-Modus: kein Konto, kein Name, kein Schlüssel
         self.w_key.set_sensitive(bool(self.key) and not audit)
         self.w_account.set_sensitive(not audit)
         for w in (self.w_user, self.w_pass):
@@ -866,7 +866,7 @@ class InstallDialog(Gtk.Dialog):
         for w in (self.name, self.name_hint):
             w.set_sensitive(not audit)
         blocked = winsetup.TWEAK_AUDIT if audit else ""
-        if self.tweak.blocked != blocked:                       # Ä-046
+        if self.tweak.blocked != blocked:
             self.tweak.set_blocked(blocked)
         disk = self.disks.get(self.disk_combo.get_active_id() or "")
         self.part_store.clear()
@@ -893,7 +893,7 @@ class InstallDialog(Gtk.Dialog):
                                 f"diese Edition, nicht {chosen['name']}.")
         if windows and not audit and self.w_account.get_active():
             account_problem = winunattend.pruefe_kontoname(self.w_user.get_text())
-            if account_problem:  # B-012
+            if account_problem:
                 problems.append(account_problem)
                 ok = False
             elif not self.w_user.get_text().strip():
@@ -939,7 +939,7 @@ class InstallDialog(Gtk.Dialog):
         iso = self._iso()
         if iso.family == "windows":
             w = iso.meta.get("windows", {})
-            audit = self.w_audit.get_active()  # I-038: Konto, Name und Schlüssel werden ignoriert
+            audit = self.w_audit.get_active()  # Audit-Modus: Konto, Name und Schlüssel werden ignoriert
             account = self.w_account.get_active() and not audit
             return winunattend.WinOptions(
                 bypass_requirements=False,  # Direktinstallation läuft ohne Setup-Assistent
@@ -969,7 +969,7 @@ class InstallDialog(Gtk.Dialog):
         index = int(self.edition.get_active_id()) if iso.family == "windows" else None
         if iso.family == "windows" and self.w_account.get_active() and not self.w_audit.get_active():
             problem = winunattend.pruefe_kontoname(self.w_user.get_text())
-            if problem:  # B-012: Konto liesse sich in Windows nicht anlegen → Einrichtung hinge
+            if problem:  # Konto liesse sich in Windows nicht anlegen → Einrichtung hinge
                 self.status.set_text(f"Nicht gestartet: {problem}")
                 self.w_user.grab_focus()
                 return
@@ -977,7 +977,7 @@ class InstallDialog(Gtk.Dialog):
             extra = {"software": self.software.selected()} if iso.family == "windows" and self.software.selected() \
                 else {}
             tweak = self.tweak.selection() if iso.family == "windows" and not self.w_audit.get_active() else None
-            if tweak:                                                   # Ä-046
+            if tweak:
                 extra["tweak"] = tweak
             self.start_job(iso, disk, index, self.options(),
                            snapshot=self.snapshot.get_visible() and self.snapshot.get_active(), **extra)

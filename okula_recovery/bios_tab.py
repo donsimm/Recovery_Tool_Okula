@@ -1,4 +1,4 @@
-"""Reiter „BIOS“ im Gerätefenster (I-032): lesen, beim Gerät speichern, mit einem anderen Gerät vergleichen,
+"""Reiter „BIOS“ im Gerätefenster: lesen, beim Gerät speichern, mit einem anderen Gerät vergleichen,
 als CSV speichern und – wo das Modell es unter Linux erlaubt – einzelne Einstellungen ändern."""
 
 from __future__ import annotations
@@ -25,7 +25,6 @@ def _esc(text: str) -> str:
 
 
 class BiosTab(Gtk.Box):
-    # Spalten: Einstellung (Markup), hier (Markup), Vergleich (Markup), mögliche Werte, Name für „Ändern“, Tooltip
     def __init__(self, main: "MainWindow", dev: devices.Device):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=12)
         self.main, self.dev = main, dev
@@ -64,6 +63,7 @@ class BiosTab(Gtk.Box):
         bar.pack_end(self.btn_set, False, False, 0)
         sec.pack_start(bar, False, False, 0)
 
+        # Spalten: Einstellung (Markup), hier (Markup), Vergleich (Markup), mögliche Werte, Name für „Ändern“, Tooltip
         self.store = Gtk.ListStore(str, str, str, str, str, str)
         self.view = Gtk.TreeView(model=self.store)
         self.cols = []

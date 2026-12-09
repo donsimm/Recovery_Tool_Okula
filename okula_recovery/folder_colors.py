@@ -1,4 +1,4 @@
-"""Farbe für Ordner in der Geräteliste und im Archiv (I-043).
+"""Farbe für Ordner in der Geräteliste und im Archiv.
 
 Die Farbe steht in einer kleinen versteckten Datei im Ordner selbst ({"color": "<Schlüssel>"}). So wandert sie
 beim Umbenennen und Verschieben automatisch mit. Unbekannte Schlüssel oder eine kaputte Datei gelten als „keine

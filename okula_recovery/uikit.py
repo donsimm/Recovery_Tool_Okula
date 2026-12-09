@@ -45,7 +45,7 @@ def dark_theme(widget: Gtk.Widget) -> bool:
 
 
 def color_dot_cell(cell: Gtk.CellRendererText, widget: Gtk.Widget, key: str | None) -> None:
-    """Farbpunkt vor dem Ordnernamen (I-043); ohne Farbe unsichtbar – die Zeile bleibt wie bisher."""
+    """Farbpunkt vor dem Ordnernamen; ohne Farbe unsichtbar (kein Platz reserviert)."""
     color = folder_colors.hex_for(key, dark_theme(widget))
     cell.set_property("visible", bool(color))
     cell.set_property("markup", f'<span foreground="{color}">●</span>' if color else "")
@@ -209,7 +209,7 @@ def open_url(parent: Gtk.Window, url: str) -> None:
         subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-# Ä-045: zwei eindeutige Neustart-Knöpfe (mit Beschriftung) statt eines Symbols „Neu starten“
+# Neustart in Windows / in den Agent, Herunterfahren
 POWER_ACTIONS = (("reboot-windows", "system-reboot-symbolic", "Neustart in Windows"),
                  ("reboot-agent", "system-reboot-symbolic", "Neustart in den Agent"),
                  ("poweroff", "system-shutdown-symbolic", "Herunterfahren"))

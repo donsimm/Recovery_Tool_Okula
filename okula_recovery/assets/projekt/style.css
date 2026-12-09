@@ -32,7 +32,7 @@ select, input[type=search], textarea { background: var(--card); border: 1px soli
   padding: 3px 6px; }
 option, optgroup { background: var(--card); color: var(--text); }
 @media (prefers-color-scheme: dark) {
-  /* B-008: Formularelemente im Dunkelmodus lesbar (Hellmodus bleibt bei den Browser-Standards) */
+  /* Formularelemente im Dunkelmodus lesbar (Hellmodus bleibt bei den Browser-Standards) */
   ::placeholder { color: var(--muted); opacity: 1; }
   button:disabled, select:disabled, input:disabled, textarea:disabled { color: var(--muted); border-color: var(--line);
     cursor: default; }
