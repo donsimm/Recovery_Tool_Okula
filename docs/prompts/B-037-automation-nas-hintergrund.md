@@ -1,6 +1,6 @@
 # B-037 – Reiter Automatisierung: Software und Projekte im Hintergrund lesen
 
-Status: freigegeben 09.12.2026 (Dominik: „ja, starte B-037“)
+Status: umgesetzt (Commit ec0822b)
 
 ## Rolle und Einstieg
 
