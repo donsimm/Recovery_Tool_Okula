@@ -104,6 +104,60 @@ class DemoStoreTest(unittest.TestCase):
         self.assertTrue(demostore.allowed(demo_dev, root / backups.BACKUP_DIR / "DEMO-PC" / "x"))
         self.assertFalse(demostore.allowed(real_dev, root / backups.BACKUP_DIR / "DEMO-PC" / "x"))
 
+    def test_demo_path_textual_edge_cases(self):
+        root = demostore.ensure()
+        cfg = root.parent
+        self.assertTrue(demostore.is_demo_path(root))
+        self.assertTrue(demostore.is_demo_path(str(root / "images" / "x")))
+        self.assertTrue(demostore.is_demo_path(cfg / "anderes" / ".." / "demo" / "images"))
+        self.assertFalse(demostore.is_demo_path(root / ".." / "config.json"))
+        self.assertFalse(demostore.is_demo_path(root / "images" / ".." / ".." / "demo2" / "x"))
+        self.assertFalse(demostore.is_demo_path(cfg / "demo2" / "images" / "x"))      # gleicher Anfang, anderer Ordner
+        self.assertFalse(demostore.is_demo_path(cfg / "demo-alt"))
+        self.assertFalse(demostore.is_demo_path(Path(self.tmp.name) / "nas" / "demo" / "images"))
+
+    def test_demo_path_with_symlinked_config(self):
+        real = Path(self.tmp.name) / "echt"
+        real.mkdir()
+        link = Path(self.tmp.name) / "link"
+        link.symlink_to(real)
+        with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(link)}):
+            root = demostore.ensure()
+            demo_dev = devices.Device(id="d", agent_ids=[demo_agent.DEMO_ID])
+            real_dev = devices.Device(id="r", agent_ids=["real-uuid"])
+            for p in (root / "images" / demostore.MASTER, real / "okula-recovery" / "demo" / "images" / "x"):
+                self.assertTrue(demostore.is_demo_path(p), p)
+                self.assertTrue(demostore.allowed(demo_dev, p))
+                self.assertFalse(demostore.allowed(real_dev, p))
+            self.assertFalse(demostore.is_demo_path(real / "okula-recovery" / "demo2"))
+
+    def test_allowed_images_without_filesystem_access(self):
+        """Die Image-Liste liegt auf dem NAS – die Prüfung darf keinen Pfad abfragen (Hänger bei langsamem CIFS)."""
+        demo_root = demostore.ensure()
+        demostore.is_demo_path(demo_root)                 # Demo-Speicher (lokal) einmal aufgelöst
+        nas_dir = Path(self.tmp.name) / "nas"
+        imgs = [nas.ImageInfo(f"i{n}", nas_dir / "images" / "PC" / str(n), "Disk-Image", 1, datetime.now())
+                for n in range(20)]
+        imgs.append(nas.ImageInfo("d", demo_root / "images" / demostore.MASTER, "Disk-Image", 1, datetime.now(),
+                                  demo=True, master=True))
+        demo_dev = devices.Device(id="d", agent_ids=[demo_agent.DEMO_ID])
+        real_dev = devices.Device(id="r", agent_ids=["real-uuid"])
+        tree = archive.Tree(unsorted=imgs, folders=[])
+        main = SimpleNamespace(_image_tree=tree)
+        try:
+            from okula_recovery.ui import MainWindow
+        except Exception:                                  # kein PyGObject/GTK installiert
+            MainWindow = None
+        boom = mock.Mock(side_effect=AssertionError("Dateisystem-Zugriff"))
+        with mock.patch.object(Path, "resolve", boom), mock.patch("os.stat", boom), mock.patch("os.lstat", boom), \
+                mock.patch("os.scandir", boom), mock.patch("os.path.realpath", boom):
+            self.assertEqual(len(demostore.allowed_images(imgs, real_dev)), 20)
+            self.assertEqual([i.name for i in demostore.allowed_images(imgs, demo_dev)], ["d"])
+            if MainWindow is not None:
+                self.assertEqual(len(MainWindow.restorable_images(main, real_dev)), 20)
+                self.assertEqual(len(MainWindow.restorable_images(main)), 20)
+        boom.assert_not_called()
+
     def test_old_demo_images_on_nas_are_found(self):
         nas_dir = Path(self.tmp.name) / "nas"
         demostore.make_image(nas_dir / "images" / "DEMO-PC" / "2026-10-01_demo-nvme0n1")

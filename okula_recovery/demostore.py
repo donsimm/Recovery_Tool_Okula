@@ -13,8 +13,10 @@ Kein GTK hier.
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
+import os
 import shutil
 import tempfile
 from datetime import datetime
@@ -150,9 +152,20 @@ def root_for(dev, nas_root: str | None) -> str | None:
     return nas_root
 
 
+@functools.lru_cache(maxsize=8)
+def _demo_roots(demo: str) -> tuple[Path, ...]:
+    # Der Demo-Speicher ist lokal: einmal auflösen genügt; aufgelöst und unaufgelöst, damit ein Symlink im
+    # Konfig-Pfad den Demo-Speicher nicht versteckt.
+    plain = Path(os.path.abspath(demo))
+    real = Path(os.path.realpath(demo))
+    return (plain,) if plain == real else (plain, real)
+
+
 def is_demo_path(path: str | Path) -> bool:
-    """Liegt der Pfad (Image, Backup) im Demo-Speicher?"""
-    return Path(path).resolve().is_relative_to(base().resolve())
+    """Liegt der Pfad (Image, Backup) im Demo-Speicher?
+    Nur textuell normalisiert: ein resolve() auf Pfade im NAS hängt bei langsamem CIFS den Hauptthread."""
+    p = Path(os.path.abspath(path))
+    return any(p.is_relative_to(r) for r in _demo_roots(str(base())))
 
 
 def allowed(dev, path: str | Path, demo_image: bool = False) -> bool:
