@@ -67,7 +67,7 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung |
 |---|---|---|---|---|
-| I-045 | 🟡 | in Arbeit | Dominik | **Test-Fernsteuerung für Okuli:** Das laufende Tool nimmt lokal Befehle an (Unix-Socket nur für den Benutzer, Befehlszeile `python3 -m okula_recovery.ctl`), damit Okuli Tests an VMs und am Demo-Gerät ohne Klicks prüfen kann – auch über Nacht und für die geplante Überarbeitung der Oberfläche. Abschnitt 1: Status, Verlauf, Automatisierung ein/aus, VM einschalten mit Agent/ausschalten/Snapshot, Aufträge starten/abbrechen über dieselben Wege wie die Oberfläche; echte Geräte standardmässig gesperrt. Abschnitt 2: offene Fenster/Dialoge lesen und Knöpfe auslösen (Klicktests). Prompt [I-045-1](prompts/I-045-1-fernsteuerung.md). | 09.12.2026 |
+| I-045 | 🟡 | offen | Dominik | **Test-Fernsteuerung für Okuli** (Abschnitt 1 Kern erledigt 09.12., offen: `job start`, Abschnitt 2): Das laufende Tool nimmt lokal Befehle an (Unix-Socket nur für den Benutzer, Befehlszeile `python3 -m okula_recovery.ctl`), damit Okuli Tests an VMs und am Demo-Gerät ohne Klicks prüfen kann – auch über Nacht und für die geplante Überarbeitung der Oberfläche. Abschnitt 1: Status, Verlauf, Automatisierung ein/aus, VM einschalten mit Agent/ausschalten/Snapshot, Aufträge starten/abbrechen über dieselben Wege wie die Oberfläche; echte Geräte standardmässig gesperrt. Abschnitt 2: offene Fenster/Dialoge lesen und Knöpfe auslösen (Klicktests). Prompt [I-045-1](prompts/I-045-1-fernsteuerung.md). | 09.12.2026 |
 | I-003 | ⚪ | offen | früher | **Nicht generalisierte 1:1-Images anpassen:** Gerätename per Registry (Offline-Hive `SYSTEM`: ComputerName/Hostname), Windows-Key per Skript beim ersten Start (`slmgr /ipk`). Achtung: gleiche SID und Gerätekennung auf mehreren Geräten → nur für Einzelplätze ohne Domäne geeignet. Wieder aufgenommen 31.10.2026 |
 | I-004 | 🟡 | offen | Dominik | **Webinterface für den Fernzugriff:** Geräteübersicht und Gerätereiter im Browser (HTTPS, Anmeldung, über VPN); pro Gerät „Im Webinterface sichtbar“ (Reiter Netzwerk). Offen: nur anschauen oder auch Aktionen, Benutzer/Rechte, LAN oder VPN. Details: [WEBINTERFACE.md](WEBINTERFACE.md) |
 | I-005 | 🔴 | offen | Claude | **Aufbewahrungsregeln:** Pro Gerät die letzten N Images bzw. Backups behalten, ältere automatisch löschen; Master-Images sind geschützt. Vor jedem Auftrag den Platz prüfen (belegte Blöcke + Reserve), sonst gar nicht erst starten |
@@ -315,6 +315,14 @@ Gerätename = Name im Tool.
 Neueste zuoberst.
 
 ### 09.12.2026
+- **I-045 Abschnitt 1 – Test-Fernsteuerung (Kern)** (Von: Dominik, 09.12.; Prompt [I-045-1](prompts/I-045-1-fernsteuerung.md);
+  Agent opus high, $3.24). Unix-Socket `~/.local/state/okula-recovery/steuerung.sock` (0700/0600, nur derselbe Benutzer
+  per SO_PEERCRED), Standard aus; ein mit `OKULA_STEUERUNG=1` oder `"remote_control": true` in `config.json`. Befehle
+  laufen im GTK-Hauptthread über dieselben Methoden wie die Oberfläche, Rückfragen nur mit `--confirm`; ändern nur an
+  VMs und DEMO-PC (`remote_real_devices`). Befehle: status, device, jobs/job, job cancel, automation on/off/cancel,
+  vm start/start-agent/shutdown/poweroff, vm snapshot list/create/revert, log tail; CLI `python3 -m okula_recovery.ctl`.
+  Verlauf „(Fernsteuerung)“, neues Tool-Protokoll `protokoll.log`. Offen: `job start` (1b), Abschnitt 2 (Dialoge/Klicks).
+  Kein neuer Agent-Stick. Okuli: Diff, 1208 Tests mit Bildschirm. Am Server ungeprüft (TESTS.md „I-045“).
 - **Ä-056 – Energiesparen während der Einrichtung aus** (Von: Dominik, HP ProBook 09.12.; Prompt
   [AE-056](prompts/AE-056-energiesparen-einrichtung.md); Agent opus, $2.28). Direktinstallation: `okula-energie.cmd`
   (`C:\ProgramData\Okula`) merkt zuerst in specialize Bildschirm- und Standby-Zeit (Netz/Akku) des aktiven Plans und
