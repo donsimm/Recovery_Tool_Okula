@@ -1,6 +1,6 @@
 # I-045 Abschnitt 1 – Test-Fernsteuerung (Kern: Socket, Status, Automatisierung, VM, Aufträge)
 
-Status: freigegeben 09.12.2026 (Dominik: „lass auch die Test-Fernbedienung machen“)
+Status: umgesetzt (Commit 68add5f; `job start` offen) – freigegeben 09.12.2026 (Dominik: „lass auch die Test-Fernbedienung machen“)
 
 ## Rolle und Einstieg
 
