@@ -84,6 +84,14 @@ ohne Fehler). Noch nicht geprüft daraus: Zurückspielen mit *Danach anpassen*, 
 
 **Am 09.12. am HP ProBook 4 G1i bestätigt (R, Dominik):** Datei-Backup erstellen (13:36, 85 Dateien, 23.4 GB) → Windows-Direktinstallation Win 11 Pro mit Software und Windows anpassen (13:46) → Datei-Backup zurückspielen (16:11 erfolgreich). Unterwegs: schwarzer Bildschirm / Gerät nicht im Netz während der Einrichtung (Gerät wacht aus dem Energiesparen nicht auf, bekannt beim Benutzer) – nach **BIOS-Update** keine Hänger mehr → Ä-056. Erster Versuch zurückspielen scheiterte mit „Read-only file system“ (Windows nicht ganz heruntergefahren, ntfs-3g weicht still auf nur lesend aus); nach `shutdown /s /f /t 0` ok. OneDrive-Ordner nicht im Backup → Ä-055; BitLocker → B-038.
 
+**Neu 09.12. (nach `git pull && sudo ./install.sh`, Agent-Stick neu erstellen, Netzwerkstart neu vorbereiten):**
+- [ ] **B-039:** Windows ohne vollständiges Herunterfahren verlassen → Datei-Backup zurückspielen → Meldung
+      „Ruhezustand bzw. Schnellstart“ oder „nur lesend eingehängt“ statt `[Errno 30]`; nichts bleibt eingehängt.
+- [ ] **B-038:** Datei-Backup an einem Gerät/VM mit BitLocker und Wiederherstellungsschlüssel → läuft durch, sonst
+      zeigt die Meldung Signatur/Kopf, Grösse, blkid, mount (Meldung an Okuli).
+- [ ] **Ä-054 Paket 5:** Grössen im Tool dezimal mit einer Stelle (NAS frei, Reiter Images/Backups/Dateien, Software,
+      Disk-Auswahl, USB) – nichts zeigt mehr KiB/GiB; Datumsanzeigen wie bisher; Hilfe-Suche mit „ß“ findet „ss“.
+
 **Als Nächstes prüfen (Priorität):**
 
 | Was | Wo | Abschnitt |

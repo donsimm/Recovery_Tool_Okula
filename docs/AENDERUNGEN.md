@@ -16,7 +16,7 @@ Kategorie ein (mit ID), leert den Eingang und hält die Kurzübersicht aktuell.
 | Kategorie | Offen | In Arbeit | Zurückgestellt |
 |---|---|---|---|
 | 🐞 Bugs | 3 | 0 | 0 |
-| 🔧 Änderungen | 9 | 0 | 0 |
+| 🔧 Änderungen | 10 | 0 | 0 |
 | 💡 Ideen | 21 | 0 | 1 |
 | 🧪 Tests am realen System | siehe [TESTS.md](TESTS.md) | | |
 
@@ -45,8 +45,7 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung | Gemeldet |
 |---|---|---|---|---|---|
-| B-038 | 🔴 | offen | Dominik | **BitLocker: Entsperren klappt, Dateisystem wird nicht erkannt – Datei-Backup unmöglich.** HP ProBook 4 G1i (Windows Build 26300, Schutz nur „Numerisches Kennwort“, kein TPM-Eintrag), 09.12.: `dislocker -r` mit richtigem Schlüssel erfolgreich, danach `blkid` auf `dislocker-file` leer → Meldung „nvme0n1p3 (BitLocker, entsperrt: unbekannt) lässt sich nicht einhängen“ (`filebackup._get_bitlocker`). Folge: Schlüssel wird nicht gespeichert (nur bei Erfolg). Ursache offen (dislocker und diese BitLocker-Variante? Erkennung auf FUSE-Datei?). Erster Schritt: Agent meldet nach dem Entsperren Signatur der ersten Bytes, blkid- und mount-Fehlertext (Schlüssel geschwärzt); danach Fix. Umgehung: in Windows `manage-bde -off C:`. Agenten-Auftrag mit Dominik am 09.12. 20:00 besprechen. | 09.12.2026 |
-| B-039 | 🟡 | offen | Dominik | **Datei-Backup zurückspielen: „Read-only file system“ statt Hinweis auf Schnellstart.** HP ProBook 09.12. 16:01: „Backup … zurückspielen fehlgeschlagen: [Errno 30] Read-only file system: '/run/okula-backup/nvme0n1p3-…/Users/Daniel Jost/Documents/…'“. Windows war nicht ganz heruntergefahren (Updates/Schnellstart); `ntfs-3g -o rw` weicht dann still auf nur lesend aus („Falling back to read-only mount …“) und endet mit Exit 0 – die Prüfung auf hibernat/unclean in `filebackup._mount_rw` greift nur bei Exit ≠ 0. Nach `shutdown /s /f /t 0` in Windows klappte es. Fix: Fallback erkennen (Meldung bzw. nachher `ro` in /proc/mounts), aushängen und die verständliche Meldung „Windows ist im Ruhezustand bzw. Schnellstart – vollständig herunterfahren“ zeigen; nichts wurde geschrieben. | 09.12.2026 |
+| B-038 | 🔴 | offen | Dominik | **BitLocker: Entsperren klappt, Dateisystem wird nicht erkannt – Datei-Backup unmöglich.** HP ProBook 4 G1i (Windows Build 26300, Schutz nur „Numerisches Kennwort“, kein TPM-Eintrag), 09.12.: `dislocker -r` mit richtigem Schlüssel erfolgreich, danach `blkid` auf `dislocker-file` leer → Meldung „nvme0n1p3 (BitLocker, entsperrt: unbekannt) lässt sich nicht einhängen“ (`filebackup._get_bitlocker`). Folge: Schlüssel wird nicht gespeichert (nur bei Erfolg). Ursache offen (dislocker und diese BitLocker-Variante? Erkennung auf FUSE-Datei?). Erster Schritt: Agent meldet nach dem Entsperren Signatur der ersten Bytes, blkid- und mount-Fehlertext (Schlüssel geschwärzt); danach Fix. Umgehung: in Windows `manage-bde -off C:`. **09.12. Diagnose eingebaut** (Commit 02013c5ef): Meldung nennt Signatur/Hex-Kopf, Grösse, blkid, mount; bei NTFS-Signatur wird direkt eingehängt – nächster Versuch an einem BitLocker-Gerät zeigt die Ursache (neuer Agent-Stick nötig). | 09.12.2026 |
 | B-013 | 🟡 | offen | Okuli | **Windows-Direktinstallation mit OEM-Schlüssel: Setup-Partition bleibt evtl. stehen.** Laut Microsoft Learn („Add a Custom Script to Windows Setup“) läuft `%WINDIR%\Setup\Scripts\SetupComplete.cmd` nicht, wenn Windows mit einem OEM-Schlüssel installiert wird (ausser Enterprise). Die Direktinstallation setzt den Schlüssel (hinterlegt oder aus dem BIOS, MSDM) in specialize als `ProductKey`; ist es ein OEM-Schlüssel, würde das Aufräumen (Setup-Partition „OKULASETUP“ löschen, C: vergrössern) ausbleiben. Hinweis des Agenten bei I-038 (12.11.), am realen System ungeprüft. Prüfen an einem Gerät mit Schlüssel im BIOS; falls bestätigt: Aufräumen zusätzlich anders auslösen (z. B. wie bei I-038 als RunSynchronous bzw. FirstLogonCommand) | 12.11. |
 | B-004 | 🔴 | offen | Dominik | **HP EliteBook 850 G1 in „UEFI Native (Without CSM)“: Agent-Stick wird nicht angezeigt, Netzwerkstart (UEFI IPv4) scheitert – im Tool kein Hinweis.** Stick: MBR + FAT32 (Typ 0x0c) mit Debian-shim; PXE: Proxy-DHCP mit `pxe-prompt`/`pxe-service` BC_EFI/X86-64_EFI. Befund 05.11. (BIOS-Fotos): Secure Boot aus, Fast Boot aus, USB device boot an; **„PXE Internal IPV4 NIC boot“ aus** (nur „PXE Internal NIC boot“ = Legacy an) → im UEFI-Modus gibt es keinen Netzwerkstart; F9 zeigt nur „Boot From EFI File“ – auch der Stick fehlt. Nächster Test: IPV4 NIC boot an; Stick über „Boot From EFI File“ → EFI/boot/bootx64.efi starten (liest die Firmware die FAT-Partition?). BIOS-Vergleich 05.11.: einziger lesbarer Unterschied die **BIOS-Version** – EliteBook 2 (geht nicht) L71 **01.49** (2020), EliteBook 1 (geht) L71 **01.11** (2014); Einstellungen über Linux nicht lesbar (B-006) | 05.11. |
 
@@ -316,6 +315,17 @@ Gerätename = Name im Tool.
 Neueste zuoberst.
 
 ### 09.12.2026
+- **Ä-054 Paket 5 – Gemeinsame Formate** (Von: Okuli, 09.12.; Prompt [AE-054-5](prompts/AE-054-5-formate.md); Agent opus,
+  $2.37). Neues Modul `fmt.py` (ohne GTK, auch auf dem Stick: `AGENT_MODULES`) für Grössen und Zeitpunkte. Grössen
+  überall dezimal mit einer Nachkommastelle („12.3 GB“, ab 1000 GB „1.2 TB“; vorher teils binär „KiB/GiB“).
+  `nas.format_size`/`format_gb`, sechs `gb`/`_gb`-Kopien, `software._size`, `inventory_export._size` entfernt; drei
+  `short_time`-Kopien und 15 Datumsformate über `fmt`. Hilfesuche: `textnorm.nfc` + `casefold`. Offen (Folgepaket):
+  ~35 eingebaute GB-Rechnungen in Meldungen. Okuli: Diff, 1182 Tests mit Bildschirm. Klicktest TESTS.md „Ä-054 Paket 5“.
+- **B-039 – Nur-lesend-Fallback von ntfs-3g erkannt** (Von: Dominik, HP ProBook 09.12.; Prompt
+  [B-038/039](prompts/B-038-039-bitlocker-ntfs.md); Agent opus). `_mount_rw` erkennt den stillen Fallback (Ausgabe bzw.
+  `ro` in `/proc/mounts`), hängt aus und meldet „Ruhezustand bzw. Schnellstart“ bzw. „nur lesend eingehängt –
+  shutdown /s /f /t 0“; Hilfe ergänzt. Gleicher Auftrag: Diagnose B-038. **Neuer Agent-Stick und Netzwerkstart neu
+  vorbereiten.** Okuli: Diff, 1177 Tests mit Bildschirm. Am Gerät ungeprüft (TESTS.md „B-039“).
 - **B-037 – Reiter Automatisierung liest Software und Projekte im Hintergrund** (Von: Okuli, 09.12., Rest aus B-035;
   Prompt [B-037](prompts/B-037-automation-nas-hintergrund.md); Agent sonnet, $0.55). `AutomationTab.reload` liest nichts
   mehr im Hauptthread: ein `run_async` holt Software-Einträge und Projekte; bis dahin gespeicherte Auswahl mit Hinweis
