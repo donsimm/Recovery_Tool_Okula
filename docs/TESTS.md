@@ -860,10 +860,10 @@ Agent-Stick – nur das Tool).
 - [ ] Gleich danach (selbe Minute) ein zweites Disk-Image → Ordner `…-2`; beide Images im Archiv sichtbar
 - [ ] Optional: von Hand einen leeren Ordner `<gleicher Name>-2.partial` anlegen, dann Image in derselben Minute →
       Ordner `…-3`, der `.partial`-Ordner bleibt unberührt (danach von Hand löschen)
-- [ ] Automatisierung am Gerät/VM mit Agent: im Countdown am Gerät **Esc** → Verlauf „am Gerät mit Esc abgebrochen“,
-      nichts gelöscht
-- [ ] Optional: im Countdown das Netzwerkkabel ziehen bzw. VM-Netz trennen → Verlauf „Automatisierung abgebrochen:
-      Verbindung zum Gerät während des Countdowns abgebrochen – nicht gestartet“, nichts gelöscht
+- [x] Automatisierung am Gerät/VM mit Agent: im Countdown am Gerät **Esc** → Verlauf „am Gerät mit Esc abgebrochen“,
+      nichts gelöscht – ✔ 09.12. 20:48 (Okuli, VM-Win11-clean: Esc per `virsh send-key` 8 s nach dem Einschalten → „Automatisierung am Gerät mit Esc abgebrochen“, Auto bleibt an)
+- [x] Optional: im Countdown das Netzwerkkabel ziehen bzw. VM-Netz trennen → Verlauf „Automatisierung abgebrochen:
+      Verbindung zum Gerät während des Countdowns abgebrochen – nicht gestartet“, nichts gelöscht – ✔ 09.12. 20:50 (Okuli, VM-Win11-clean: `domif-setlink down` 6 s nach Verbinden → nach ~40 s „Automatisierung abgebrochen: Gerät meldet das Ende des Countdowns nicht – nicht gestartet“; anderer Text, weil bei getrenntem Netz kein TCP-Fehler kommt, nur Zeitüberschreitung – gewollt laut `agentclient.countdown`; nichts gestartet)
 
 ### B-028 Fehler werden nicht mehr als ok/Erfolg gemeldet
 Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer
