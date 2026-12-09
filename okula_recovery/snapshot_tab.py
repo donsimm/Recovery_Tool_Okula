@@ -9,7 +9,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # noqa: E402
 
-from okula_recovery import devices, nas, vm  # noqa: E402
+from okula_recovery import devices, fmt, vm  # noqa: E402
 from okula_recovery.uikit import remember_columns, run_async, scrolled  # noqa: E402
 
 if TYPE_CHECKING:
@@ -103,7 +103,7 @@ class SnapshotTab(Gtk.Box):
         for s in reversed(snaps):                     # neueste zuerst
             key = str(s.id)
             self.snaps[key] = s
-            it = self.store.append([s.title, s.when, "ja" if s.auto else "nein", nas.format_size(s.size),
+            it = self.store.append([s.title, s.when, "ja" if s.auto else "nein", fmt.size(s.size),
                                     CURRENT if s.current else "", key])
             if selected is not None and selected.id == s.id:
                 self.view.get_selection().select_iter(it)
@@ -112,11 +112,11 @@ class SnapshotTab(Gtk.Box):
         if not snaps:
             self.current.set_text("Noch kein Snapshot.")
         elif base is not None:
-            self.current.set_text(f"Aktueller Stand: ‚{base.title}‘ plus {nas.format_size(changes)} Änderungen "
+            self.current.set_text(f"Aktueller Stand: ‚{base.title}‘ plus {fmt.size(changes)} Änderungen "
                                   f"seither · {len(snaps)} Snapshot{'s' if len(snaps) != 1 else ''} belegen "
-                                  f"{nas.format_size(sum(s.size for s in snaps))}")
+                                  f"{fmt.size(sum(s.size for s in snaps))}")
         else:
-            self.current.set_text(f"Aktueller Stand: {nas.format_size(changes)} · {len(snaps)} Snapshots")
+            self.current.set_text(f"Aktueller Stand: {fmt.size(changes)} · {len(snaps)} Snapshots")
         low = vm.low_space_text(free)
         self.warning.set_text(low)
         self.warning.set_visible(bool(low))

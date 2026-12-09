@@ -14,7 +14,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
-from okula_recovery import agentclient, backups, bitlocker_keys, nas  # noqa: E402
+from okula_recovery import agentclient, backups, bitlocker_keys, fmt  # noqa: E402
 from okula_recovery.uikit import run_async, scrolled  # noqa: E402
 
 PLACEHOLDER = "…"
@@ -261,17 +261,17 @@ class BackupDialog(Gtk.Dialog):
         self._show_bitlocker(result)
         for p in result:
             fstype = f"{p['fstype']} (entsperrt, nur lesend)" if p.get("unlocked") else p["fstype"]
-            label = f"{p['name']}  {fstype}  {nas.format_size(p['size'])}" + \
+            label = f"{p['name']}  {fstype}  {fmt.size(p['size'])}" + \
                     (f"  – {p['os']}" if p.get("os") else (f"  „{p['label']}“" if p.get("label") else ""))
             if p.get("users"):
                 it = self.p_store.append(None, [True, label, p["part"], "", p["kind"], "part"])
                 for u in p["users"]:
                     self.p_store.append(it, [True, u["name"], p["part"], u["path"], p["kind"], "user"])
-            self.part_store.append([False, p["name"], fstype, nas.format_size(p["size"]),
+            self.part_store.append([False, p["name"], fstype, fmt.size(p["size"]),
                                     p.get("error") or p.get("os") or p.get("label") or "", p["part"]])
             if not p.get("error"):
                 it = self.f_store.append(None, [False, f"{p['name']} ({p.get('os') or p['fstype']})", p["part"], "",
-                                                True, nas.format_size(p["size"])])
+                                                True, fmt.size(p["size"])])
                 self.f_store.append(it, [False, PLACEHOLDER, "", "", False, ""])
         self.p_view.expand_all()
         if not any(p.get("users") for p in result):
@@ -317,7 +317,7 @@ class BackupDialog(Gtk.Dialog):
             for e in result:
                 sub = f"{rel}/{e['name']}" if rel else e["name"]
                 c = self.f_store.append(parent, [checked, e["name"], part, sub, e["dir"],
-                                                 "" if e["dir"] else nas.format_size(e["size"])])
+                                                 "" if e["dir"] else fmt.size(e["size"])])
                 if e["dir"]:
                     self.f_store.append(c, [False, PLACEHOLDER, "", "", False, ""])
             self.f_store.remove(first)
@@ -416,14 +416,14 @@ class BackupDialog(Gtk.Dialog):
             free = shutil.disk_usage(self.nas_root).free
         except OSError:
             free = 0
-        text = f"{result['files']} Dateien, {nas.format_size(result['bytes'])}"
+        text = f"{result['files']} Dateien, {fmt.size(result['bytes'])}"
         if result.get("skipped"):
             text += f" ({result['skipped']} nicht lesbar)"
         if free and result["bytes"] > free:
             self.estimate_label.set_markup(f"<b>{GLib.markup_escape_text(text)} – mehr als frei auf dem NAS "
-                                           f"({nas.format_size(free)})</b>")
+                                           f"({fmt.size(free)})</b>")
         else:
-            self.estimate_label.set_text(text + (f" · NAS frei: {nas.format_size(free)}" if free else ""))
+            self.estimate_label.set_text(text + (f" · NAS frei: {fmt.size(free)}" if free else ""))
         return False
 
     def _on_response(self, _dlg, response: int) -> None:
@@ -463,8 +463,8 @@ class RestoreFilesDialog(Gtk.Dialog):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
         m = backup.manifest
         head = Gtk.Label(xalign=0, wrap=True)
-        head.set_markup(f"<b>{GLib.markup_escape_text(backup.device)} – {backup.created:%d.%m.%Y %H:%M}</b>  "
-                        f"({nas.format_size(backup.size)})\n<small>{GLib.markup_escape_text(backup.summary)}"
+        head.set_markup(f"<b>{GLib.markup_escape_text(backup.device)} – {fmt.date_time(backup.created)}</b>  "
+                        f"({fmt.size(backup.size)})\n<small>{GLib.markup_escape_text(backup.summary)}"
                         + "".join(f"\n{GLib.markup_escape_text(d)}" for d in m.get("description", [])) + "</small>")
         box.pack_start(head, False, False, 0)
 
@@ -479,7 +479,7 @@ class RestoreFilesDialog(Gtk.Dialog):
         sw.set_vexpand(True)
         box.pack_start(sw, True, True, 0)
         for prefix, count, size in self._groups():
-            self.sel_store.append([True, f"{prefix}  ({count} Dateien, {nas.format_size(size)})", prefix])
+            self.sel_store.append([True, f"{prefix}  ({count} Dateien, {fmt.size(size)})", prefix])
 
         # Wohin
         self.to_system = Gtk.RadioButton.new_with_label(
@@ -556,7 +556,7 @@ class RestoreFilesDialog(Gtk.Dialog):
         self.targets = [p for p in result if not p.get("error")]
         for p in self.targets:
             self.target_combo.append(p["part"], f"{p['name']} – {p.get('os') or p['fstype']} "
-                                                 f"({nas.format_size(p['size'])})")
+                                                 f"({fmt.size(p['size'])})")
         best = next((p for p in self.targets if p.get("users")), self.targets[0] if self.targets else None)
         if best:
             self.target_combo.set_active_id(best["part"])
@@ -641,8 +641,8 @@ class BackupDetailsDialog(Gtk.Dialog):
         self.add_button("Schliessen", Gtk.ResponseType.CLOSE)
         self.connect("response", lambda *_a: self.destroy())
         m = backup.manifest
-        lines = [f"Gerät: {backup.device}", f"Erstellt: {backup.created:%d.%m.%Y %H:%M}", backup.summary,
-                 f"Grösse: {nas.format_size(backup.size)}", f"Ordner: {backup.path}", ""]
+        lines = [f"Gerät: {backup.device}", f"Erstellt: {fmt.date_time(backup.created)}", backup.summary,
+                 f"Grösse: {fmt.size(backup.size)}", f"Ordner: {backup.path}", ""]
         if backup.note:
             lines += ["Notiz:"] + [f"  {line}" for line in backup.note.splitlines()] + [""]
         lines += m.get("description", [])
@@ -658,7 +658,7 @@ class BackupDetailsDialog(Gtk.Dialog):
 
 def edit_note(parent: Gtk.Window, backup: backups.BackupInfo) -> str | None:
     """Notiz bearbeiten; None = abgebrochen."""
-    dlg = Gtk.Dialog(title=f"Notiz – {backup.device} {backup.created:%d.%m.%Y %H:%M}", transient_for=parent,
+    dlg = Gtk.Dialog(title=f"Notiz – {backup.device} {fmt.date_time(backup.created)}", transient_for=parent,
                      modal=True)
     dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Speichern", Gtk.ResponseType.OK)
     dlg.set_default_size(520, 280)

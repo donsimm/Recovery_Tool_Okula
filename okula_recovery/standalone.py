@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from okula_recovery import agentclient, imaging
+from okula_recovery import agentclient, fmt, imaging
 from okula_recovery.agent import ConsoleBar
 
 DATA_LABEL = "OKULADATA"
@@ -36,10 +36,6 @@ HEADER = """
 
 class StickError(Exception):
     pass
-
-
-def gb(n: int) -> str:
-    return f"{n / 1000**3:.1f} GB"
 
 
 def mount_data(mount: str = DATA_MOUNT) -> Path:
@@ -82,7 +78,7 @@ def candidates(src: dict, disks: list[dict]) -> list[tuple[dict, str]]:
     result = []
     for d in disks:
         if d["size"] < need:
-            reason = f"zu klein (braucht {gb(need)})"
+            reason = f"zu klein (braucht {fmt.size(need)})"
         elif any(p["mounted"] for p in d["partitions"]):
             reason = "eingehängt"
         else:
@@ -108,7 +104,7 @@ def describe(cfg: dict, src: dict) -> str:
     parts = ", ".join(f"{p['name']} {p.get('fstype') or 'roh'}" for p in d.get("partitions", []))
     return (f"  Image:   {cfg.get('label') or cfg.get('image_name', '?')}\n"
             f"  Format:  {src.get('format', 'okula')}   erstellt: {cfg.get('created', '?')}\n"
-            f"  Quelle:  {d.get('model') or 'Disk'} {gb(int(d.get('size') or 0))} {d.get('pttype', '')} – {parts}")
+            f"  Quelle:  {d.get('model') or 'Disk'} {fmt.size(int(d.get('size') or 0))} {d.get('pttype', '')} – {parts}")
 
 
 def choose_disk(ui: Ui, src: dict) -> dict | None:
@@ -121,7 +117,7 @@ def choose_disk(ui: Ui, src: dict) -> dict | None:
         for i, (d, reason) in enumerate(options, 1):
             parts = ", ".join(f"{p['name']} {p['fstype'] or '?'}"
                               + (f" „{p['label']}“" if p.get("label") else "") for p in d["partitions"]) or "leer"
-            ui.write(f"    {i}) {d['name']:<8} {d['model'][:28]:<28} {gb(d['size']):>9}   [{parts}]"
+            ui.write(f"    {i}) {d['name']:<8} {d['model'][:28]:<28} {fmt.size(d['size']):>9}   [{parts}]"
                      + (f"  – {reason}" if reason else ""))
         answer = ui.ask("\n  Zieldisk-Nummer wählen (Enter = neu suchen, q = abbrechen): ")
         if answer.lower() == "q":
@@ -132,7 +128,7 @@ def choose_disk(ui: Ui, src: dict) -> dict | None:
         if reason:
             ui.write(f"\n  {disk['name']} ist nicht geeignet: {reason}")
             continue
-        ui.write(f"\n  ACHTUNG: Alle Daten auf {disk['name']} ({disk['model']}, {gb(disk['size'])}) werden gelöscht!")
+        ui.write(f"\n  ACHTUNG: Alle Daten auf {disk['name']} ({disk['model']}, {fmt.size(disk['size'])}) werden gelöscht!")
         typed = ui.ask(f"  Zur Bestätigung den Disk-Namen eintippen ({disk['name']}), sonst Enter: ")
         if typed == disk["name"]:
             return disk

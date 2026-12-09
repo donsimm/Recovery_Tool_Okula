@@ -14,7 +14,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
-from okula_recovery import isostick, nas, oslib, stick, win11, winsetup, winunattend  # noqa: E402
+from okula_recovery import fmt, isostick, oslib, stick, win11, winsetup, winunattend  # noqa: E402
 from okula_recovery.stick_dialog import (UsbJobMixin, ident_args, iso_stick_command, result_status,  # noqa: E402
                                          show_stick_result)
 from okula_recovery.uikit import append_log, confirm, confirm_error, run_async, scrolled  # noqa: E402
@@ -155,7 +155,7 @@ class IsoDetailsDialog(Gtk.Dialog):
         meta = iso.meta
         grid = Gtk.Grid(column_spacing=16, row_spacing=4, margin=12)
         r = 0
-        for key, value in (("Medium", iso.title), ("Datei", str(iso.path)), ("Grösse", nas.format_size(iso.size)),
+        for key, value in (("Medium", iso.title), ("Datei", str(iso.path)), ("Grösse", fmt.size(iso.size)),
                            ("Art", oslib.describe(meta)),
                            ("Startet über", ", ".join(p for p, on in (("UEFI", meta.get("uefi")),
                                                                      ("BIOS", meta.get("bios")),
@@ -168,7 +168,7 @@ class IsoDetailsDialog(Gtk.Dialog):
             eds = "\n".join(f"{e['index']}: {e['name']}  ({e['edition_id']}, Build {e['build']}, {e['arch']})"
                             for e in w.get("editions", []))
             _row(grid, r, "Editionen", eds)
-            _row(grid, r + 1, "Abbild", f"sources/{w.get('wim', '')}  ({nas.format_size(w.get('wim_size', 0))})"
+            _row(grid, r + 1, "Abbild", f"sources/{w.get('wim', '')}  ({fmt.size(w.get('wim_size', 0))})"
                  + ("  – wird auf dem Stick gesplittet (> 4 GB)" if w.get("wim_size", 0) > isostick.FAT32_MAX else ""))
             r += 2
         lx = meta.get("linux")
@@ -280,7 +280,7 @@ class BootStickDialog(UsbJobMixin, Gtk.Dialog):
         grid = Gtk.Grid(column_spacing=8, row_spacing=8, margin=12)
         r = 0
         head = Gtk.Label(xalign=0, wrap=True)
-        head.set_markup(f"<b>{GLib.markup_escape_text(iso.title)}</b>  ({nas.format_size(iso.size)})\n"
+        head.set_markup(f"<b>{GLib.markup_escape_text(iso.title)}</b>  ({fmt.size(iso.size)})\n"
                         f"<small>{GLib.markup_escape_text(iso.name)} · {GLib.markup_escape_text(oslib.describe(self.meta))}"
                         "</small>")
         grid.attach(head, 0, r, 3, 1)
@@ -524,10 +524,6 @@ class BootStickDialog(UsbJobMixin, Gtk.Dialog):
         return False
 
 
-def _gb(n: int) -> str:
-    return f"{n / 1000**3:.1f} GB"
-
-
 EDITION_NAMES = {"Core": "Home", "Professional": "Pro", "Education": "Education", "Enterprise": "Enterprise",
                  "CoreSingleLanguage": "Home Single Language", "ProfessionalWorkstation": "Pro for Workstations"}
 
@@ -569,7 +565,7 @@ class InstallDialog(Gtk.Dialog):
                                                           kv[1].display.lower()))
         for path, iso in order:
             note = "" if oslib.installable(iso.meta) else "  – nur Boot-Stick"
-            self.iso_combo.append(path, f"{iso.display}  ({nas.format_size(iso.size)}){note}")
+            self.iso_combo.append(path, f"{iso.display}  ({fmt.size(iso.size)}){note}")
         self.iso_combo.connect("changed", lambda _c: self._on_iso())
         grid.attach(self.iso_combo, 1, r, 1, 1)
         r += 1
@@ -757,7 +753,7 @@ class InstallDialog(Gtk.Dialog):
             return False
         self.disks = {d["path"]: d for d in result.get("disks", [])}
         for path, d in self.disks.items():
-            self.disk_combo.append(path, f"{d['name']} – {d['model'] or 'Disk'} ({_gb(d['size'])})")
+            self.disk_combo.append(path, f"{d['name']} – {d['model'] or 'Disk'} ({fmt.size(d['size'])})")
         if self.disks:
             self.disk_combo.set_active(0)
             self.status.set_text("")
@@ -859,12 +855,12 @@ class InstallDialog(Gtk.Dialog):
         problems = []
         if disk:
             for p in disk["partitions"] or [{"name": disk["name"], "fstype": "", "size": disk["size"], "label": ""}]:
-                self.part_store.append([p["name"], p.get("fstype") or "leer/unbekannt", nas.format_size(p["size"]),
+                self.part_store.append([p["name"], p.get("fstype") or "leer/unbekannt", fmt.size(p["size"]),
                                         p.get("label", "")])
             self.confirm_label.set_markup(f"Bestätigung: <b>{GLib.markup_escape_text(disk['name'])}</b> eintippen")
             need = 40 * 1000**3 if windows else 30 * 1000**3 + (iso.size if iso else 0)
             if disk["size"] < need:
-                problems.append(f"Disk zu klein: {_gb(disk['size'])} (mind. {_gb(need)})")
+                problems.append(f"Disk zu klein: {fmt.size(disk['size'])} (mind. {fmt.size(need)})")
                 ok = False
             if any(p.get("mounted") for p in disk["partitions"]):
                 problems.append("Eine Partition der Zieldisk ist eingehängt.")
@@ -903,7 +899,7 @@ class InstallDialog(Gtk.Dialog):
             except self.linuxsetup.LinuxSetupError as e:
                 problems.append(str(e))
                 ok = False
-        lines = problems or ([f"Disk passt: {_gb(disk['size'])}"] if disk else [])
+        lines = problems or ([f"Disk passt: {fmt.size(disk['size'])}"] if disk else [])
         if audit:
             lines.append(winunattend.AUDIT_SUMMARY + ". Danach Sysprep am Gerät, dann „Disk-Image erstellen …“.")
         self.check.set_markup("\n".join(GLib.markup_escape_text(p) for p in lines))

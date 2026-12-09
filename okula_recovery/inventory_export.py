@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path, PurePosixPath
 
-from okula_recovery import devices, textnorm, warranty, win11
+from okula_recovery import devices, fmt, textnorm, warranty, win11
 
 COLUMNS = ("Name", "Ordner", "Hersteller", "Modell", "Seriennummer", "CPU", "RAM", "Disks", "OS",
            "Win-11-tauglich", "Garantie bis", "Zuletzt verbunden", "Letztes Image", "Letztes Backup")
@@ -61,19 +61,13 @@ def folder_path(rel: str) -> str:
 
 # ---------- Zeilen ----------
 
-def _size(n) -> str:
-    if not n:
-        return ""
-    return f"{n / 1000**4:.1f} TB" if n >= 1000**4 else f"{n / 1000**3:.0f} GB"
-
-
 def disks_text(inv: dict) -> list[str]:
     """Je Disk „Modell, Grösse, SMART ok/FEHLER“."""
     out = []
     for d in inv.get("disks") or []:
         passed = (d.get("smart") or {}).get("passed")
         smart = {True: "SMART ok", False: "SMART FEHLER"}.get(passed, "SMART –")
-        out.append(", ".join(p for p in (d.get("model") or d.get("name", ""), _size(d.get("size")), smart) if p))
+        out.append(", ".join(p for p in (d.get("model") or d.get("name", ""), d.get("size") and fmt.size(d["size"]), smart) if p))
     return out
 
 
@@ -88,7 +82,7 @@ def win11_text(inv: dict, installed: str = "") -> str:
     reasons = [re.sub(r"\s*\(.*\)$", "", x) if x.startswith("Prozessor") else x for x in r.reasons]
     text = f"{text} ({'; '.join(reasons)})" if r.status == "no" and reasons else text
     if installed:
-        when = devices.short_time(installed + "T00:00")[:10] or installed
+        when = fmt.short_date(installed) or installed
         text += f" – trotzdem installiert {when}, Updates nicht garantiert"
     return text
 
@@ -114,7 +108,7 @@ def row(dev: devices.Device, image: Latest | None = None, backup: Latest | None 
         "OS": "; ".join(s["name"] for s in inv.get("systems") or [] if s.get("name")),
         "Win-11-tauglich": win11_text(inv, dev.win11_unsupported),
         "Garantie bis": warranty_text(dev.warranty),
-        "Zuletzt verbunden": devices.short_time(dev.last_seen),
+        "Zuletzt verbunden": fmt.short_time(dev.last_seen),
         "Letztes Image": image.text() if image else "",
         "Letztes Backup": backup.text() if backup else "",
     }

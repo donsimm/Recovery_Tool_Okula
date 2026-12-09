@@ -13,7 +13,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 from okula_recovery import (archive, bitlocker_keys, bootkeys, demostore, devices, imagecheck,  # noqa: E402
-                            inventory, jobs, nas, pxelog, vm, warranty, win11)
+                            fmt, inventory, jobs, nas, pxelog, vm, warranty, win11)
 from okula_recovery.bios_tab import BiosTab  # noqa: E402
 from okula_recovery.hw_tab import HwTab  # noqa: E402
 from okula_recovery.automation_tab import AutomationTab  # noqa: E402
@@ -28,10 +28,6 @@ if TYPE_CHECKING:
 
 GUEST_PING_EVERY = 30       # so oft fragt das Gerätefenster den Gastagent (Sekunden)
 PXE_TICK = 5                # Sekunden zwischen den Netzwerkstart-Abfragen, solange der Reiter offen ist
-
-
-def gb(n: int | float | None) -> str:
-    return f"{(n or 0) / 1000**3:.1f} GB"
 
 
 def table(columns: list[str], types: tuple, expand: int = 0) -> tuple[Gtk.TreeView, Gtk.ListStore]:
@@ -330,8 +326,8 @@ class DeviceWindow(Gtk.Window):
         mine = [b for b in self.main.all_backups().values()
                 if b.manifest.get("device_id") == self.dev.id or b.device == self.dev.name]
         for b in sorted(mine, key=lambda b: b.created, reverse=True):
-            self.backup_store.append([b.created.strftime("%d.%m.%Y %H:%M"), " ".join(b.note.split()), b.summary,
-                                      nas.format_size(b.size), "Dateien" if b.storage == "files" else "tar.zst",
+            self.backup_store.append([fmt.date_time(b.created)," ".join(b.note.split()), b.summary,
+                                      fmt.size(b.size), "Dateien" if b.storage == "files" else "tar.zst",
                                       str(b.path)])
 
     def _sel_backup(self):
@@ -376,7 +372,7 @@ class DeviceWindow(Gtk.Window):
         self.history_store.clear()
         for h in reversed(self.dev.history):
             ok = "" if h.get("ok") is None else ("✓ ok" if h["ok"] else "✗ Fehler")
-            self.history_store.append([devices.short_time(h.get("time", "")), h.get("text", ""), ok])
+            self.history_store.append([fmt.short_time(h.get("time", "")), h.get("text", ""), ok])
 
     def refresh_head(self) -> None:
         """Nur LED, Status und Aktionen – günstig genug für jeden Beacon und Fortschritt."""
@@ -390,10 +386,10 @@ class DeviceWindow(Gtk.Window):
                                   + (f"  ·  {GLib.markup_escape_text(busy)}" if busy else ""))
         elif dev.is_vm:
             self.state.set_markup(f"<b>VM {GLib.markup_escape_text(self.main.vm_state_text(dev))}</b>  ·  Agent "
-                                  f"nicht verbunden  ·  zuletzt verbunden {devices.short_time(dev.last_seen) or '–'}")
+                                  f"nicht verbunden  ·  zuletzt verbunden {fmt.short_time(dev.last_seen) or '–'}")
         else:
             self.state.set_markup(f"<b>nicht verbunden</b>  ·  zuletzt verbunden "
-                                  f"{devices.short_time(dev.last_seen) or '–'}")
+                                  f"{fmt.short_time(dev.last_seen) or '–'}")
         self.summary.set_text(" · ".join(p for p in (dev.os_name or "Betriebssystem unbekannt", dev.hardware) if p))
         online = agent is not None and agent.control_port > 0
         for b in self.buttons.values():
@@ -492,9 +488,9 @@ class DeviceWindow(Gtk.Window):
                          f"{b['health_percent']} %" if b.get("health_percent") is not None else b.get("model", "")))
         rows += [("Netzwerk", "\n".join(f"{n['name']}: {n['mac']}" + (" (WLAN)" if n.get("wireless") else "")
                                         for n in inv.get("network") or [])),
-                 ("Erstmals erfasst", devices.short_time(dev.first_seen)),
-                 ("Zuletzt verbunden", devices.short_time(dev.last_seen)),
-                 ("Letzte IP", dev.last_ip), ("Inventar vom", devices.short_time(inv.get("collected", ""))),
+                 ("Erstmals erfasst", fmt.short_time(dev.first_seen)),
+                 ("Zuletzt verbunden", fmt.short_time(dev.last_seen)),
+                 ("Letzte IP", dev.last_ip), ("Inventar vom", fmt.short_time(inv.get("collected", ""))),
                  ("Geräte-ID", f"{dev.id}  ({dev.key})")]
         if dev.is_vm:
             note = " · Inventar vorläufig aus dem Profil – das echte meldet der Agent beim ersten Start" \
@@ -890,7 +886,7 @@ class DeviceWindow(Gtk.Window):
                     "„PXE“ an die erste Stelle der Startreihenfolge setzen, danach hier einschalten")
         elif self.dev.netfirst:
             ok = st.get("netfirst")
-            checked = devices.short_time(st.get("checked", "")) if st.get("checked") else ""
+            checked = fmt.short_time(st.get("checked", "")) if st.get("checked") else ""
             text = ("Ein – Netzwerk steht an erster Stelle" if ok else
                     "Ein – aber Netzwerk steht NICHT mehr an erster Stelle (z. B. nach Windows-Update): aus- und "
                     "wieder einschalten") + (f" (geprüft {checked})" if checked else "")
@@ -976,7 +972,7 @@ class DeviceWindow(Gtk.Window):
         w = self.dev.warranty
         current = warranty.parse_date(w.get("until")) if w else None
         new = ask_text(self, "Garantie bis", "Garantie bis (TT.MM.JJJJ), leer = löschen:",
-                       current.strftime("%d.%m.%Y") if current else "")
+                       fmt.date(current))
         if new is None:
             return
         try:
@@ -1008,10 +1004,10 @@ class DeviceWindow(Gtk.Window):
         for disk in self.dev.inventory.get("disks") or []:
             sm = disk.get("smart") or {}
             health = {True: "OK", False: "FEHLER"}.get(sm.get("passed"), "–")
-            parts = ", ".join(f"{p['name']} {p.get('fstype') or '?'} {gb(p.get('size'))}"
+            parts = ", ".join(f"{p['name']} {p.get('fstype') or '?'} {fmt.size(p.get('size'))}"
                               for p in disk.get("partitions", []))
             self.disk_store.append([disk.get("name", ""), disk.get("model", ""), disk.get("serial", ""),
-                                    gb(disk.get("size")), parts or "leer", health,
+                                    fmt.size(disk.get("size")), parts or "leer", health,
                                     str(sm.get("power_on_hours") or "–"),
                                     f"{sm['temperature']} °C" if sm.get("temperature") else "–"])
 
@@ -1034,7 +1030,7 @@ class DeviceWindow(Gtk.Window):
         self.image_store.clear()
         for img in images:
             rel = str(img.path.parent.relative_to(root)) if img.path.is_relative_to(root) else ""
-            self.image_store.append([img.name, img.mtime.strftime("%d.%m.%Y %H:%M"), nas.format_size(img.size),
+            self.image_store.append([img.name, fmt.date_time(img.mtime), fmt.size(img.size),
                                      rel, str(img.path), imagecheck.cell(img.check), imagecheck.tooltip(img.check)])
 
     def _on_image_button(self, view, event) -> bool:

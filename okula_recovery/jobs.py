@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from okula_recovery import agentclient, nas
+from okula_recovery import agentclient, fmt
 
 RUNNING, DONE, FAILED, CANCELLED = "läuft", "fertig", "fehlgeschlagen", "abgebrochen"
 
@@ -330,7 +330,7 @@ def image_work(ip: str, key: bytes, port: int, disk: dict, nas_root: str, machin
                 if part in sizes and pct is not None:
                     done += sizes[part] * pct / 100
                 jm.progress(job, done / total, f"{part or 'Partitionstabelle'} · "
-                            f"{nas.format_size(ev.get('total_bytes', 0))} · {ev.get('speed', 0) / 1e6:.0f} MB/s")
+                            f"{fmt.size(ev.get('total_bytes', 0))} · {ev.get('speed', 0) / 1e6:.0f} MB/s")
 
         try:
             path = agentclient.create_image(ip, key, disk["path"], nas_root, machine, progress, job.cancel,
@@ -356,7 +356,7 @@ def software_plan(nas_root: str, names: list[str], log: Callable[[str], None],
     plan = software.plan(nas_root, names)
     if use is not None:
         use(*(e.path for e in plan.entries))
-    log(f"Software ({len(plan.entries)} Programm(e), {nas.format_size(plan.bytes)}):")
+    log(f"Software ({len(plan.entries)} Programm(e), {fmt.size(plan.bytes)}):")
     for line in plan.lines():
         log("  · " + line)
     if not plan.entries:
@@ -847,7 +847,7 @@ def _transfer_progress(jm: JobManager, job: Job, what: str):
     def progress(ev: dict) -> None:
         phase = ev.get("phase")
         if phase == "plan":
-            jm.log(job, f"{ev.get('files', 0)} Dateien, {nas.format_size(ev.get('bytes', 0))}")
+            jm.log(job, f"{ev.get('files', 0)} Dateien, {fmt.size(ev.get('bytes', 0))}")
         elif phase == "data":
             jm.progress(job, ev.get("fraction", 0), f"{ev.get('files', '')} Dateien · "
                         f"{ev.get('speed', 0) / 1e6:.0f} MB/s" if ev.get("speed") else ev.get("file", ""))
@@ -936,7 +936,7 @@ def deliver_work(ip: str, key: bytes, port: int, disk: str, nas_root: str, items
             if plan.skipped:
                 jm.log(job, f"{len(plan.skipped)} Links/Sonderdateien übersprungen")
             jm.log(job, f"{distribute.describe(plan.requested)}: {plan.files} Dateien, "
-                        f"{nas.format_size(plan.bytes)} → Öffentlicher Desktop (alle Benutzer); vorhandene Einträge "
+                        f"{fmt.size(plan.bytes)} → Öffentlicher Desktop (alle Benutzer); vorhandene Einträge "
                         "gleichen Namens werden ersetzt")
             result = agentclient.deliver(ip, key, disk, plan.items, plan.entries, plan.bytes,
                                          _transfer_progress(jm, job, "Auf den Desktop gelegt"), job.cancel, port)

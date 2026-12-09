@@ -74,7 +74,7 @@ class ExportTest(unittest.TestCase):
         self.assertEqual(r["Ordner"], "Kunde A/Zürich")
         self.assertEqual(r["Modell"], "Latitude 7490")
         self.assertEqual(r["RAM"], "16 GB")
-        self.assertEqual(r["Disks"], ["Samsung SSD 980, 512 GB, SMART ok", "WDC WD10, 1.0 TB, SMART –"])
+        self.assertEqual(r["Disks"], ["Samsung SSD 980, 512.1 GB, SMART ok", "WDC WD10, 1.0 TB, SMART –"])
         self.assertEqual(r["OS"], "Windows 11 Pro 24H2")
         self.assertEqual(r["Win-11-tauglich"], "ja")
         self.assertEqual(r["Letztes Image"], "30.10.2026 – PC-01_2026-10-30")
@@ -108,7 +108,7 @@ class ExportTest(unittest.TestCase):
         self.assertEqual(len(rows), 5)
         chef = next(r for r in rows if r[0].startswith("Büro"))
         self.assertEqual(chef[0], 'Büro; "Chef"')                          # Semikolon und Anführungszeichen sicher
-        self.assertEqual(chef[7], "Samsung SSD 980, 512 GB, SMART ok | WDC WD10, 1.0 TB, SMART –")
+        self.assertEqual(chef[7], "Samsung SSD 980, 512.1 GB, SMART ok | WDC WD10, 1.0 TB, SMART –")
         self.assertIn("abgelaufen", chef[10])
 
     @unittest.skipUnless(ie.pdf_available() and shutil.which("pdftotext"), "reportlab/pdftotext fehlt")

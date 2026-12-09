@@ -32,8 +32,8 @@ DATA_LABEL = "OKULADATA"      # ext4-Datenpartition des Restore-Sticks (Image, D
 IMAGE_ROOT = Path("/mnt")     # Images nur von eingehängten Freigaben (sudo-Helfer)
 MIN_SIZE = 4 * 1000**3
 SYSTEM_MOUNTS = ("/", "/boot", "/boot/efi", "/usr", "/var", "/home", "[SWAP]")
-AGENT_MODULES = ("__init__.py", "agent.py", "biosread.py", "deploy.py", "discovery.py", "filebackup.py", "hwtest.py",
-                 "imaging.py", "inventory.py", "network.py", "systools.py", "wininstall.py", "winprofile.py",
+AGENT_MODULES = ("__init__.py", "agent.py", "biosread.py", "deploy.py", "discovery.py", "filebackup.py", "fmt.py",
+                 "hwtest.py", "imaging.py", "inventory.py", "network.py", "systools.py", "wininstall.py", "winprofile.py",
                  "wire.py")
 # Werkzeuge, die dem Live-Image fehlen; werden samt fehlender Abhängigkeiten aus den
 # Debian-Paketen des Servers (gleiche Release) in den Agent-Layer entpackt

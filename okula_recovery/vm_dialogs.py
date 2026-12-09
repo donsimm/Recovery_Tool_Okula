@@ -9,7 +9,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
-from okula_recovery import nas, oslib, vm  # noqa: E402
+from okula_recovery import fmt, oslib, vm  # noqa: E402
 from okula_recovery.uikit import hint  # noqa: E402
 
 RED = "#c62828"
@@ -286,7 +286,7 @@ class IsoDialog(Gtk.Dialog):
             col.set_expand(i == 0)
             view.append_column(col)
         for iso in sorted(isos, key=lambda i: (i.rel.lower(), i.display.lower())):
-            self.store.append([iso.display, iso.rel, nas.format_size(iso.size), str(iso.path)])
+            self.store.append([iso.display, iso.rel, fmt.size(iso.size), str(iso.path)])
         view.get_selection().connect("changed", lambda s: self.ok.set_sensitive(s.get_selected()[1] is not None))
         view.connect("row-activated", lambda *_a: self.response(Gtk.ResponseType.OK))
         self.view = view
@@ -361,7 +361,7 @@ class TwinDialog(Gtk.Dialog):
                                         "(mit Prüfung vorher, ohne Anpassen) und VM danach herunterfahren")
         self.image_combo = Gtk.ComboBoxText()
         for i, img in enumerate(images):
-            when = img["mtime"].strftime("%d.%m.%Y %H:%M") if img.get("mtime") else ""
+            when = fmt.date_time(img.get("mtime"))
             self.image_combo.append(str(i), ("★ " if img.get("master") else "") + f"{img['name']} – {when}")
         self.image_hint = _hint()
         if images and not no_image_reason:

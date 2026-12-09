@@ -10,7 +10,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from okula_recovery import (automation, bandwidth, config, devices, distribute, imagecheck, linuxsetup,  # noqa: E402
+from okula_recovery import (automation, bandwidth, config, devices, distribute, fmt, imagecheck, linuxsetup,  # noqa: E402
                             projekt, warranty, wintweaks, winunattend)
 from okula_recovery.uikit import ask_text, confirm, confirm_error, numbered_section, run_async, scrolled  # noqa: E402
 from okula_recovery.uikit import hint as _hint  # noqa: E402
@@ -296,7 +296,7 @@ class AutomationTab(Gtk.Box):
             rel = str(img.path.relative_to(root)) if root else str(img.path)
             broken = (img.check or {}).get("status") == imagecheck.BROKEN
             self.image.append(rel, f"{'★ ' if img.master else ''}{img.name} – {img.kind} – "
-                                   f"{img.mtime.strftime('%d.%m.%Y')}" + (" – ✖ beschädigt" if broken else ""))
+                                   + fmt.date(img.mtime) + (" – ✖ beschädigt" if broken else ""))
         if s.image and not self.image.set_active_id(s.image):
             self.image.append(s.image, f"{s.image} (nicht gefunden)")
             self.image.set_active_id(s.image)

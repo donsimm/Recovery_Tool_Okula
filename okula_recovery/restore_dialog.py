@@ -13,12 +13,8 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from okula_recovery import (agentclient, archive, clonezilla, demostore, devices, discovery, imagecheck,  # noqa: E402
-                            nas, vm, winunattend)
+                            fmt, vm, winunattend)
 from okula_recovery.uikit import append_log  # noqa: E402
-
-
-def _gb(n: int) -> str:
-    return f"{n / 1000**3:.1f} GB"
 
 
 class RestoreDialog(Gtk.Dialog):
@@ -245,7 +241,7 @@ class RestoreDialog(Gtk.Dialog):
             when = meta.get("completed", "")[:16].replace("T", " ")
             self.image_combo.append(key, f"{'★ Master ' if meta.get('master') else ''}"
                                          f"[{meta['format']}] {meta['machine']} – {d.get('name', '?')} "
-                                         f"{d.get('model', '')} ({_gb(int(d.get('size') or 0))}) – {when}")
+                                         f"{d.get('model', '')} ({fmt.size(int(d.get('size') or 0))}) – {when}")
         for msg in problems:
             self.append_log(f"Nicht zurückspielbar: {msg}")
         match = [k for k in images if k.split("\t")[0] == self.preselect]
@@ -260,7 +256,7 @@ class RestoreDialog(Gtk.Dialog):
         else:
             self.disks = {d["path"]: d for d in info.get("disks", [])}
             for path, d in self.disks.items():
-                self.disk_combo.append(path, f"{d['name']} – {d['model'] or 'Disk'} ({_gb(d['size'])})")
+                self.disk_combo.append(path, f"{d['name']} – {d['model'] or 'Disk'} ({fmt.size(d['size'])})")
             if self.disks:
                 self.disk_combo.set_active(0)
         self.progress.set_text("Bereit")
@@ -284,7 +280,7 @@ class RestoreDialog(Gtk.Dialog):
             d = meta["disk_info"]
             parts = ", ".join(f"{p['name']} {p.get('fstype') or 'roh'}" for p in d.get("partitions", []))
             self.source_info.set_text(f"Quelle ({meta['format']}): {meta['product'] or meta['machine']} · "
-                                      f"{d.get('model', '')} {_gb(int(d.get('size') or 0))} · "
+                                      f"{d.get('model', '')} {fmt.size(int(d.get('size') or 0))} · "
                                       f"{d.get('pttype', '')} · {parts}")
         # Letzte Prüfung „beschädigt“: deutlicher Hinweis, Zurückspielen bleibt möglich
         warning = imagecheck.warning(meta.get("check")) if meta else ""
@@ -295,7 +291,7 @@ class RestoreDialog(Gtk.Dialog):
         if disk:
             for p in disk["partitions"] or [{"name": disk["name"], "fstype": disk["fstype"], "size": disk["size"],
                                              "label": ""}]:
-                self.target_store.append([p["name"], p["fstype"] or "leer/unbekannt", nas.format_size(p["size"]),
+                self.target_store.append([p["name"], p["fstype"] or "leer/unbekannt", fmt.size(p["size"]),
                                           p.get("label", "")])
             self.confirm_label.set_markup(f"Bestätigung: <b>{GLib.markup_escape_text(disk['name'])}</b> eintippen")
         ok = False
@@ -312,7 +308,7 @@ class RestoreDialog(Gtk.Dialog):
                 self.check.set_markup("<b>Eine Partition der Zieldisk ist eingehängt.</b>")
             else:
                 extra = " (grösser – der Rest bleibt frei)" if disk["size"] > need else ""
-                self.check.set_text(f"Grösse passt: {_gb(disk['size'])}{extra}")
+                self.check.set_text(f"Grösse passt: {fmt.size(disk['size'])}{extra}")
                 ok = True
         typed = disk is not None and self.confirm.get_text().strip() == disk["name"]
         self.btn_start.set_sensitive(ok and typed)
@@ -396,7 +392,7 @@ class RestoreDialog(Gtk.Dialog):
                 return "wird geprüft …"
             return ok_text if not why else "nicht möglich – " + GLib.markup_escape_text(why)
 
-        lines = [f"<b>Disk der VM kleiner als das Image:</b> {_gb(disk['size'])} &lt; {_gb(need)}.",
+        lines = [f"<b>Disk der VM kleiner als das Image:</b> {fmt.size(disk['size'])} &lt; {fmt.size(need)}.",
                  "• Vergrössern: " + state(ways.grow_why, f"möglich – Disk wird auf {n} GB vergrössert, das Image "
                                                           "unverändert zurückgespielt"),
                  "• Anpassen: " + state(ways.adapt_why, "möglich:")]
@@ -410,7 +406,7 @@ class RestoreDialog(Gtk.Dialog):
     def _smaller_disk(self, meta: dict, disk: dict, need: int) -> bool:
         """Zieldisk kleiner: prüfen (im Hintergrund), ob sich das Image anpassen lässt, und das anbieten."""
         result = self._shrink_state(meta, disk)
-        intro = f"<b>Zieldisk kleiner als das Image:</b> {_gb(disk['size'])} &lt; {_gb(need)}. "
+        intro = f"<b>Zieldisk kleiner als das Image:</b> {fmt.size(disk['size'])} &lt; {fmt.size(need)}. "
         if result is None or result == "…":
             self.check.set_markup(intro + "Wird geprüft, ob sich das Image anpassen lässt …")
             return False

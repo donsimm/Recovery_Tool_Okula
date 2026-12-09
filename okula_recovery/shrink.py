@@ -23,7 +23,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from okula_recovery import __version__, agentclient, imaging, nas
+from okula_recovery import __version__, agentclient, fmt, imaging, nas
 
 SHRINKABLE = {"ntfs": "ntfs", "extfs": "ext", "ext2": "ext", "ext3": "ext", "ext4": "ext"}
 ALIGN = 1024 * 1024                # Partitionen auf 1 MiB ausrichten
@@ -37,10 +37,6 @@ Progress = Callable[[dict], None]
 
 class ShrinkError(Exception):
     pass
-
-
-def gb(n: float) -> str:
-    return f"{n / 1000**3:.1f} GB"
 
 
 def reserve_for(used: int) -> int:
@@ -205,11 +201,11 @@ class Plan:
     src: dict = field(default_factory=dict, repr=False)
 
     def lines(self) -> list[str]:
-        out = [f"{self.part}: belegt {gb(self.used)} – wird von {gb(self.old_size)} auf {gb(self.new_size)} "
-               f"verkleinert (frei danach {gb(self.new_size - self.used)})"]
+        out = [f"{self.part}: belegt {fmt.size(self.used)} – wird von {fmt.size(self.old_size)} auf {fmt.size(self.new_size)} "
+               f"verkleinert (frei danach {fmt.size(self.new_size - self.used)})"]
         if self.moved:
             out.append(f"{', '.join(self.moved)} rück{'t' if len(self.moved) == 1 else 'en'} ans Ende der neuen Disk")
-        out.append(f"Neues Image für {gb(self.target_size)}; das Original bleibt unverändert")
+        out.append(f"Neues Image für {fmt.size(self.target_size)}; das Original bleibt unverändert")
         return out
 
 
@@ -277,8 +273,8 @@ def plan(image: str | Path, target_size: int, source_disk: str | None = None) ->
     new_size = new_sectors * sector
     need = used + reserve_for(used)
     if new_size < need:
-        raise ShrinkError(f"Passt nicht: auf {name} sind {gb(used)} belegt, mit Reserve {gb(need)} nötig, auf der "
-                          f"Zieldisk ({gb(target_size)}) bleiben aber nur {gb(max(0, new_size))} dafür")
+        raise ShrinkError(f"Passt nicht: auf {name} sind {fmt.size(used)} belegt, mit Reserve {fmt.size(need)} nötig, auf der "
+                          f"Zieldisk ({fmt.size(target_size)}) bleiben aber nur {fmt.size(max(0, new_size))} dafür")
     biggest.fields["size"] = str(new_sectors)
     new_dump = build_sfdisk(header, [by_number[n] for n in sorted(by_number)],
                             last_usable if label == "gpt" else None)
@@ -321,8 +317,8 @@ def choose_tmp(need: int, nas_root: str | Path | None) -> Path:
             continue
         if free[c] >= need + spare:
             return c
-    detail = ", ".join(f"{'Server' if c == LOCAL_TMP else 'NAS'} {gb(f)} frei" for c, f in free.items())
-    raise ShrinkError(f"Zu wenig Platz für den Zwischenspeicher: nötig {gb(need + spare)} ({detail})")
+    detail = ", ".join(f"{'Server' if c == LOCAL_TMP else 'NAS'} {fmt.size(f)} frei" for c, f in free.items())
+    raise ShrinkError(f"Zu wenig Platz für den Zwischenspeicher: nötig {fmt.size(need + spare)} ({detail})")
 
 
 def _run(cmd: list[str], what: str, timeout: int = 6 * 3600) -> str:

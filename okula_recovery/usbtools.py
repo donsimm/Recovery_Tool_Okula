@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from okula_recovery import stick, usbguard
+from okula_recovery import fmt, stick, usbguard
 from okula_recovery.stick import StickError
 from okula_recovery.usbguard import Cancelled
 from okula_recovery.usbguard import open_dev
@@ -591,10 +591,6 @@ FS_NAMES = {"vfat": "FAT", "exfat": "exFAT", "ntfs": "NTFS", "ext4": "ext4", "ex
             "crypto_LUKS": "verschlüsselt (LUKS)", "BitLocker": "BitLocker", "apfs": "APFS", "swap": "Swap"}
 
 
-def gb(n: int) -> str:
-    return f"{n / 1000**4:.2f} TB" if n >= 1000**4 else f"{n / 1000**3:.1f} GB"
-
-
 @dataclass
 class DiskInfo:
     """Was auf einem USB-Datenträger ist – aus lsblk, ohne root."""
@@ -619,7 +615,7 @@ class DiskInfo:
         for p in self.parts:
             fs = FS_NAMES.get(p["fstype"], p["fstype"]) or "ohne Dateisystem"
             label = f" „{p['label']}“" if p["label"] else ""
-            items.append(f"{fs}{label} {gb(p['size'])}")
+            items.append(f"{fs}{label} {fmt.size(p['size'])}")
         table = {"gpt": "GPT", "dos": "MBR"}.get(self.pttype, self.pttype or "?")
         return f"{table}: " + " · ".join(items)
 

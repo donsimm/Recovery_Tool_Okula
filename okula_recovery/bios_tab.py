@@ -11,7 +11,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, Pango  # noqa: E402
 
-from okula_recovery import agentclient, biosinfo, devices  # noqa: E402
+from okula_recovery import agentclient, biosinfo, devices, fmt  # noqa: E402
 from okula_recovery.uikit import confirm_error, esc, numbered_section, remember_columns, run_async, scrolled  # noqa: E402
 
 if TYPE_CHECKING:
@@ -90,7 +90,7 @@ class BiosTab(Gtk.Box):
         self.other.append("", "– kein Vergleich –")
         for d in sorted(self.main.store.devices.values(), key=lambda d: d.name.lower()):
             if d.id != self.dev.id and d.bios:
-                self.other.append(d.id, f"{d.name} ({biosinfo.short_time(d.bios.get('read', ''))})")
+                self.other.append(d.id, f"{d.name} ({fmt.short_time(d.bios.get('read', ''))})")
         if not self.other.set_active_id(current or ""):
             self.other.set_active_id("")
         for child in self.grid.get_children():

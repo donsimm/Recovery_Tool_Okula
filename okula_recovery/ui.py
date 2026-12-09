@@ -18,7 +18,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, GObject, Gtk, Pango  # noqa: E402
 
 from okula_recovery import (__version__, agentclient, archive, automation, backups, bandwidth,  # noqa: E402
-                            bitlocker_keys, clonezilla, config, demostore, devices, discovery, distribute, hintergrund,
+                            bitlocker_keys, clonezilla, config, demostore, devices, discovery, distribute, fmt, hintergrund,
                             imagecheck, jobs, nas, nasfiles, oslib, projekt, pxestatus, usbjobs, vm, warranty, wintweaks, wire, wol)
 from okula_recovery.automation_tab import SendFoldersDialog, SettingsDialog, WindowsTweakDialog  # noqa: E402
 from okula_recovery.inventory_dialog import InventoryExportDialog  # noqa: E402
@@ -1437,8 +1437,8 @@ class MainWindow(Gtk.ApplicationWindow):
         for e in result:
             icon = "folder-symbolic" if e.is_dir else "emblem-symbolic-link-symbolic" if e.is_link \
                 else "text-x-generic-symbolic"
-            self.file_store.append([icon, e.name, "" if e.is_dir else nas.format_size(e.size),
-                                    e.mtime.strftime("%d.%m.%Y %H:%M"), e.is_dir, e.size])
+            self.file_store.append([icon, e.name, "" if e.is_dir else fmt.size(e.size),
+                                    fmt.date_time(e.mtime), e.is_dir, e.size])
         self._update_file_buttons()
 
     def _on_file_activated(self, view, path, _col) -> None:
@@ -1548,7 +1548,7 @@ class MainWindow(Gtk.ApplicationWindow):
                 return
             files, size = result
             if not confirm(parent or self, f"{what} endgültig löschen?",
-                           extra + f"{files} Datei(en), {nas.format_size(size)} in NAS: /{rel}\n\n"
+                           extra + f"{files} Datei(en), {fmt.size(size)} in NAS: /{rel}\n\n"
                            "Das NAS hat keinen Papierkorb für das Tool – gelöschte Daten sind weg."):
                 self.status("Löschen abgebrochen")
                 return
@@ -1610,7 +1610,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self.nas_status.set_tooltip_text(f"{text}\n{where} → {cfg.mount_point}" if where else text)
         if st.state == "ok":
             low = st.low_space
-            self.nas_space.set_text(f"Frei: {nas.format_gb(st.free)} von {nas.format_gb(st.total)}"
+            self.nas_space.set_text(f"Frei: {fmt.size(st.free)} von {fmt.size(st.total)}"
                                     + (" – wenig Platz" if low else ""))
             self.nas_space.set_tooltip_text("Unter 100 GB frei – Images vor dem nächsten Sichern aufräumen"
                                             if low else "Genügend freier Speicher (mehr als 100 GB)")
@@ -1674,8 +1674,8 @@ class MainWindow(Gtk.ApplicationWindow):
         self._image_info[str(img.path)] = img     # Master/Demo fürs Kontextmenü ohne NAS-Zugriff
         tip = str(img.path) + ("\n" + imagecheck.tooltip(img.check) if imagecheck.checkable(img) else "")
         return [IMAGE_ICONS.get(img.kind, FILE_IMAGE_ICON), ("★ Master · " if img.master else "") + img.name,
-                img.kind, nas.format_size(img.size),
-                img.mtime.strftime("%d.%m.%Y %H:%M"), img.size, str(img.path), "image", rel, area, tip]
+                img.kind, fmt.size(img.size),
+                fmt.date_time(img.mtime), img.size, str(img.path), "image", rel, area, tip]
 
     def _check_cell(self, _col, cell, model, it, _data=None) -> None:
         if model[it][self.C_KIND] != "image":
@@ -1765,7 +1765,7 @@ class MainWindow(Gtk.ApplicationWindow):
         sha = iso.meta.get("sha256", "")
         tip = f"{iso.name}\n{iso.title} · {oslib.describe(iso.meta)}" + (f"\nSHA-256 {sha}" if sha else "")
         return [OS_ICONS.get(iso.family, "okula-os-other"), iso.display, oslib.describe(iso.meta),
-                nas.format_size(iso.size), iso.mtime.strftime("%d.%m.%Y %H:%M"), iso.size, str(iso.path), "iso",
+                fmt.size(iso.size), fmt.date_time(iso.mtime), iso.size, str(iso.path), "iso",
                 iso.rel, "os", tip]
 
     def _add_os_tree(self, systems, keys: set[str]) -> int:
@@ -1779,7 +1779,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self._isos = {str(i.path): i for i in isos}
         total = sum(i.size for i in isos)
         root = store.append(None, ["media-optical-symbolic", f"Betriebssysteme ({len(isos)})", "",
-                                   nas.format_size(total) if total else "", "", total, "", "osroot", "", "os",
+                                   fmt.size(total) if total else "", "", total, "", "osroot", "", "os",
                                    f"ISO-Dateien in NAS: /{oslib.OS_DIR} – „ISO hinzufügen …“ oder Dateien "
                                    "hierher ziehen"])
 
@@ -1788,7 +1788,7 @@ class MainWindow(Gtk.ApplicationWindow):
                 self._img_colors[("os", folder.rel)] = folder.color
             size = folder.size()
             it = store.append(parent, ["folder-symbolic", f"{folder.name} ({folder.count()})", "Ordner",
-                                       nas.format_size(size) if size else "", "", size, "", "osfolder",
+                                       fmt.size(size) if size else "", "", size, "", "osfolder",
                                        folder.rel, "os", f"NAS: /{oslib.OS_DIR}/{folder.rel}"])
             for sub in folder.folders:
                 add(it, sub)
@@ -1895,12 +1895,12 @@ class MainWindow(Gtk.ApplicationWindow):
         for device, items in sorted(by_device.items(), key=lambda kv: kv[0].lower()):
             size = sum(b.size for b in items)
             it = store.append(None, ["computer-symbolic", f"{device} ({len(items)})", "", "",
-                                     nas.format_size(size), size, "", "device", ""])
+                                     fmt.size(size), size, "", "device", ""])
             for b in sorted(items, key=lambda b: b.created, reverse=True):
                 tip = (f"Notiz: {b.note}\n\n" if b.note else "") + "\n".join(b.manifest.get("description", []))
                 store.append(it, ["package-x-generic-symbolic" if b.storage == "tar" else "folder-documents-symbolic",
-                                  f"{b.created:%d.%m.%Y %H:%M}", " ".join(b.note.split()), b.summary,
-                                  nas.format_size(b.size), b.size, str(b.path), "backup",
+                                  fmt.date_time(b.created)," ".join(b.note.split()), b.summary,
+                                  fmt.size(b.size), b.size, str(b.path), "backup",
                                   esc(tip)])
         self.backup_view.expand_all()
         if selected:
@@ -1909,7 +1909,7 @@ class MainWindow(Gtk.ApplicationWindow):
         total = sum(b.size for b in everything.values())
         n_dev = len({b.device for b in everything.values()})
         text = error or (f"{len(everything)} Backup{'s' if len(everything) != 1 else ''} · {n_dev} "
-                         f"Gerät{'e' if n_dev != 1 else ''} · {nas.format_size(total)}")
+                         f"Gerät{'e' if n_dev != 1 else ''} · {fmt.size(total)}")
         if needle and not error:
             text += f" · {len(shown)} gefunden"
         self.bk_count.set_text(text)
@@ -1969,7 +1969,7 @@ class MainWindow(Gtk.ApplicationWindow):
             return
         if self._in_use("Dieses Backup", b.path, parent=parent):
             return
-        extra = f"{b.device} · {b.created:%d.%m.%Y %H:%M} · {b.summary}\n" + (f"Notiz: {b.note}\n" if b.note else "")
+        extra = f"{b.device} · {fmt.date_time(b.created)} · {b.summary}\n" + (f"Notiz: {b.note}\n" if b.note else "")
         self._confirm_delete(root, nasfiles.parent(rel_path), [os.path.basename(rel_path)], parent, extra + "\n")
 
     def _selected_backup(self) -> backups.BackupInfo | None:
@@ -2016,7 +2016,7 @@ class MainWindow(Gtk.ApplicationWindow):
         if self.demo_running():
             images = self._demo_tree.all_images() if self._demo_tree else []
             demo_root = store.append(None, ["applications-games-symbolic", f"{demostore.TITLE} ({len(images)})",
-                                            "", nas.format_size(sum(i.size for i in images)), "", 0, "", "demo", "",
+                                            "", fmt.size(sum(i.size for i in images)), "", 0, "", "demo", "",
                                             "demo", f"Demo-Speicher {demostore.base()} – nur für das Demo-Gerät, "
                                             "das NAS wird nie benutzt"])
             if isinstance(demo_tree, Exception):
@@ -2036,12 +2036,12 @@ class MainWindow(Gtk.ApplicationWindow):
         if old_demo:
             store.append(None, ["dialog-information-symbolic",
                                 f"{len(old_demo)} alte Demo-Image{'s' if len(old_demo) != 1 else ''} auf dem NAS "
-                                "(ausgeblendet)", "", nas.format_size(sum(i.size for i in old_demo)), "", 0, "",
+                                "(ausgeblendet)", "", fmt.size(sum(i.size for i in old_demo)), "", 0, "",
                                 "olddemo", "", "olddemo",
                                 "Früher auf dem NAS entstandene Demo-Images – Rechtsklick → „Alte Demo-Images vom "
                                 "NAS löschen …“. Demo-Daten liegen heute nur noch lokal."])
         unsorted = store.append(None, ["folder-download-symbolic", f"Nicht einsortiert ({len(tree.unsorted)})", "",
-                                       nas.format_size(sum(i.size for i in tree.unsorted)), "", 0, "", "unsorted",
+                                       fmt.size(sum(i.size for i in tree.unsorted)), "", 0, "", "unsorted",
                                        "", "unsorted", ""])
         for img in tree.unsorted:  # neueste zuerst
             store.append(unsorted, self._image_row(img, "", "unsorted"))
@@ -2051,7 +2051,7 @@ class MainWindow(Gtk.ApplicationWindow):
                 self._img_colors[("archive", folder.rel)] = folder.color
             total = folder.size()  # inklusive Unterordner
             it = store.append(parent, ["folder-symbolic", f"{folder.name} ({folder.count()})", "Ordner",
-                                       nas.format_size(total) if total else "", "", total, "", "folder",
+                                       fmt.size(total) if total else "", "", total, "", "folder",
                                        folder.rel, "archive", ""])
             for sub in folder.folders:
                 add(it, sub)
@@ -2237,7 +2237,7 @@ class MainWindow(Gtk.ApplicationWindow):
         if "Automatisierung: Fehler" in what or "fehlgeschlagen" in what:
             status = f'<span foreground="#c62828">{status}</span>'
         return ["okula-led-on" if agent else "okula-led-off", dev.name, status,
-                dev.os_name or "–", "jetzt" if agent else devices.short_time(dev.last_seen) or "–",
+                dev.os_name or "–", "jetzt" if agent else fmt.short_time(dev.last_seen) or "–",
                 agent.ip if agent else dev.last_ip, dev.id, "device", dev.folder,
                 100 if failed else int(fraction * 100) if bar else 0, "", bar, automation.settings(dev).enabled, True,
                 failed is None, not self.cfg.automation_paused]
@@ -4231,7 +4231,7 @@ class MainWindow(Gtk.ApplicationWindow):
         parent = self._parent_for(dev) if dev else self
 
         def restore(disk: str, plan) -> None:
-            what = f"Backup {backup.created:%d.%m.%Y %H:%M} zurückspielen"
+            what = f"Backup {fmt.date_time(backup.created)} zurückspielen"
 
             def after(job, _path, error) -> None:
                 GLib.idle_add(self._after_job, dev.id, job, what, None, error, False)
@@ -4242,7 +4242,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
         def download(target: str, prefixes: list[str]) -> None:
             owner = dev.id if dev else (backup.manifest.get("device_id") or "")
-            what = f"Backup {backup.created:%d.%m.%Y %H:%M} herunterladen"
+            what = f"Backup {fmt.date_time(backup.created)} herunterladen"
 
             def after(job, path, error) -> None:
                 GLib.idle_add(self._after_job, owner, job, what, None, error, False)
@@ -4277,7 +4277,7 @@ class MainWindow(Gtk.ApplicationWindow):
         dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Weiter", Gtk.ResponseType.OK)
         combo = Gtk.ComboBoxText(margin=12)
         for b in sorted(items, key=lambda b: b.created, reverse=True):
-            combo.append(str(b.path), f"{b.created:%d.%m.%Y %H:%M} – {b.summary} ({nas.format_size(b.size)})")
+            combo.append(str(b.path), f"{fmt.date_time(b.created)} – {b.summary} ({fmt.size(b.size)})")
         combo.set_active(0)
         dlg.get_content_area().add(combo)
         dlg.show_all()

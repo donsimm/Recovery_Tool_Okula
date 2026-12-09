@@ -10,19 +10,13 @@ from __future__ import annotations
 import csv
 import io
 import re
-from datetime import datetime
+
+from okula_recovery.fmt import short_time
 
 DRIVER = {"hp-bioscfg": "HP (hp-bioscfg)", "dell-wmi-sysman": "Dell (dell-wmi-sysman)",
           "thinklmi": "Lenovo (think-lmi)", "think-lmi": "Lenovo (think-lmi)"}
 # Für Netzwerkstart, Stick-Start und Secure Boot wichtige Einstellungen – im Vergleich zuerst und fett
 IMPORTANT = re.compile(r"boot|pxe|ipv4|ipv6|network|lan|wake|usb|secure|csm|legacy|uefi|tpm|fast|virtual", re.I)
-
-
-def short_time(iso: str) -> str:
-    try:
-        return datetime.fromisoformat(iso).strftime("%d.%m.%Y %H:%M")
-    except (ValueError, TypeError):
-        return ""
 
 
 def _yesno(v) -> str:

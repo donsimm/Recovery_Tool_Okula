@@ -8,14 +8,15 @@ from __future__ import annotations
 
 import html
 import re
-import unicodedata
+
+from okula_recovery.textnorm import nfc
 
 HIGHLIGHT = '<span background="#fff3b0" foreground="#000000">'   # Treffer (gelb wie die Garantie-Warnung)
 
 
-def _norm(text: str) -> str:
-    """Für den Vergleich: NFC (Umlaute als ein Zeichen), Gross/Klein egal."""
-    return unicodedata.normalize("NFC", text).lower()
+def _fold(text: str) -> str:
+    """Für den Vergleich: NFC (Umlaute als ein Zeichen), casefold statt lower – „ß“ findet auch „ss“."""
+    return nfc(text).casefold()
 
 
 def plain(markup: str) -> str:
@@ -24,13 +25,13 @@ def plain(markup: str) -> str:
 
 
 def search_words(query: str) -> list[str]:
-    return [w for w in _norm(query).split() if w]
+    return [w for w in _fold(query).split() if w]
 
 
 def matches(chapter: tuple[str, str], query: str) -> bool:
     """Kapitel passt, wenn jedes Wort der Suche im Titel oder Text vorkommt (leere Suche = alle)."""
     title, text = chapter
-    haystack = _norm(title + "\n" + plain(text))
+    haystack = _fold(title + "\n" + plain(text))
     return all(w in haystack for w in search_words(query))
 
 
@@ -50,7 +51,7 @@ def highlight(markup: str, query: str) -> str:
         if part.startswith("<"):
             out.append(part)
             continue
-        text = unicodedata.normalize("NFC", html.unescape(part))
+        text = nfc(html.unescape(part))
         pieces, last = [], 0
         for m in pattern.finditer(text):
             pieces.append(html.escape(text[last:m.start()], quote=False))

@@ -19,7 +19,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from okula_recovery import agentclient, clonezilla, nas
+from okula_recovery import agentclient, clonezilla, fmt, nas
 
 CHECK_FILE = nas.CHECK_FILE           # Ergebnis bei Clonezilla-Images
 OK, BROKEN, UNCHECKABLE = "ok", "broken", "uncheckable"
@@ -143,10 +143,7 @@ def load(path: str | Path) -> dict | None:
 # ---------- Anzeige ----------
 
 def short_date(result: dict | None) -> str:
-    try:
-        return datetime.fromisoformat((result or {}).get("date", "")).strftime("%d.%m.%Y")
-    except ValueError:
-        return ""
+    return fmt.short_date((result or {}).get("date", ""))
 
 
 def cell(result: dict | None) -> str:

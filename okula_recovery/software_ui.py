@@ -15,7 +15,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GLib, GObject, Gtk, Pango  # noqa: E402
 
-from okula_recovery import jobs, nas, software  # noqa: E402
+from okula_recovery import fmt, jobs, software  # noqa: E402
 from okula_recovery.uikit import confirm, confirm_error, run_async, scrolled  # noqa: E402
 from okula_recovery.usbtools import rate_text  # noqa: E402
 
@@ -181,7 +181,7 @@ class SoftwareChooser(Gtk.Box):
             on = e.name in names and e.selectable and not (e.is_office and office_on)   # nur ein Office
             office_on = office_on or (on and e.is_office)
             # Tooltip-Spalte ist Markup – freier Text (Info, Pfade) mit „&“ oder „<“ escapen
-            self.store.append([on, e.program, e.version, nas.format_size(e.size),
+            self.store.append([on, e.program, e.version, fmt.size(e.size),
                                e.status, e.name, e.selectable, e.size, GLib.markup_escape_text(tip), True,
                                e.is_office])
         for name in missing:         # gespeicherte Auswahl, die es nicht mehr gibt – nur abwählbar
@@ -225,7 +225,7 @@ class SoftwareChooser(Gtk.Box):
             self.total.set_text("Keine Software gewählt")
             return
         size = sum(row[self.C_BYTES] for row in chosen)
-        text = (f"Gewählt: {len(chosen)} Programm(e), zusammen {nas.format_size(size)} – werden beim "
+        text = (f"Gewählt: {len(chosen)} Programm(e), zusammen {fmt.size(size)} – werden beim "
                 f"{self.when} Windows-Start still installiert (Protokoll C:\\Windows\\Temp\\okula-software.log)")
         if self._office_chosen() and not self.office.apps:
             text += " · Office: keine App gewählt – wird übersprungen"
@@ -475,7 +475,7 @@ class SoftwareLibraryWindow(Gtk.Window):
             install = e.mode == software.INSTALL
             self.store.append([e.name, e.program, e.version, e.kind_label, e.args if install else "–",
                                ", ".join(str(c) for c in e.exit_codes) if install else "–", e.status,
-                               nas.format_size(e.size), e.size, GLib.markup_escape_text("\n".join(tip)),
+                               fmt.size(e.size), e.size, GLib.markup_escape_text("\n".join(tip)),
                                install and not e.is_office, e.publisher,      # Office-Parameter fest
                                software.first_line(e.info), "\n" not in e.info, e.search_text])
         counts = {s: sum(1 for e in result if e.status == s) for s in (software.READY, software.MISSING)}
@@ -613,7 +613,7 @@ class SoftwareLibraryWindow(Gtk.Window):
         if entry is None or self.running or self._blocked(entry):
             return
         if not confirm(self, f"„{entry.label}“ aus der Software-Bibliothek löschen?",
-                       f"Der Eintrag „{entry.name}“ mit allen Dateien ({nas.format_size(entry.size)}) wird aus der "
+                       f"Der Eintrag „{entry.name}“ mit allen Dateien ({fmt.size(entry.size)}) wird aus der "
                        "Bibliothek gelöscht. Gespeicherte Auswahlen (Automatisierung, Vorlagen) nehmen danach eine andere "
                        "Version desselben Programms oder melden es als fehlend."):
             return
@@ -904,4 +904,4 @@ def detail_markup(entry: software.Entry) -> str:
 
 def describe_selection(entries: list[software.Entry]) -> str:
     """Für Rückfragen und Log: „VLC media player 3.0.24, … (120 MB)“."""
-    return f"{software.summary(entries)} ({nas.format_size(software.total_size(entries))})"
+    return f"{software.summary(entries)} ({fmt.size(software.total_size(entries))})"

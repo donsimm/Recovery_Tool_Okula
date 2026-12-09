@@ -54,7 +54,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Callable
 
-from okula_recovery import distribute, installerinfo, nas
+from okula_recovery import distribute, fmt, installerinfo, nas
 
 LIBRARY_DIR = "Software-Bibliothek"   # auf dem NAS neben „Verteilen“
 LIB_META = ".okula.json"              # Beschreibung im Ordner des Eintrags
@@ -820,7 +820,7 @@ class Entry:
         if not self.is_office:
             return ""
         if self.office_local:
-            return f"Quelle: lokal, Version {self.version or '?'}, {_size(self.size)} – installiert ohne Internet"
+            return f"Quelle: lokal, Version {self.version or '?'}, {fmt.size(self.size)} – installiert ohne Internet"
         return "Quelle: lädt beim Installieren aus dem Internet (kein Ordner Office\\Data im Eintrag)"
 
     @property
@@ -1425,7 +1425,7 @@ class Plan:
     def lines(self) -> list[str]:
         """Für das Log des Auftrags."""
         out = [f"{e.label} – {'nur kopieren (Desktop)' if e.mode == COPY else e.kind_label}"
-               f" ({_size(e.size)})" + (f" – {office_line(e)}" if e.is_office else "") for e in self.entries]
+               f" ({fmt.size(e.size)})" + (f" – {office_line(e)}" if e.is_office else "") for e in self.entries]
         out += [f"{old} → {new} (neue Version)" for old, new in self.renamed]
         out += [f"{n}: fehlt in der Software-Bibliothek – übersprungen" for n in self.missing]
         out += [f"{n}: {s} – übersprungen" for n, s in self.blocked]
@@ -1436,11 +1436,6 @@ def office_line(e: Entry) -> str:
     """„Apps for business: Word, Excel, … · lokal (ohne Internet)“ – Log des Auftrags."""
     source = "lokal (ohne Internet)" if e.office_local else "lädt beim Installieren aus dem Internet"
     return f"{e.office_options.summary} · {source}"
-
-
-def _size(n: int) -> str:
-    return f"{n / 1000**3:.1f} GB" if n >= 1000**3 else f"{n / 1000**2:.0f} MB" if n >= 1000**2 \
-        else f"{n / 1000:.0f} kB"
 
 
 def resolve(entries: list[Entry], names: list[str]) -> tuple[list[Entry], list[str], list[tuple[str, str]]]:

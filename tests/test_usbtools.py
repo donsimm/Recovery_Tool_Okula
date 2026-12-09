@@ -53,7 +53,7 @@ class RulesTest(unittest.TestCase):
         for data in (nested, flat):
             info = usbtools.parse_details(json.dumps(data))["/dev/sdb"]
             self.assertEqual(info.used_end, 411648 * 512 + 2 * 2**30 + 34 * 512)
-            self.assertEqual(info.summary(), "GPT: FAT „BOOT“ 0.2 GB · ext4 2.1 GB")
+            self.assertEqual(info.summary(), "GPT: FAT „BOOT“ 209.7 MB · ext4 2.1 GB")
         self.assertEqual(usbtools.parse_details(json.dumps(nested))["/dev/sdc"].summary(),
                          "ohne Partitionstabelle: exFAT")
 

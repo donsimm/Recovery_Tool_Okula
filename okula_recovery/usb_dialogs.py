@@ -10,11 +10,11 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, Pango  # noqa: E402
 
-from okula_recovery import jobs, stick, usbjobs, usbtools  # noqa: E402
+from okula_recovery import fmt, jobs, stick, usbjobs, usbtools  # noqa: E402
 from okula_recovery.stick_dialog import (JOB_WINDOWS, UsbJobMixin, helper_subcommand, ident_args,  # noqa: E402
                                          job_cancel_requested, result_status, show_job_window)
 from okula_recovery.uikit import append_log, confirm, scrolled  # noqa: E402
-from okula_recovery.usbtools import DiskInfo, disk_details, gb  # noqa: E402
+from okula_recovery.usbtools import DiskInfo, disk_details  # noqa: E402
 
 
 class _UsbDialog(UsbJobMixin, Gtk.Dialog):
@@ -236,10 +236,10 @@ class CloneDialog(_UsbDialog):
         smart = self.smart.get_active() and src is not None and src.parts
         need = src.used_end if smart and src else src_size
         if need > dst_size:
-            return False, f"Ziel zu klein: {gb(dst_size)}, nötig {gb(need)}."
-        text = f"Ziel gross genug: {gb(dst_size)}, nötig {gb(need)}."
+            return False, f"Ziel zu klein: {fmt.size(dst_size)}, nötig {fmt.size(need)}."
+        text = f"Ziel gross genug: {fmt.size(dst_size)}, nötig {fmt.size(need)}."
         if dst_size > need + 1000**3:
-            text += f" Danach bleiben {gb(dst_size - need)} auf dem Ziel frei."
+            text += f" Danach bleiben {fmt.size(dst_size - need)} auf dem Ziel frei."
         return True, text
 
     def _update(self) -> None:
@@ -375,7 +375,7 @@ class FormatDialog(_UsbDialog):
             return False, f"{spec.title} geht nur bis {spec.max_size / 1024**3:.0f} GB – anderes Dateisystem wählen."
         if spec.min_size and size < spec.min_size:
             return False, f"{spec.title} braucht mindestens {spec.min_size / 1024**2:.0f} MB."
-        return True, f"Wird {spec.title} auf {gb(size)}." if spec.key != "none" else "Datenträger wird geleert."
+        return True, f"Wird {spec.title} auf {fmt.size(size)}." if spec.key != "none" else "Datenträger wird geleert."
 
     def _update(self) -> None:
         if not self.busy and self.disk.get_active_id() != getattr(self, "_last_disk", None):

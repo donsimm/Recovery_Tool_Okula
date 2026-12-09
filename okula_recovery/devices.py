@@ -655,13 +655,6 @@ def mask_key(key: str) -> str:
     return f"XXXXX-XXXXX-XXXXX-XXXXX-{key[-5:]}" if key else ""
 
 
-def short_time(iso: str) -> str:
-    try:
-        return datetime.fromisoformat(iso).strftime("%d.%m.%Y %H:%M")
-    except (TypeError, ValueError):
-        return ""
-
-
 def windows_disk(dev: Device) -> str | None:
     """Disk mit dem (einzigen bzw. ersten) Windows laut Inventar, z. B. /dev/nvme0n1 – ohne BitLocker.
     Bereitschaft für Ordner senden, Windows anpassen und Software installieren."""

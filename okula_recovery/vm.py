@@ -31,7 +31,7 @@ from dataclasses import asdict, dataclass, field, fields
 from datetime import datetime
 from typing import Callable
 
-from okula_recovery import devices, textnorm
+from okula_recovery import devices, fmt, textnorm
 from okula_recovery.inventory import CHASSIS, gpu_text
 
 URI = "qemu:///system"
@@ -432,10 +432,7 @@ class Snapshot:
 
     @property
     def when(self) -> str:
-        try:
-            return datetime.fromisoformat(self.created).strftime("%d.%m.%Y %H:%M")
-        except ValueError:
-            return self.created
+        return fmt.short_time(self.created) or self.created
 
 
 @dataclass

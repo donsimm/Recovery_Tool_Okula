@@ -15,6 +15,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
+from okula_recovery import fmt
 from okula_recovery.config import NasConfig
 
 PORTS = {"smb": 445, "nfs": 2049}
@@ -114,7 +115,7 @@ def test_connection(cfg: NasConfig, timeout: float = 3.0) -> list[Check]:
         st = os.statvfs(mp)
         free = st.f_bavail * st.f_frsize
         total = st.f_blocks * st.f_frsize
-        checks.append(Check("Speicher", True, f"{format_size(free)} frei von {format_size(total)}"))
+        checks.append(Check("Speicher", True, f"{fmt.size(free)} frei von {fmt.size(total)}"))
     except OSError:
         pass
 
@@ -154,11 +155,6 @@ def quick_status(cfg: NasConfig, auto_mount: bool = False) -> Status:
     except OSError as e:
         return Status("fail", f"nicht lesbar: {e.strerror or e}")
     return Status("ok", "", st.f_bavail * st.f_frsize, st.f_blocks * st.f_frsize)
-
-
-def format_gb(n: int) -> str:
-    """Dezimale Angabe wie auf Disks und NAS (GB/TB)."""
-    return f"{n / 1000**4:.2f} TB" if n >= 1000**4 else f"{n / 1000**3:.0f} GB"
 
 
 def mount_error_hint(message: str) -> str:
@@ -431,12 +427,3 @@ def list_images(root: str | Path, max_depth: int = 2, exclude: tuple[str, ...] =
     walk(root, 0)
     found.sort(key=lambda i: i.mtime, reverse=True)
     return found
-
-
-def format_size(n: int) -> str:
-    size = float(n)
-    for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
-        if size < 1024 or unit == "TiB":
-            return f"{size:.0f} {unit}" if unit == "B" else f"{size:.1f} {unit}"
-        size /= 1024
-    return f"{n} B"

@@ -11,7 +11,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
-from okula_recovery import agentclient, discovery, imaging, nas  # noqa: E402
+from okula_recovery import agentclient, discovery, fmt, imaging  # noqa: E402
 from okula_recovery.uikit import append_log, run_async  # noqa: E402
 
 
@@ -149,7 +149,7 @@ class ImageDialog(Gtk.Dialog):
         disk = self.disks.get(self.disk_combo.get_active_id() or "")
         if disk:
             for p in disk["partitions"]:
-                self.part_store.append([p["name"], p["fstype"] or "unbekannt", nas.format_size(p["size"]),
+                self.part_store.append([p["name"], p["fstype"] or "unbekannt", fmt.size(p["size"]),
                                         p["label"], method_label(p)])
         self._update_target()
 

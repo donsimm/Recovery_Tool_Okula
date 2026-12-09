@@ -6,8 +6,9 @@ Status: ok / warn / fail / skip. Kein GTK hier.
 
 from __future__ import annotations
 
-from datetime import datetime
 from pathlib import Path
+
+from okula_recovery.fmt import short_time
 
 OK, WARN, FAIL, SKIP = "ok", "warn", "fail", "skip"
 SYMBOL = {OK: "✔", WARN: "⚠", FAIL: "✖", SKIP: "–"}
@@ -16,13 +17,6 @@ COLOR = {OK: "#2e7d32", WARN: "#b26a00", FAIL: "#c62828", SKIP: "#757575"}
 LEVEL = {"quick": "Schnelltest", "thorough": "Gründlich"}
 DURATION = {"quick": "≈ 5 min", "thorough": "≈ 1–3 h"}
 MAX_KEEP = 10            # so viele Berichte bleiben je Gerät gespeichert
-
-
-def short_time(iso: str) -> str:
-    try:
-        return datetime.fromisoformat(iso).strftime("%d.%m.%Y %H:%M")
-    except (TypeError, ValueError):
-        return ""
 
 
 def counts(report: dict) -> dict[str, int]:
