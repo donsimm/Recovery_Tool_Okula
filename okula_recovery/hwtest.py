@@ -35,6 +35,10 @@ RAM_SHARE = {"quick": 0.15, "thorough": 0.6}          # Anteil des freien Speich
 RAM_MAX = {"quick": 1 << 30, "thorough": 16 << 30}
 NET_BYTES = {"quick": 200 * 1000 * 1000, "thorough": 500 * 1000 * 1000}
 CHUNK = 8 * 1024 * 1024
+TEMP_WARN, TEMP_FAIL = 80, 95                  # °C im Ruhezustand: Warnung bzw. Fehler
+CPU_LOAD_WARN_TEMP, CPU_FAIL_TEMP = 95, 100    # °C unter Last: Warnung bzw. Fehler
+SMART_LONG_LIMIT = 6 * 3600                    # s: so lange wird auf den langen SMART-Selbsttest gewartet
+SMART_SHORT_LIMIT = 15 * 60                    # s: kurzer SMART-Selbsttest
 
 Emit = Callable[[dict], None]
 
@@ -110,7 +114,7 @@ def temperature_step(sys_root: Path = Path("/sys")) -> dict:
     if not temps:
         return result("temperature", SKIP, "keine Temperatursensoren gefunden")
     hottest = max(temps.items(), key=lambda kv: kv[1])
-    status = FAIL if hottest[1] >= 95 else WARN if hottest[1] >= 80 else OK
+    status = FAIL if hottest[1] >= TEMP_FAIL else WARN if hottest[1] >= TEMP_WARN else OK
     return result("temperature", status, f"im Leerlauf höchstens {hottest[1]:.0f} °C ({hottest[0]})",
                   [f"{k}: {v:.0f} °C" for k, v in sorted(temps.items())], {"max": hottest[1]})
 
@@ -197,7 +201,7 @@ def smart_test(disk: dict, kind: str, emit: Emit, cancel: Callable[[], bool], st
         return result(step, status if status != OK else SKIP,
                       "Selbsttest wird von dieser Disk nicht unterstützt – nur Werte geprüft", details, values, name)
     began = time.monotonic()
-    limit = 6 * 3600 if kind == "long" else 15 * 60
+    limit = SMART_LONG_LIMIT if kind == "long" else SMART_SHORT_LIMIT
     data: dict = {}
     while True:
         if cancel():
@@ -491,7 +495,7 @@ def cpu(level: str, emit: Emit, cancel: Callable[[], bool], sys_root: Path = Pat
     elif not groups:
         details.append("Hardware-Fehler: keine seit dem Start")
     details += mce_details(groups)
-    status = FAIL if peak >= 100 else WARN if peak >= 95 or thr > 0 or (
+    status = FAIL if peak >= CPU_FAIL_TEMP else WARN if peak >= CPU_LOAD_WARN_TEMP or thr > 0 or (
         max_freq and avg and avg < 0.5 * max_freq) else OK
     hint = " – BIOS-Update bzw. Prozessor prüfen"
     if mce_new:

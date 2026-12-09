@@ -36,6 +36,9 @@ MAX_DEPTH = 3                      # Kategorie + 2 eigene Ebenen
 SUFFIXES = (".iso", ".img", ".img.xz", ".img.gz", ".img.zst", ".img.bz2")
 META_SUFFIX = ".okula.json"
 META_VERSION = 3                   # erhöhen, wenn sich die Erkennung ändert → neu prüfen
+COPY_CHUNK = 8 * 1024 * 1024
+MAX_WIM_XML = 64 * 1024 * 1024     # grössere XML-Metadaten einer WIM-Datei gelten als ungültig
+SPACE_RESERVE = 1024**3            # so viel bleibt auf dem NAS beim Hochladen frei
 
 # Build-Nummer → Version (Installationsmedien tragen die Basis-Build)
 WINDOWS_RELEASES = {10240: "1507", 10586: "1511", 14393: "1607", 15063: "1703", 16299: "1709", 17134: "1803",
@@ -83,7 +86,7 @@ def wim_xml(read: Callable[[int, int], bytes]) -> str:
         raise OsLibError("Keine WIM-Datei")
     size = int.from_bytes(header[0x48:0x4F], "little")
     offset = struct.unpack_from("<Q", header, 0x50)[0]
-    if not size or size > 64 * 1024 * 1024:
+    if not size or size > MAX_WIM_XML:
         raise OsLibError("WIM ohne XML-Beschreibung")
     data = read(offset, size)
     return data.decode("utf-16-le", errors="replace").lstrip("\ufeff")
@@ -565,7 +568,7 @@ def add_iso(root: str | Path, source: str | Path, dest_rel: str | None, progress
         raise OsLibError("Zielordner nicht gefunden")
     size = source.stat().st_size
     free = shutil.disk_usage(dest).free
-    if free < size + 1024**3:
+    if free < size + SPACE_RESERVE:
         raise OsLibError(f"Zu wenig Platz auf dem NAS: {free / 1000**3:.1f} GB frei, nötig {size / 1000**3:.1f} GB")
     target = _free_name(dest, source.name)
     partial = target.with_name(f".{target.name}.partial")
@@ -573,7 +576,7 @@ def add_iso(root: str | Path, source: str | Path, dest_rel: str | None, progress
     done = 0
     try:
         with open(source, "rb") as fin, open(partial, "wb") as fout:
-            while chunk := fin.read(8 * 1024 * 1024):
+            while chunk := fin.read(COPY_CHUNK):
                 if cancel.is_set():
                     raise OsLibError("Abgebrochen")
                 fout.write(chunk)
@@ -599,7 +602,7 @@ def checksums(path: str | Path, progress: Progress, cancel: threading.Event) -> 
     hashes = {n: hashlib.new(n) for n in ("md5", "sha1", "sha256", "sha512")}
     size, done = path.stat().st_size, 0
     with open(path, "rb") as fh:
-        while chunk := fh.read(8 * 1024 * 1024):
+        while chunk := fh.read(COPY_CHUNK):
             if cancel.is_set():
                 raise OsLibError("Abgebrochen")
             for h in hashes.values():

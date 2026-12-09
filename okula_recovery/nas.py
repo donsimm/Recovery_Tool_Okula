@@ -198,9 +198,13 @@ def _helper(args: list[str]) -> list[str]:
     return ["sudo", "-n", MOUNT_HELPER, *args]
 
 
+HELPER_TIMEOUT = 90       # Sekunden für den Root-Helfer (ein-/aushängen)
+SMBCLIENT_TIMEOUT = 20    # Sekunden für die Freigabeliste
+
+
 def _call_helper(args: list[str], stdin: str | None = None) -> tuple[bool, str]:
     try:
-        r = subprocess.run(_helper(args), input=stdin, capture_output=True, text=True, timeout=90,
+        r = subprocess.run(_helper(args), input=stdin, capture_output=True, text=True, timeout=HELPER_TIMEOUT,
                            cwd=PROJECT_DIR)
     except (OSError, subprocess.TimeoutExpired) as e:
         return False, str(e)
@@ -241,7 +245,7 @@ def list_smb_shares(host: str, user: str, password: str) -> list[str]:
         auth.flush()
         try:
             r = subprocess.run(["smbclient", "-L", f"//{host}", "-A", auth.name, "-g"],
-                               capture_output=True, text=True, timeout=20)
+                               capture_output=True, text=True, timeout=SMBCLIENT_TIMEOUT)
         except FileNotFoundError:
             raise RuntimeError("smbclient fehlt – install.sh erneut ausführen") from None
     shares = parse_smbclient_shares(r.stdout)
@@ -270,7 +274,7 @@ def _image_kind(name: str) -> str | None:
 RENAME_ATTEMPTS = 31      # 30 Pausen × 3 s = 90 s (≥ 3 × CIFS dir_cache_timeout von 30 s)
 RENAME_PAUSE = 3.0
 RENAME_RETRY_ERRNOS = (errno.EACCES, errno.EPERM, errno.EBUSY)
-FINISHING = "Ordner wird fertiggestellt (bis 90 s) …"
+FINISHING = f"Ordner wird fertiggestellt (bis {int((RENAME_ATTEMPTS - 1) * RENAME_PAUSE)} s) …"
 
 
 class RenameError(OSError):

@@ -31,6 +31,10 @@ SETUP_LABEL = "OKULASETUP"
 WIN_LABEL = "OKULAWIN"                   # install.cmd sucht danach, wenn die Markierung fehlt
 MIN_WIN_MIB = 20 * 1024                  # Platz für Windows selbst
 WIPE_HEAD, WIPE_TAIL = 16 * MIB, MIB     # Bootsektor/$MFT am Anfang, Backup-Bootsektor im letzten Sektor
+FSYNC_AFTER = 64 * MIB                   # Dateien ab dieser Grösse werden sofort auf den Datenträger geschrieben
+SEND_SHARE = 0.85                        # Anteil der Dateiübertragung am Fortschritt (bei geteiltem install.wim)
+SPLIT_SHARE = 0.12                       # Anteil des Teilens von install.wim
+COPY_SHARE = 0.97                        # Anteil der Dateiübertragung ohne Teilen
 WRITE_CHECK_FAILED = "Schreiben auf die Disk wird nicht übernommen – Disk prüfen"
 
 Report = Callable[[float, str, int], None]
@@ -406,8 +410,8 @@ def install(sock, req: dict, log: Callable[[str], None] = print, report: Report 
                 for chunk in imaging._frames(sock, {"file": path}):
                     out.write(chunk)
                     received += len(chunk)
-                    report(0.85 * received / total, path, received)
-                if by_path[path] > 64 * MIB:
+                    report(SEND_SHARE * received / total, path, received)
+                if by_path[path] > FSYNC_AFTER:
                     out.flush()
                     os.fsync(out.fileno())
             if dest.name == "install.wim" and split:
@@ -422,7 +426,7 @@ def install(sock, req: dict, log: Callable[[str], None] = print, report: Report 
             wim_size = staged.stat().st_size
 
             def split_progress(f: float) -> None:
-                report(0.85 + 0.12 * f, "install.swm", received)
+                report(SEND_SHARE + SPLIT_SHARE * f, "install.swm", received)
                 wire.send_json(sock, {"type": "progress", "stage": "split", "fraction": f})
 
             _split(staged, swm, int(split.get("mb") or 3800), wim_size, split_progress)
@@ -520,8 +524,8 @@ def bootprep(sock, req: dict, log: Callable[[str], None] = print, report: Report
                 for chunk in imaging._frames(sock, {"file": key[1]}):
                     out.write(chunk)
                     received += len(chunk)
-                    report(0.97 * received / total, key[1], received)
-                if expected[key] > 64 * MIB:
+                    report(COPY_SHARE * received / total, key[1], received)
+                if expected[key] > FSYNC_AFTER:
                     out.flush()
                     os.fsync(out.fileno())
             received = before + expected[key]

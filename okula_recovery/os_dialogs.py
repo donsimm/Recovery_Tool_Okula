@@ -263,6 +263,9 @@ class IsoDetailsDialog(Gtk.Dialog):
             self.result.set_text("Noch nicht berechnet – „Alle Prüfsummen berechnen“")
 
 
+BOOT_STICK_RESERVE = 64 * 1024 * 1024   # Platz neben der ISO für Partitionierung und Bootcode
+
+
 class BootStickDialog(UsbJobMixin, Gtk.Dialog):
     """Boot-Stick aus ISO – die Möglichkeiten von Rufus, mit Vorgaben für die Schweiz."""
 
@@ -396,7 +399,7 @@ class BootStickDialog(UsbJobMixin, Gtk.Dialog):
         return False
 
     def need(self) -> int:
-        return self.iso.size + (64 * 1024 * 1024 if self.mode_combo.get_active_id() != "dd" else 0)
+        return self.iso.size + (BOOT_STICK_RESERVE if self.mode_combo.get_active_id() != "dd" else 0)
 
     def refresh_disks(self) -> None:
         old = self.disk_combo.get_active_id()

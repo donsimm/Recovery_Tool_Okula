@@ -7,6 +7,12 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+GBIT = 1e9
+MBIT = 1e6
+KBIT = 1e3
+GIB = 2**30
+RATES_MBIT_FROM = 1e5   # rates() zeigt schon ab 100 kbit/s in Mbit/s (kurze Leiste), mbit() erst ab 1 Mbit/s
+
 
 @dataclass
 class Load:
@@ -28,28 +34,29 @@ class Load:
     @property
     def lan(self) -> float:
         """Auslastung der Verbindung 0–1 (stärkere Richtung); ohne bekannte Geschwindigkeit 0."""
-        return min(1.0, max(self.rx, self.tx) * 8 / (self.link * 1e6)) if self.link else 0.0
+        return min(1.0, max(self.rx, self.tx) * 8 / (self.link * MBIT)) if self.link else 0.0
 
 
 def mbit(rate: float) -> str:
     """Bytes/s → „94.2 Mbit/s“."""
     bits = rate * 8
-    if bits >= 1e9:
-        return f"{bits / 1e9:.2f} Gbit/s"
-    if bits >= 1e6:
-        return f"{bits / 1e6:.1f} Mbit/s"
-    return f"{bits / 1e3:.0f} kbit/s"
+    if bits >= GBIT:
+        return f"{bits / GBIT:.2f} Gbit/s"
+    if bits >= MBIT:
+        return f"{bits / MBIT:.1f} Mbit/s"
+    return f"{bits / KBIT:.0f} kbit/s"
 
 
 def rates(rx: float, tx: float) -> str:
     """Empfangen/gesendet mit gemeinsamer Einheit: „↓ 94.2 ↑ 3.8 Mbit/s“ (kurz genug für die Leiste)."""
     top = max(rx, tx) * 8
-    div, unit, fmt = (1e9, "Gbit/s", ".2f") if top >= 1e9 else (1e6, "Mbit/s", ".1f") if top >= 1e5 else (1e3, "kbit/s", ".0f")
+    div, unit, fmt = ((GBIT, "Gbit/s", ".2f") if top >= GBIT else
+                      (MBIT, "Mbit/s", ".1f") if top >= RATES_MBIT_FROM else (KBIT, "kbit/s", ".0f"))
     return f"↓ {rx * 8 / div:{fmt}}  ↑ {tx * 8 / div:{fmt}} {unit}"
 
 
 def gib(n: int) -> str:
-    return f"{n / 2**30:.1f}"
+    return f"{n / GIB:.1f}"
 
 
 class Sampler:

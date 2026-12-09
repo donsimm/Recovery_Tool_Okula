@@ -35,6 +35,8 @@ ISO_ROOT = Path("/mnt")                 # nur ISOs vom eingehängten NAS
 FAT32_MAX = 4 * 1024**3 - 1
 SPLIT_MB = 3800                         # Teilgrösse der install.swm
 BLOCK = 1024 * 1024
+WRITE_SHARE = 0.75                       # Anteil des Schreibens am Fortschritt, wenn anschliessend geprüft wird
+VERIFY_SHARE = 0.25                      # Anteil der Prüfung
 CAPACITY_PROBES = 64
 DECOMPRESS = {"xz": ["xz", "-dc"], "gz": ["gzip", "-dc"], "zst": ["zstd", "-dc", "-q"], "bz2": ["bzip2", "-dc"]}
 GPT_BASIC_DATA = "EBD0A0A2-B9E5-4433-87C0-68B6B72699C7"
@@ -237,7 +239,7 @@ def write_dd(iso: Path, device: str, dev_size: int, compression: str, verify: bo
                     os.fsync(fd)
                     last_sync = written
                 total = expected or max(written, 1)
-                progress(min(0.99, written / total) * (0.75 if verify else 1.0),
+                progress(min(0.99, written / total) * (WRITE_SHARE if verify else 1.0),
                          f"Abbild wird geschrieben: {written / 1000**2:.0f} / {total / 1000**2:.0f} MB")
         finally:
             src.close()
@@ -251,7 +253,7 @@ def write_dd(iso: Path, device: str, dev_size: int, compression: str, verify: bo
                 n = min(4 * BLOCK, written - done)
                 check.update(os.pread(fd, n, done))
                 done += n
-                progress(0.75 + 0.25 * done / written, f"Stick wird geprüft: {done * 100 // written} %")
+                progress(WRITE_SHARE + VERIFY_SHARE * done / written, f"Stick wird geprüft: {done * 100 // written} %")
             if check.digest() != h.digest():
                 raise StickError("Lesevergleich fehlgeschlagen: der Stick speichert nicht zuverlässig")
     finally:

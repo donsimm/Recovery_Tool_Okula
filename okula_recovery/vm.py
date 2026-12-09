@@ -35,6 +35,9 @@ from okula_recovery import devices, textnorm
 from okula_recovery.inventory import CHASSIS, gpu_text
 
 URI = "qemu:///system"
+GB = 10**9                  # dezimal wie auf dem Etikett
+GIB = 2**30
+MIB = 1024 * 1024
 POOL = "okula"
 POOL_DIR = "/var/lib/libvirt/images/okula"
 BRIDGE = "br0"
@@ -491,9 +494,9 @@ def auto_title(action: str, now: datetime | None = None) -> str:
 
 def low_space_text(free_bytes: int) -> str:
     """Warnung unter der Snapshot-Liste ("" = genug Platz)."""
-    if free_bytes >= LOW_SPACE_GB * 10**9:
+    if free_bytes >= LOW_SPACE_GB * GB:
         return ""
-    return (f"Nur noch {free_bytes / 10**9:.0f} GB frei auf der Server-SSD (unter {LOW_SPACE_GB} GB) – "
+    return (f"Nur noch {free_bytes / GB:.0f} GB frei auf der Server-SSD (unter {LOW_SPACE_GB} GB) – "
             "nicht mehr benötigte Snapshots löschen")
 
 
@@ -540,13 +543,13 @@ def pre_inventory(p: VmProfile, collected: str = "") -> dict:
            "bios_date": s.bios_date, "chassis_type": str(s.chassis_type), "chassis_vendor": s.chassis_vendor,
            "chassis_serial": s.chassis_serial or s.serial, "chassis": CHASSIS.get(str(s.chassis_type), "")}
     nvme = p.disk.bus == "nvme"
-    disk = {"name": disk_name(p), "path": f"/dev/{disk_name(p)}", "size": p.disk.size_gb * 10**9,
+    disk = {"name": disk_name(p), "path": f"/dev/{disk_name(p)}", "size": p.disk.size_gb * GB,
             "model": "QEMU NVMe Ctrl" if nvme else p.disk.model, "serial": p.disk.serial,
             "transport": "nvme" if nvme else "sata", "pttype": "", "fstype": "", "partitions": []}
     return {"collected": collected, "provisional": "VM-Profil",
             "dmi": dmi, "cpu": {"model": p.cpu.name or "Prozessor des Servers (virtuell)",
                                 "cores": p.cpu.cores, "threads": p.cpu.cores * p.cpu.threads},
-            "memory": p.ram_mb * 1024 * 1024, "batteries": [],
+            "memory": p.ram_mb * MIB, "batteries": [],
             "network": [{"name": "eth0", "mac": p.nic.mac.lower(), "wireless": False, "driver": p.nic.model}],
             "disks": [disk], "systems": [],
             "platform": {"tpm": "2.0" if p.tpm else "", "uefi": uefi,
@@ -606,7 +609,6 @@ PROFILE_NOTES = {
 
 # ---------- VM-Disk beim Zurückspielen vergrössern ----------
 
-GB = 10**9
 GROW_RESERVE_MIN = 10 * GB          # Reserve im Pool beim Vergrössern: 10 % der Image-Daten, mindestens 10 GB
 SNAPSHOTS_BLOCK_GROW = ("Die VM hat Snapshots – zuerst im Reiter „Snapshots“ löschen, dann lässt sich die Disk "
                         "vergrössern.")
@@ -811,7 +813,7 @@ def profile_from_inventory(inv: dict, server: ServerInfo, device_name: str = "")
 
     # Disk
     size = int(disk.get("size") or 0)
-    size_gb = max(1, -(-size // 10**9)) if size else 64
+    size_gb = max(1, -(-size // GB)) if size else 64
     if not size:
         notes.append("Disk-Grösse unbekannt – 64 GB")
     bus = "nvme" if (disk.get("transport") or "").lower() == "nvme" else "sata"
@@ -843,7 +845,7 @@ def profile_from_inventory(inv: dict, server: ServerInfo, device_name: str = "")
 
     # RAM: wie im Gerät (Inventar = Arbeitsspeicher ohne Reservat → auf ganze GB), höchstens freier RAM − 4 GB
     mem = int(inv.get("memory") or 0)
-    ram = max(1024, -(-mem // 2**30) * 1024) if mem else 4096
+    ram = max(1024, -(-mem // GIB) * 1024) if mem else 4096
     if not mem:
         notes.append("Arbeitsspeicher unbekannt – 4 GB")
     cap = (int(server.ram_free_mb or 0) - TWIN_RAM_RESERVE_MB) // 512 * 512
@@ -947,8 +949,8 @@ def twin_rows(inv: dict, p: VmProfile) -> list[tuple[str, str, str, str]]:
     rows.append(("Prozessor", dev_cpu, vm_cpu + " · Leistung der Server-CPU", EXACT if exact else ADAPTED))
     mem = int(inv.get("memory") or 0)
     rows.append(("Arbeitsspeicher", _gb_text(mem // 2**20) if mem else "–", _gb_text(p.ram_mb),
-                 EXACT if mem and -(-mem // 2**30) * 1024 == p.ram_mb else ADAPTED))
-    dev_disk = join(f"{int(disk.get('size') or 0) / 10**9:.0f} GB" if disk.get("size") else "",
+                 EXACT if mem and -(-mem // GIB) * 1024 == p.ram_mb else ADAPTED))
+    dev_disk = join(f"{int(disk.get('size') or 0) / GB:.0f} GB" if disk.get("size") else "",
                     (disk.get("transport") or "").upper(), disk.get("model")) if disk else "–"
     vm_disk = join(f"{p.disk.size_gb} GB", p.disk.bus.upper(),
                    "QEMU NVMe Ctrl" if p.disk.bus == "nvme" else p.disk.model)
@@ -1019,7 +1021,7 @@ def check_resources(p: VmProfile, free_bytes: int, total_mb: int, available_mb: 
     """(Fehler, Hinweise) vor dem Erstellen. Die Disk-Datei wächst mit dem belegten Platz – darum ist zu wenig
     Platz für die volle Grösse nur ein Hinweis; unter MIN_FREE_GB ist Schluss. planned = bestehende VMs."""
     errors, notes = [], []
-    gb = 10**9
+    gb = GB
     if free_bytes < MIN_FREE_GB * gb:
         errors.append(f"Nur {free_bytes / gb:.0f} GB frei auf dem Server – mindestens {MIN_FREE_GB} GB nötig")
     else:
@@ -1203,7 +1205,7 @@ class Virsh:
             raise VmError(f"MAC-Adresse {p.nic.mac} hat schon eine andere VM")
         p = fill_identity(p, used)
         xml = domain_xml(p)
-        self.virsh("vol-create-as", POOL, volume_name(p.name), str(p.disk.size_gb * 10**9), "--format", "qcow2")
+        self.virsh("vol-create-as", POOL, volume_name(p.name), str(p.disk.size_gb * GB), "--format", "qcow2")
         try:
             self._define(xml)
         except VmError:
@@ -1315,7 +1317,7 @@ class Virsh:
                 raise VmError("Disk lässt sich nicht vergrössern, solange es Snapshots gibt – zuerst Snapshots "
                               "löschen")
             self._pool_refresh()
-            self.virsh("vol-resize", "--pool", POOL, os.path.basename(disk), str(p.disk.size_gb * 10**9))
+            self.virsh("vol-resize", "--pool", POOL, os.path.basename(disk), str(p.disk.size_gb * GB))
         self._define(xml)
         return p
 

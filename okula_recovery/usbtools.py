@@ -42,6 +42,9 @@ Emit = Callable[[str, str], None]
 Progress = Callable[[float, str], None]
 
 CHUNK = 4 * 1024 * 1024
+PROGRESS_INTERVAL = 0.5     # Mindestabstand der Fortschrittsmeldungen in Sekunden
+SYNC_EVERY = 256 * 1024**2  # Bytes: nicht Gigabytes im RAM stauen (ehrlicher Fortschritt)
+GPT_BACKUP_BYTES = 34 * 512  # Reserve-GPT am Ende: Einträge + Header (512-Byte-Sektoren)
 SBIN = ("/usr/sbin", "/sbin", "/usr/bin", "/bin")
 GPT_BASIC_DATA = "EBD0A0A2-B9E5-4433-87C0-68B6B72699C7"
 GPT_LINUX = "0FC63DAF-8483-4772-8E79-3D69D8477DE4"
@@ -252,12 +255,12 @@ def copy_range(src: str, dst: str, length: int, progress: Progress, what: str,
                 view = view[written:]
             done += n
             since_sync += n
-            if since_sync >= 256 * 1024**2:  # nicht Gigabytes im RAM stauen (ehrlicher Fortschritt)
+            if since_sync >= SYNC_EVERY:  # nicht Gigabytes im RAM stauen (ehrlicher Fortschritt)
                 os.fdatasync(fout)
                 _drop(fout)
                 _drop(fin)
                 since_sync = 0
-            if time.monotonic() - last >= 0.5 or done == length:
+            if time.monotonic() - last >= PROGRESS_INTERVAL or done == length:
                 last = time.monotonic()
                 progress(done / length, f"{what} · {rate_text(done, length, started)}")
         os.fsync(fout)
@@ -283,10 +286,10 @@ def compare_range(src: str, dst: str, length: int, progress: Progress) -> None:
                 raise StickError(f"Vergleich fehlgeschlagen bei {done / 1000**3:.2f} GB – Ziel ist fehlerhaft "
                                  "(defekter Datenträger oder Wackelkontakt)")
             done += n
-            if done % (256 * 1024**2) == 0:
+            if done % (SYNC_EVERY) == 0:
                 _drop(fa)
                 _drop(fb)
-            if time.monotonic() - last >= 0.5 or done == length:
+            if time.monotonic() - last >= PROGRESS_INTERVAL or done == length:
                 last = time.monotonic()
                 progress(done / length, f"Vergleich · {rate_text(done, length, started)}")
     finally:
@@ -304,11 +307,11 @@ def write_zeros(device: str, size: int, progress: Progress) -> None:
             os.pwrite(fd, zero[:n], done)
             done += n
             since_sync += n
-            if since_sync >= 256 * 1024**2:
+            if since_sync >= SYNC_EVERY:
                 os.fdatasync(fd)
                 _drop(fd)
                 since_sync = 0
-            if time.monotonic() - last >= 0.5 or done == size:
+            if time.monotonic() - last >= PROGRESS_INTERVAL or done == size:
                 last = time.monotonic()
                 progress(done / size, f"Überschreiben mit Nullen · {rate_text(done, size, started)}")
         os.fsync(fd)
@@ -405,7 +408,7 @@ def needed_size(table: dict | None, parts: list[Part], src_size: int, mode: str)
     if mode == "raw" or not parts:
         return src_size
     end = max(p.end for p in parts)
-    return end + (34 * 512 if table and table.get("label") == "gpt" else 0)
+    return end + (GPT_BACKUP_BYTES if table and table.get("label") == "gpt" else 0)
 
 
 def _copy_table(source: str, target: str, first: int, ss: int) -> None:
@@ -605,7 +608,7 @@ class DiskInfo:
     def used_end(self) -> int:
         """Bis wohin Partitionen reichen (Klonen „nur belegte Bereiche“ braucht so viel Platz)."""
         end = max((p["start"] + p["size"] for p in self.parts), default=0)
-        return end + (34 * 512 if self.pttype == "gpt" and end else 0)
+        return end + (GPT_BACKUP_BYTES if self.pttype == "gpt" and end else 0)
 
     def summary(self) -> str:
         if not self.parts:

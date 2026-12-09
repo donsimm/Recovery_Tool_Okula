@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 
 
 GUEST_PING_EVERY = 30       # so oft fragt das Gerätefenster den Gastagent (Sekunden)
+PXE_TICK = 5                # Sekunden zwischen den Netzwerkstart-Abfragen, solange der Reiter offen ist
 
 
 def gb(n: int | float | None) -> str:
@@ -183,7 +184,7 @@ class DeviceWindow(Gtk.Window):
         self.tabs.append_page(self.hw_tab, Gtk.Label(label="Hardware-Test"))
         self.tabs.connect("switch-page", lambda _n, _p, num: num == self.network_page and self.refresh_pxe_log())
         self.tabs.connect("switch-page", lambda _n, _p, num: num == self.bios_page and self._bios_auto())
-        self._pxe_timer = GLib.timeout_add_seconds(5, self._pxe_tick)   # nur solange der Reiter offen ist
+        self._pxe_timer = GLib.timeout_add_seconds(PXE_TICK, self._pxe_tick)   # nur solange der Reiter offen ist
         self.automation_tab = AutomationTab(main, dev)
         self.automation_page = self.tabs.append_page(self.automation_tab, Gtk.Label(label="Automatisierung"))
         self.history_view, self.history_store = table(["Zeit", "Ereignis", "Ergebnis"], (str, str, str), expand=1)

@@ -82,6 +82,11 @@ class Job:
 
 
 # Aufträge mit Datenstrom Tool ↔ Agent (Bandbreite gilt); „download“ liest nur vom NAS
+# Anteile am Gesamtfortschritt
+VERIFY_SHARE = 0.3        # Image prüfen vor dem Zurückspielen
+SEND_SHARE = 0.8          # Dateien senden vor dem Teilen von install.wim
+SPLIT_SHARE = 0.2         # Teilen von install.wim
+
 NETWORK_KINDS = {"image", "restore", "install", "linux", "backup", "filerestore", "auto", "deliver",
                  "software"}
 
@@ -515,15 +520,15 @@ def restore_work(ip: str, key: bytes, port: int, image: str, target: str, source
                 if ev.get("file") and ev["file"] != state["file"]:
                     state["file"] = ev["file"]
                     jm.log(job, f"{ev['file']} wird geprüft")
-                jm.progress(job, f * 0.3, ev.get("file", ""), "Image prüfen (1/2)", f)
+                jm.progress(job, f * VERIFY_SHARE, ev.get("file", ""), "Image prüfen (1/2)", f)
             elif phase == "table":
                 jm.log(job, ("Image geprüft. Schritt 2/2: " if verify else "") + "Partitionstabelle und Bootcode werden geschrieben")
-                jm.progress(job, 0.3 if verify else 0.0, "Partitionstabelle", "Zurückspielen (2/2)" if verify else "", 0)
+                jm.progress(job, VERIFY_SHARE if verify else 0.0, "Partitionstabelle", "Zurückspielen (2/2)" if verify else "", 0)
             elif phase == "file":
                 jm.log(job, f"{ev.get('part')} wird geschrieben ({ev.get('file')})")
             elif phase == "data":
                 # Gesamt: Prüfung = erste 30 %, Schreiben = Rest; angezeigt wird der Schritt
-                base = 0.3 if verify else 0.0
+                base = VERIFY_SHARE if verify else 0.0
                 f = ev.get("fraction", 0)
                 jm.progress(job, base + (1 - base) * f, f"{ev.get('part')} · {ev.get('speed', 0) / 1e6:.0f} MB/s",
                             "Zurückspielen (2/2)" if verify else "", f)
@@ -754,14 +759,14 @@ def install_work(ip: str, key: bytes, port: int, iso: str, index: int, opts, dis
                     jm.log(job, f"{ev['file']} wird übertragen")
             elif phase == "data":
                 f = ev.get("fraction", 0)
-                jm.progress(job, f * (0.8 if plan.split else 1.0),
+                jm.progress(job, f * (SEND_SHARE if plan.split else 1.0),
                             f"{state['files']}/{len(plan.files) + len(plan.nas_files)} Dateien · "
                             f"{ev.get('speed', 0) / 1e6:.0f} MB/s", phase_send, f)
             elif phase == "split":
                 f = ev.get("fraction", 0)
                 if job.phase != "Teilen (2/2)":
                     jm.log(job, "Agent teilt install.wim in install.swm-Teile (FAT32: max. 4 GB je Datei)")
-                jm.progress(job, 0.8 + 0.2 * f, "install.swm", "Teilen (2/2)", f)
+                jm.progress(job, SEND_SHARE + SPLIT_SHARE * f, "install.swm", "Teilen (2/2)", f)
             elif phase == "done":
                 jm.log(job, "Setup-Partition bereit – das Gerät startet in 15 s neu und installiert Windows "
                             "selbständig. Agent-Stick stecken lassen, abziehen sobald Windows installiert wird")

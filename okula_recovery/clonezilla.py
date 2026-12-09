@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Callable
 
 from okula_recovery.systools import find_tool
+from okula_recovery.wire import PROGRESS_INTERVAL
 
 COMPRESSION = {"gz": "gzip", "zst": "zstd", "bz2": "bzip2", "xz": "xz", "lzma": "xz", "lz4": "lz4",
                "lzo": "lzop", "uncomp": ""}
@@ -207,7 +208,7 @@ def verify(source: dict, progress: Progress, cancel: threading.Event) -> None:
                             raise ClonezillaError("Abgebrochen")
                         procs[0].stdin.write(chunk)
                         done += len(chunk)
-                        if time.monotonic() - last >= 0.5:
+                        if time.monotonic() - last >= PROGRESS_INTERVAL:
                             last = time.monotonic()
                             progress({"phase": "verify", "file": s["file"], "fraction": done / total})
         except BrokenPipeError:

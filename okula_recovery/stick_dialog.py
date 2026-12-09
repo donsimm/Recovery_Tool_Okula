@@ -18,6 +18,7 @@ from okula_recovery.uikit import confirm, confirm_error, info  # noqa: E402
 
 HELPER = "/usr/local/sbin/okula-make-stick"
 UNPLUG_HINT = "Stick erst abziehen, wenn „Stick fertig“ erscheint."
+ISO_SIZE_GUESS = 1_600_000_000   # Schätzung der Grösse, solange keine ISO gewählt ist
 
 
 def stick_result_texts(ok: bool, error: str, done_title: str) -> tuple[str, str]:
@@ -396,7 +397,7 @@ class StickDialog(UsbJobMixin, Gtk.Dialog):
     def required_size(self) -> int:
         """Mindestgrösse des Sticks für den Restore-Stick (ISO-Grösse geschätzt, falls noch keins gewählt)."""
         iso = self.iso_chooser.get_filename() if hasattr(self, "iso_chooser") else None
-        iso_size = Path(iso).stat().st_size if iso and Path(iso).is_file() else 1_600_000_000
+        iso_size = Path(iso).stat().st_size if iso and Path(iso).is_file() else ISO_SIZE_GUESS
         return stick.restore_need(iso_size, self.image_size)[1]
 
     def refresh_disks(self) -> None:

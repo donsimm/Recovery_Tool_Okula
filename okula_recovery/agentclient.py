@@ -28,6 +28,15 @@ IMAGE_META = "okula-image.json"
 DEMO_IP = "127.0.0.1"   # das Demo-Gerät läuft immer auf dem Server selbst
 SAFE_FILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$")
 
+# Socket-Zeitgrenzen in Sekunden
+TIMEOUT_INVENTORY = 180    # das erste Sammeln hängt Partitionen ein und dauert etwas
+TIMEOUT_HWTEST = 180       # der Agent meldet sich mindestens alle paar Sekunden
+TIMEOUT_BITMAP = 900       # partclone liest zuerst die Belegungs-Bitmap
+TIMEOUT_SEND = 900         # Datei-Übertragung zum Agent
+TIMEOUT_ISO = 1800         # ISO-Übertragung, lange Pausen beim Schreiben
+TIMEOUT_SCRIPT = 300       # Skripte auf dem Agent (Offline-Anpassung, Tweaks)
+NOTIFY_INTERVAL = 2.0      # Mindestabstand der Statusmeldungen des Notifiers
+
 # Fehlermeldungen von partclone → Hinweis
 IMAGE_HINTS = (
     ("NTFS is inconsistent", "Windows wurde nicht vollständig heruntergefahren (Schnellstart/Ruhezustand). "
@@ -146,7 +155,7 @@ def get_info(ip: str, key: bytes, port: int = wire.PORT) -> dict:
 def get_inventory(ip: str, key: bytes, port: int = wire.PORT, refresh: bool = False) -> dict:
     """Inventar des Geräts (Hardware, Disks, Betriebssystem); refresh = neu sammeln lassen."""
     with _connect(ip, key, port) as sock:
-        sock.settimeout(180)  # das erste Sammeln hängt Partitionen ein und dauert etwas
+        sock.settimeout(TIMEOUT_INVENTORY)
         wire.send_json(sock, {"cmd": "inventory", "refresh": refresh})
         reply = wire.recv_json(sock)
     if reply.get("type") != "inventory":
@@ -218,7 +227,7 @@ def hwtest(ip: str, key: bytes, level: str, disks: list[str], progress: Callable
            cancel: threading.Event, port: int = wire.PORT) -> dict:
     """Hardware-Test auf dem Agent; progress(ev) für step_start/progress/step. Gibt den Bericht zurück."""
     with _connect(ip, key, port) as sock:
-        sock.settimeout(180)          # der Agent meldet sich mindestens alle paar Sekunden
+        sock.settimeout(TIMEOUT_HWTEST)
         wire.send_json(sock, {"cmd": "hwtest", "level": level, "disks": disks})
         net_left, cancelled = None, False
         while True:
@@ -254,7 +263,7 @@ class Notifier:
     Fehlschlag (z. B. alter Stick ohne „notify“) wird nichts mehr gesendet.
     """
 
-    def __init__(self, ip: str, key: bytes, port: int, title: str, job: str, interval: float = 2.0):
+    def __init__(self, ip: str, key: bytes, port: int, title: str, job: str, interval: float = NOTIFY_INTERVAL):
         self.ip, self.key, self.port = ip, key, port
         self.title, self.job, self.interval = title, job, interval
         self.last = 0.0
@@ -333,7 +342,7 @@ def create_image(ip: str, key: bytes, disk: str, nas_root: str | Path, machine: 
     try:
         sock = _connect(ip, key, port)
         # partclone liest zuerst die Belegungs-Bitmap; bei grossen HDDs kommen minutenlang keine Daten
-        sock.settimeout(900)
+        sock.settimeout(TIMEOUT_BITMAP)
         wire.send_json(sock, {"cmd": "image", "disk": disk})
         received = 0
         started = time.monotonic()
@@ -351,7 +360,7 @@ def create_image(ip: str, key: bytes, disk: str, nas_root: str | Path, machine: 
                 current["size"] += len(payload)
                 received += len(payload)
                 now = time.monotonic()
-                if now - last_report >= 0.5:
+                if now - last_report >= wire.PROGRESS_INTERVAL:
                     last_report = now
                     progress({**state, "phase": "data", "file_bytes": current["size"], "total_bytes": received,
                               "speed": received / max(now - started, 0.001)})
@@ -470,7 +479,7 @@ def verify_image(path: str | Path, meta: dict, progress: Progress, cancel: threa
                     raise AgentError("Abgebrochen")
                 h.update(chunk)
                 done += len(chunk)
-                if time.monotonic() - last >= 0.5:
+                if time.monotonic() - last >= wire.PROGRESS_INTERVAL:
                     last = time.monotonic()
                     progress({"phase": "verify", "file": f["name"], "fraction": done / total})
         if h.hexdigest() != f["sha256"]:
@@ -574,7 +583,7 @@ def restore_image(ip: str, key: bytes, image_path: str | Path, target_disk: str,
     started = time.monotonic()
     sock = _connect(ip, key, port)
     try:
-        sock.settimeout(900)
+        sock.settimeout(TIMEOUT_SEND)
         wire.send_json(sock, req)
         progress({"phase": "table"})
         _expect(sock, "ready")
@@ -594,7 +603,7 @@ def restore_image(ip: str, key: bytes, image_path: str | Path, target_disk: str,
                     h.update(chunk)
                     size += len(chunk)
                     sent += len(chunk)
-                    if time.monotonic() - last >= 0.5:
+                    if time.monotonic() - last >= wire.PROGRESS_INTERVAL:
                         last = time.monotonic()
                         progress({"phase": "data", "part": s["part"], "fraction": sent / total,
                                   "total_bytes": sent, "speed": sent / max(time.monotonic() - started, 0.001)})
@@ -634,7 +643,7 @@ def install_windows(ip: str, key: bytes, iso_path: str | Path, plan, disk: str, 
 
     try:
         with udf.UdfImage.open(str(iso_path)) as img:
-            sock.settimeout(1800)
+            sock.settimeout(TIMEOUT_ISO)
             wire.send_json(sock, plan.request(disk))
             progress({"phase": "prepare"})
             _expect(sock, "ready")
@@ -653,7 +662,7 @@ def install_windows(ip: str, key: bytes, iso_path: str | Path, plan, disk: str, 
                         h.update(chunk)
                         size += len(chunk)
                         sent += len(chunk)
-                        if time.monotonic() - last >= 0.5:
+                        if time.monotonic() - last >= wire.PROGRESS_INTERVAL:
                             last = time.monotonic()
                             progress({"phase": "data", "fraction": sent / total, "file": path,
                                       "speed": sent / max(time.monotonic() - started, 0.001)})
@@ -689,7 +698,7 @@ def bootprep(ip: str, key: bytes, plan, disk: str, progress: Progress, cancel: t
     started = time.monotonic()
     sock = _connect(ip, key, port)
     try:
-        sock.settimeout(1800)
+        sock.settimeout(TIMEOUT_ISO)
         wire.send_json(sock, plan.request(disk))
         progress({"phase": "prepare"})
         _expect(sock, "ready")
@@ -707,7 +716,7 @@ def bootprep(ip: str, key: bytes, plan, disk: str, progress: Progress, cancel: t
                         h.update(chunk)
                         size += len(chunk)
                         sent += len(chunk)
-                        if time.monotonic() - last >= 0.5:
+                        if time.monotonic() - last >= wire.PROGRESS_INTERVAL:
                             last = time.monotonic()
                             progress({"phase": "data", "fraction": sent / total, "file": path,
                                       "speed": sent / max(time.monotonic() - started, 0.001)})
@@ -742,7 +751,7 @@ def customize(ip: str, key: bytes, disk: str, unattend: str, hostname: str, port
     copy_profile: Taskleiste des Administrators ins Standardprofil – Ergebnis „taskbar“ bei „unattend“
     (fehlt bei einem älteren Agent)."""
     with _connect(ip, key, port) as sock:
-        sock.settimeout(300)
+        sock.settimeout(TIMEOUT_SCRIPT)
         req = {"cmd": "customize", "disk": disk, "unattend": unattend, "hostname": hostname}
         if copy_profile:
             req["copy_profile"] = True
@@ -762,7 +771,7 @@ def tweak(ip: str, key: bytes, disk: str, script: str, port: int = wire.PORT, of
     if offline:
         req["offline"] = offline
     with _connect(ip, key, port) as sock:
-        sock.settimeout(300)
+        sock.settimeout(TIMEOUT_SCRIPT)
         wire.send_json(sock, req)
         reply = wire.recv_json(sock)
     if reply.get("type") != "done":
@@ -799,7 +808,7 @@ def _send_files(ip: str, key: bytes, port: int, request: dict, files, total: int
                 cancel: threading.Event) -> dict:
     sock = _connect(ip, key, port)
     try:
-        sock.settimeout(900)
+        sock.settimeout(TIMEOUT_SEND)
         wire.send_json(sock, request)
         msg = wire.recv_json(sock)
         if msg.get("type") != "ready":
@@ -821,7 +830,7 @@ def _send_files(ip: str, key: bytes, port: int, request: dict, files, total: int
                         h.update(chunk)
                         got += len(chunk)
                         sent += len(chunk)
-                        if time.monotonic() - last >= 0.5:
+                        if time.monotonic() - last >= wire.PROGRESS_INTERVAL:
                             last = time.monotonic()
                             progress({"phase": "data", "fraction": min(1.0, sent / (total or 1)), "file": rel,
                                       "files": n, "speed": sent / max(time.monotonic() - started, 0.001)})

@@ -27,6 +27,8 @@ from okula_recovery.systools import find_tool, resolve
 LIVE_MEDIUM = "/run/live/medium"
 STICK_DATA = "/run/okula-data"  # Datenpartition des Restore-Sticks
 HEAD_TAIL = 1024 * 1024
+STEP_COMMAND_TIMEOUT = 60       # s für einen Befehlsschritt der Abbild-Sicherung
+CHECKED_COMMAND_TIMEOUT = 120   # s für einen geprüften Befehl
 
 # lsblk-FSTYPE → partclone-Variante
 PARTCLONE = {
@@ -240,7 +242,7 @@ def stream_disk_image(sock, disk_path: str, log: Callable[[str], None] = print,
         if step["kind"] == "range":
             _send_file(sock, name, _read_range(step["path"], step["offset"], step["length"]), {}, lambda n: {})
         elif step["kind"] == "command":
-            r = subprocess.run(resolve(step["cmd"]), capture_output=True, timeout=60)
+            r = subprocess.run(resolve(step["cmd"]), capture_output=True, timeout=STEP_COMMAND_TIMEOUT)
             if r.returncode != 0:
                 if step.get("optional"):
                     continue
@@ -356,7 +358,7 @@ def restore_command(step: dict, device: str) -> list[list[str]]:
 
 
 def _run_checked(cmd: list[str], input: str | None = None) -> None:
-    r = subprocess.run(resolve(cmd), input=input, capture_output=True, text=True, timeout=120)
+    r = subprocess.run(resolve(cmd), input=input, capture_output=True, text=True, timeout=CHECKED_COMMAND_TIMEOUT)
     if r.returncode != 0:
         raise ImagingError(f"{' '.join(cmd)}: {(r.stderr or r.stdout).strip()}")
 

@@ -28,6 +28,8 @@ from okula_recovery.deploy import (START_GPO_BUILD, START_LAYOUT_DIR, START_MARK
                                    TWEAK_LOG, TWEAK_NAME)
 
 LOG_PATH = TWEAK_LOG
+AUTOLOGON_USER_MAX = 104         # Zeichen: Grenze von Windows für den Anmeldenamen
+AUTOLOGON_PASSWORD_MAX = 256     # Zeichen: Grenze von Windows für das Passwort
 GROUPS = ("Apps", "Windows-Programme", "Updates", "Betrieb", "Datenschutz", "Explorer und Desktop", "Dienste",
           "Anmeldung")
 WIN_GROUP = "Windows-Programme"
@@ -691,7 +693,7 @@ def check(selected, user: str = "", password: str = "") -> str | None:
             return "Für die automatische Anmeldung Benutzername und Passwort eintragen."
         if any(ord(c) < 32 for c in user + password):
             return "Benutzername oder Passwort enthält Steuerzeichen."
-        if len(user.strip()) > 104 or len(password) > 256:
+        if len(user.strip()) > AUTOLOGON_USER_MAX or len(password) > AUTOLOGON_PASSWORD_MAX:
             return "Benutzername oder Passwort zu lang."
     return None
 

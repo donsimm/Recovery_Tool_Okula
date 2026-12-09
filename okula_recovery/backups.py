@@ -31,6 +31,9 @@ INDEX = "dateien.tsv"
 FILES_DIR = "Dateien"
 ARCHIVE = "backup.tar.zst"
 RESTORE_DIR = "Okula-Wiederherstellung"
+FRAME_READ = 4 * 1024 * 1024
+TIMEOUT_TRANSFER = 900     # Sekunden ohne Daten vom Agent (Bitmap lesen, Schätzung)
+TIMEOUT_REPLY = 300        # Standard-Antwortzeit auf eine Anfrage
 
 # Benutzerdaten (Windows): Kategorie → (Anzeige, Pfade relativ zum Benutzerordner; Platzhalter erlaubt)
 WINDOWS_CATEGORIES = {
@@ -138,7 +141,7 @@ class FilesStore:
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "wb") as out:
             while True:
-                chunk = frames.read(4 * 1024 * 1024)
+                chunk = frames.read(FRAME_READ)
                 if not chunk:
                     break
                 out.write(chunk)
@@ -271,7 +274,7 @@ def run_backup(ip: str, key: bytes, port: int, disk: str, sources: list[dict], r
     defective: list[dict] = []
     sock = agentclient._connect(ip, key, port)
     try:
-        sock.settimeout(900)
+        sock.settimeout(TIMEOUT_TRANSFER)
         wire.send_json(sock, _with_keys({"cmd": "backup", "disk": disk, "sources": sources}, bitlocker))
         plan = agentclient._expect(sock, "plan")
         progress({"phase": "plan", "files": plan.get("files", 0), "bytes": plan.get("bytes", 0)})
@@ -300,7 +303,7 @@ def run_backup(ip: str, key: bytes, port: int, disk: str, sources: list[dict], r
                 raise BackupError(f"Prüfsumme von {rel} stimmt nicht – Übertragung fehlerhaft")
             else:
                 index_lines.append(f"{end['sha256']}\t{size}\t{mtime}\t{rel}")
-            if time.monotonic() - last >= 0.5:
+            if time.monotonic() - last >= wire.PROGRESS_INTERVAL:
                 last = time.monotonic()
                 progress({"phase": "data", "fraction": min(1.0, received / total), "file": rel, "files": count,
                           "speed": received / max(time.monotonic() - started, 0.001)})
@@ -378,10 +381,10 @@ def download(backup: Path, target: Path, prefixes: list[str] | None, progress: P
         dest = target.joinpath(*_safe_rel(rel).parts)
         dest.parent.mkdir(parents=True, exist_ok=True)
         with open(dest, "wb") as out:
-            while chunk := fh.read(4 * 1024 * 1024):
+            while chunk := fh.read(FRAME_READ):
                 out.write(chunk)
                 done += len(chunk)
-                if time.monotonic() - last >= 0.5:
+                if time.monotonic() - last >= wire.PROGRESS_INTERVAL:
                     last = time.monotonic()
                     progress({"phase": "data", "fraction": done / (total or 1), "file": rel})
         if mtime:
@@ -414,7 +417,7 @@ def run_restore(ip: str, key: bytes, port: int, disk: str, backup: Path, plan: R
     _, total = selection_size(backup, plan.prefixes)
     sock = agentclient._connect(ip, key, port)
     try:
-        sock.settimeout(900)
+        sock.settimeout(TIMEOUT_TRANSFER)
         wire.send_json(sock, {"cmd": "filerestore", "disk": disk, "part": plan.part, "owner": plan.owner,
                               "overwrite": plan.overwrite, "bytes": total})
         agentclient._expect(sock, "ready")
@@ -438,7 +441,7 @@ def run_restore(ip: str, key: bytes, port: int, disk: str, backup: Path, plan: R
             except (BrokenPipeError, ConnectionResetError) as e:
                 raise BackupError(agentclient._agent_error(sock) or f"Verbindung zum Agent abgebrochen: {e}") from None
             n += 1
-            if time.monotonic() - last >= 0.5:
+            if time.monotonic() - last >= wire.PROGRESS_INTERVAL:
                 last = time.monotonic()
                 progress({"phase": "data", "fraction": min(1.0, sent / (total or 1)), "file": dest, "files": n,
                           "speed": sent / max(time.monotonic() - started, 0.001)})
@@ -458,7 +461,7 @@ def run_restore(ip: str, key: bytes, port: int, disk: str, backup: Path, plan: R
 
 # ---------- kurze Abfragen beim Agent ----------
 
-def _ask(ip: str, key: bytes, port: int, req: dict, wanted: str, timeout: int = 300) -> dict:
+def _ask(ip: str, key: bytes, port: int, req: dict, wanted: str, timeout: int = TIMEOUT_REPLY) -> dict:
     with agentclient._connect(ip, key, port) as sock:
         sock.settimeout(timeout)
         wire.send_json(sock, req)
@@ -482,4 +485,4 @@ def browse(ip: str, key: bytes, port: int, part: str, path: str, bitlocker: dict
 
 
 def estimate(ip: str, key: bytes, port: int, sources: list[dict], bitlocker: dict | None = None) -> dict:
-    return _ask(ip, key, port, _with_keys({"cmd": "estimate", "sources": sources}, bitlocker), "estimate", 900)
+    return _ask(ip, key, port, _with_keys({"cmd": "estimate", "sources": sources}, bitlocker), "estimate", TIMEOUT_TRANSFER)

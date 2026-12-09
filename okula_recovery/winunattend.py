@@ -62,9 +62,10 @@ AUDIT_NEXT_STEPS = ("Windows startet im Audit-Modus. Einrichten, dann Sysprep: "
 # könnte ein Gerät daraus wieder im Audit-Modus starten. Darum wird sie in auditUser gelöscht und, weil Setup sie am
 # Ende eines Durchgangs zurückschreiben kann, nach zwei Minuten nochmals (Quellen: docs/TECHNIK.md).
 PANTHER_UNATTEND = "%WINDIR%\\Panther\\unattend.xml"
+DELETE_AGAIN_PINGS = 121   # ping -n N wartet N − 1 Sekunden: zwei Minuten
 AUDIT_DELETE_ANSWER_FILE = [
     f'cmd /c del /f /q "{PANTHER_UNATTEND}"',
-    f'cmd /c start "Okula" /min cmd /c "ping -n 121 127.0.0.1 >nul & del /f /q {PANTHER_UNATTEND}"',
+    f'cmd /c start "Okula" /min cmd /c "ping -n {DELETE_AGAIN_PINGS} 127.0.0.1 >nul & del /f /q {PANTHER_UNATTEND}"',
 ]
 
 

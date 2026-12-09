@@ -28,7 +28,7 @@ from okula_recovery import udf, winunattend
 FAT32_MAX = 4 * 1024**3 - 1
 SPLIT_MB = 3800
 SETUP_RESERVE = 512 * 1024 * 1024        # FAT32-Verwaltung, Skripte, Rundung
-MIN_DISK = 40 * 1000**3                  # Windows 10/11 + Setup-Partition
+MIN_DISK_INSTALL = 40 * 1000**3          # Windows 10/11 + Setup-Partition
 LETTERS = "C D E F G H I J K L M N O P Q R S T U V W Y Z"
 BOOT_LABEL = "Okula Windows-Installation"
 WIN_LABEL = "OKULAWIN"                   # Bezeichnung der Windows-Partition (wininstall.WIN_LABEL, Agent)
@@ -63,7 +63,7 @@ class Plan:
                 + [{"path": p, "size": size} for p, size, _src in self.nas_files],
                 "split": {"path": self.wim_path, "mb": SPLIT_MB} if self.split else None,
                 "extra": self.extra, "setup_size": self.setup_size, "target_marker": self.target_marker,
-                "boot_label": BOOT_LABEL, "min_disk": MIN_DISK, "reboot": True}
+                "boot_label": BOOT_LABEL, "min_disk": MIN_DISK_INSTALL, "reboot": True}
 
 
 def _crlf(text: str) -> str:

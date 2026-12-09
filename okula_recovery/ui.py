@@ -60,6 +60,11 @@ AGENT_TIMEOUT = 15
 INV_RETRY = 30             # Inventar nicht lesbar und Gerät unbekannt: so lange bis zum nächsten Versuch (s)
 TWIN_AGENT_TIMEOUT = 300   # Zwilling bestücken: so lange auf den Agent in der VM warten (s)
 VM_POLL = 5  # Sekunden zwischen den Zustandsabfragen der VMs (ein virsh-Aufruf für alle)
+AUTOMATION_TICK = 60       # Sekunden: Automatisierung nach 3 Tagen wieder einschalten
+EXPIRE_AGENTS_EVERY = 5    # Sekunden zwischen den Prüfungen auf getrennte Agents
+DEMO_CHECK_MS = 2000       # Millisekunden bis zur Prüfung des Demo-Geräts
+BOOTORDER_CHECK_DELAY = 3  # Sekunden bis zur Prüfung der Boot-Reihenfolge
+REBOOT_ASK_MS = 500        # Millisekunden zwischen den Prüfungen vor der Neustart-Frage
 VM_OFF = ("shut off", "crashed")
 VM_ON = ("running", "paused", "in shutdown", "idle", "blocked", "pmsuspended")
 
@@ -222,7 +227,7 @@ class MainWindow(Gtk.ApplicationWindow):
         GLib.timeout_add_seconds(NAS_POLL, self.refresh_nas_status)
         GLib.idle_add(lambda: (self.sync_netboot(), False)[1])  # Freigabeliste nach Geräteänderungen nachführen
         GLib.timeout_add_seconds(pxestatus.POLL_SECONDS, self.netboot.poll)   # liest im Hintergrund
-        GLib.timeout_add_seconds(60, self._automation_tick)    # Automatisierung nach 3 Tagen wieder einschalten
+        GLib.timeout_add_seconds(AUTOMATION_TICK, self._automation_tick)    # Automatisierung nach 3 Tagen wieder einschalten
         GLib.idle_add(lambda: (self.vm_poll(), False)[1])
         GLib.timeout_add_seconds(VM_POLL, lambda: (self.vm_poll(), True)[1])
 
@@ -3302,7 +3307,7 @@ class MainWindow(Gtk.ApplicationWindow):
                          "--fail-flag", str(base / "demo-fehler")], stdout=log, stderr=subprocess.STDOUT, env=env)
                 self.status("Demo-Gerät gestartet – erscheint in wenigen Sekunden als „DEMO-PC“ in der Liste · "
                             "Demo-Daten liegen lokal, das NAS wird nicht benutzt")
-                GLib.timeout_add(2000, self._demo_check)
+                GLib.timeout_add(DEMO_CHECK_MS, self._demo_check)
             else:
                 self.demo_proc.terminate()
                 try:
@@ -3702,7 +3707,7 @@ class MainWindow(Gtk.ApplicationWindow):
         except OSError as e:
             self.status(f"USB-Agent-Erkennung nicht aktiv (UDP {discovery.PORT}): {e}")
             return
-        GLib.timeout_add_seconds(5, self._expire_agents)
+        GLib.timeout_add_seconds(EXPIRE_AGENTS_EVERY, self._expire_agents)
 
     def _device_for_agent(self, info: discovery.AgentInfo) -> devices.Device | None:
         dev_id = self.device_of_agent.get(info.agent_id, "")
@@ -3823,7 +3828,7 @@ class MainWindow(Gtk.ApplicationWindow):
             self.sync_netboot()
         self.vm_boot_order(dev, False)   # VM: nächster Neustart von der Disk (nicht wieder der Agent)
         if dev.netfirst and info.control_port and not dev.is_vm:   # VM: Reihenfolge fest in libvirt
-            GLib.timeout_add_seconds(3, lambda: (self.check_bootorder(dev, quiet=True), False)[1])
+            GLib.timeout_add_seconds(BOOTORDER_CHECK_DELAY, lambda: (self.check_bootorder(dev, quiet=True), False)[1])
         if self.automation.consider(dev, info):
             self.status(f"Automatisierung für {dev.name} startet in {automation.COUNTDOWN} s – im Tool oder am "
                         "Gerät mit Esc abbrechen")
@@ -4507,7 +4512,7 @@ class MainWindow(Gtk.ApplicationWindow):
         """Nach Windows anpassen / Software installieren: direkt fragen, ob jetzt in Windows neu gestartet wird.
         Erst wenn der Auftrag ganz fertig ist (after() läuft noch im Auftrag); höchstens 30 s warten."""
         if job is not None and job.running and waited < 60:
-            GLib.timeout_add(500, self.ask_reboot_after_send, dev, job, waited + 1)
+            GLib.timeout_add(REBOOT_ASK_MS, self.ask_reboot_after_send, dev, job, waited + 1)
             return False
         if self.reboot_why(dev, neustart.WINDOWS) or self.jobs.summary(dev.id):
             return False      # nicht mehr verbunden oder weiterer Auftrag: kein Neustart anbieten

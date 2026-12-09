@@ -385,7 +385,7 @@ class DirectInstallTest(unittest.TestCase):
             mock.patch.object(wininstall, "efibootmgr", fake_efibootmgr),
             mock.patch.object(winsetup, "FAT32_MAX", 1_000_000),
             mock.patch.object(winsetup, "SPLIT_MB", 1),
-            mock.patch.object(winsetup, "MIN_DISK", 0),
+            mock.patch.object(winsetup, "MIN_DISK_INSTALL", 0),
             mock.patch.object(agent, "log", lambda *a, **k: None),
             mock.patch.object(agent.imaging, "list_disks", lambda: loop_disks(self.dev)),
         ]

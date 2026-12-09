@@ -31,6 +31,10 @@ STEPS = ("Backup", "Image zurückspielen", "Anpassen", "Ordner senden", "Abschlu
 FINISH = {"reboot": "Neustart", "poweroff": "Herunterfahren", "none": "nichts"}
 # Gesamtfortschritt: Anteil der Schritte (Zurückspielen dauert am längsten)
 WEIGHTS = (0.15, 0.65, 0.03, 0.14, 0.03)
+# Anteile innerhalb des Schritts „Zurückspielen“
+SHRINK_SHARE = 0.15       # Image an kleinere Zieldisk anpassen
+VERIFY_SHARE = 0.3        # Image prüfen vor dem Schreiben
+WRITE_SHARE = 0.7         # Schreiben
 
 
 class AutomationError(Exception):
@@ -801,16 +805,16 @@ def automation_work(ip: str, key: bytes, port: int, dev, s: Settings, nas_root: 
                 for line in shrink_plan.lines():
                     jm.log(job, "    · " + line)
                 image = shrink.create(shrink_plan, nas_root,
-                                      lambda ev: step(1, 0.15 * ev.get("fraction", 0), "Image anpassen"),
+                                      lambda ev: step(1, SHRINK_SHARE * ev.get("fraction", 0), "Image anpassen"),
                                       job.cancel)
                 source_disk = None
                 jm.log(job, f"  Angepasstes Image: {image.name}")
 
             def restore_progress(ev: dict) -> None:
                 if ev.get("phase") == "verify":
-                    step(1, 0.3 * ev.get("fraction", 0), "Image prüfen")
+                    step(1, VERIFY_SHARE * ev.get("fraction", 0), "Image prüfen")
                 elif ev.get("phase") == "data":
-                    step(1, 0.3 + 0.7 * ev.get("fraction", 0), f"{ev.get('part')} · "
+                    step(1, VERIFY_SHARE + WRITE_SHARE * ev.get("fraction", 0), f"{ev.get('part')} · "
                          f"{ev.get('speed', 0) / 1e6:.0f} MB/s")
 
             agentclient.restore_image(ip, key, image, target, restore_progress, job.cancel, port, True,

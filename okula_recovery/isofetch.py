@@ -12,6 +12,10 @@ from typing import Callable
 BASE_URL = os.environ.get("OKULA_DEBIAN_LIVE_URL",
                           "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/")
 FLAVOUR = "standard"
+HASH_CHUNK = 4 * 1024 * 1024
+DOWNLOAD_CHUNK = 1024 * 1024
+DOWNLOAD_SHARE = 0.95      # Anteil des Gesamtfortschritts für den Download, der Rest für die Prüfsumme
+VERIFY_PROGRESS = 0.96
 
 Progress = Callable[[float, str], None]
 
@@ -33,7 +37,7 @@ def parse_sums(text: str, flavour: str = FLAVOUR) -> tuple[str, str]:
 def sha512_file(path: Path) -> str:
     h = hashlib.sha512()
     with open(path, "rb") as f:
-        while chunk := f.read(4 * 1024 * 1024):
+        while chunk := f.read(HASH_CHUNK):
             h.update(chunk)
     return h.hexdigest()
 
@@ -61,12 +65,12 @@ def fetch(progress: Progress, base_url: str = BASE_URL, dest: Path | None = None
     with urllib.request.urlopen(base_url + name, timeout=60) as r, open(part, "wb") as f:
         total = int(r.headers.get("Content-Length") or 0)
         done = 0
-        while chunk := r.read(1024 * 1024):
+        while chunk := r.read(DOWNLOAD_CHUNK):
             f.write(chunk)
             done += len(chunk)
             if total:
-                progress(done / total * 0.95, f"{name} wird geladen: {done // 2**20} / {total // 2**20} MiB")
-    progress(0.96, "SHA512 wird geprüft")
+                progress(done / total * DOWNLOAD_SHARE, f"{name} wird geladen: {done // 2**20} / {total // 2**20} MiB")
+    progress(VERIFY_PROGRESS, "SHA512 wird geprüft")
     if sha512_file(part) != digest:
         part.unlink(missing_ok=True)
         raise ValueError("SHA512 stimmt nicht – Download verworfen")

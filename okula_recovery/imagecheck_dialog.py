@@ -22,6 +22,8 @@ from okula_recovery.uikit import scrolled  # noqa: E402
 if TYPE_CHECKING:
     from okula_recovery.ui import MainWindow
 
+CLOSE_CHECK_MS = 200   # Millisekunden zwischen den Prüfungen, ob der Test fertig ist
+
 
 class CheckWindow(Gtk.Window):
     def __init__(self, main: "MainWindow", paths: list[str], title: str,
@@ -118,7 +120,7 @@ class CheckWindow(Gtk.Window):
     def _on_delete(self, *_a) -> bool:
         if self.running:
             self._cancel()     # Fenster schliessen = abbrechen; geschlossen wird nach dem Abbruch
-            GLib.timeout_add(200, self._close_when_done)
+            GLib.timeout_add(CLOSE_CHECK_MS, self._close_when_done)
             return True
         return False
 

@@ -15,7 +15,7 @@ from pathlib import Path
 
 CPU_RULES = Path(__file__).resolve().parent / "data" / "win11_cpus.txt"
 MIN_RAM = 3.5 * 1024**3        # 4 GB Arbeitsspeicher (das System meldet etwas weniger)
-MIN_DISK = 64 * 1000**3
+WIN11_MIN_DISK = 64 * 1000**3
 SYMBOL = {"ok": "✔", "no": "✖", "unknown": "?"}
 
 
@@ -88,7 +88,7 @@ def check(inv: dict | None) -> Result:
     elif memory < MIN_RAM:
         no.append(f"nur {memory / 1024**3:.0f} GB RAM (4 GB nötig)")
     disks = [int(d.get("size") or 0) for d in inv.get("disks") or []]
-    if disks and max(disks) < MIN_DISK:
+    if disks and max(disks) < WIN11_MIN_DISK:
         no.append(f"Festplatte nur {max(disks) / 1000**3:.0f} GB (64 GB nötig)")
     cpu = (inv.get("cpu") or {}).get("model") or ""
     supported = cpu_supported(cpu)

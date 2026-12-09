@@ -176,7 +176,8 @@ def planned_power(action: str) -> bool:
 KEY_FILE = "/etc/okula-agent.key"
 HANDSHAKE_TIMEOUT = 15      # s bis der TLS-Handshake steht
 MAX_CONNECTIONS = 32        # gleichzeitige Verbindungen zum Steuerdienst; darüber wird sofort geschlossen
-ACCEPT_RETRY = 0.5          # s Pause nach einem Fehler bei accept() (z. B. keine Dateideskriptoren frei)
+CONTROL_IDLE_TIMEOUT = 900  # s ohne Daten auf einer Steuerverbindung, danach wird sie getrennt
+ACCEPT_RETRY = 0.5         # s Pause nach einem Fehler bei accept() (z. B. keine Dateideskriptoren frei)
 
 
 def on_disk(part: str, disk: str) -> bool:
@@ -516,7 +517,7 @@ def handle_connection(ctx: ssl.SSLContext, conn: socket.socket, addr) -> None:
     try:
         conn.settimeout(HANDSHAKE_TIMEOUT)      # wer nichts sendet, hält keinen Thread fest
         with ctx.wrap_socket(conn, server_side=True) as tls:
-            tls.settimeout(900)
+            tls.settimeout(CONTROL_IDLE_TIMEOUT)
             req = wire.recv_json(tls)
             sync_clock(req.get("now"))                 # vor dem Auftrag (Zeitstempel, Umbenennen, Marke)
             cmd = req.get("cmd")

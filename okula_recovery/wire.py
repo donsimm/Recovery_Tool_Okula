@@ -21,6 +21,8 @@ FRAME_JSON = b"J"
 FRAME_DATA = b"D"
 MAX_FRAME = 8 * 1024 * 1024
 CHUNK = 1024 * 1024
+CONNECT_TIMEOUT = 15.0      # Sekunden für den Verbindungsaufbau
+PROGRESS_INTERVAL = 0.5    # Mindestabstand der Fortschrittsmeldungen in Sekunden
 
 _HEADER = struct.Struct(">cI")
 
@@ -63,7 +65,7 @@ def client_context(key: bytes) -> ssl.SSLContext:
     return ctx
 
 
-def connect(host: str, key: bytes, port: int = PORT, timeout: float = 15.0) -> ssl.SSLSocket:
+def connect(host: str, key: bytes, port: int = PORT, timeout: float = CONNECT_TIMEOUT) -> ssl.SSLSocket:
     raw = socket.create_connection((host, port), timeout=timeout)
     try:
         return client_context(key).wrap_socket(raw)

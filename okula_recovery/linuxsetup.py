@@ -39,6 +39,7 @@ ESP_MIB = 512
 CIDATA_MIB = 16
 SETUP_RESERVE = 512 * MIB            # ext4-Verwaltung + Reserve
 MIN_GAP = 25 * 1000**3               # Platz für das System
+GPT_BACKUP_SECTORS = 34              # Reserve-GPT am Ende: Einträge + Header
 GPT_ESP = "C12A7328-F81F-11D2-BA4B-00A0C93EC93B"
 GPT_LINUX = "0FC63DAF-8483-4772-8E79-3D69D8477DE4"
 GPT_DATA = "EBD0A0A2-B9E5-4433-87C0-68B6B72699C7"
@@ -216,7 +217,7 @@ def _align_down(n: int) -> int:
 def table(disk_size: int, setup_size: int = 0, cidata: bool = True) -> tuple[str, list[dict]]:
     """EFI vorne, (Ubuntu/Fedora:) Setup (+ CIDATA) am Ende, dazwischen frei für das System."""
     sectors = disk_size // SECTOR
-    last = sectors - 34                                   # GPT-Kopie am Ende
+    last = sectors - GPT_BACKUP_SECTORS                                  # GPT-Kopie am Ende
     esp_end = ALIGN + ESP_MIB * MIB // SECTOR
     lines = ["label: gpt",
              f'start={ALIGN}, size={ESP_MIB * MIB // SECTOR}, type={GPT_ESP}, name="EFI system partition"']
