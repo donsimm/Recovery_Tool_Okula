@@ -82,6 +82,8 @@ Software + Windows anpassen), B-020/B-021 (Startmenü, Widgets, Sperrbildschirm 
 (Startmenü über das Bereitstellungspaket des Tools, auch ohne ADK auf dem Gerät), Ä-042/I-039 Vorlage „Clean“ (Protokoll
 ohne Fehler). Noch nicht geprüft daraus: Zurückspielen mit *Danach anpassen*, Automatisierung mit Vorlage, Windows Home.
 
+**Am 09.12. am HP ProBook 4 G1i bestätigt (R, Dominik):** Datei-Backup erstellen (13:36, 85 Dateien, 23.4 GB) → Windows-Direktinstallation Win 11 Pro mit Software und Windows anpassen (13:46) → Datei-Backup zurückspielen (16:11 erfolgreich). Unterwegs: schwarzer Bildschirm / Gerät nicht im Netz während der Einrichtung (Gerät wacht aus dem Energiesparen nicht auf, bekannt beim Benutzer) – nach **BIOS-Update** keine Hänger mehr → Ä-056. Erster Versuch zurückspielen scheiterte mit „Read-only file system“ (Windows nicht ganz heruntergefahren, ntfs-3g weicht still auf nur lesend aus); nach `shutdown /s /f /t 0` ok. OneDrive-Ordner nicht im Backup → Ä-055; BitLocker → B-038.
+
 **Als Nächstes prüfen (Priorität):**
 
 | Was | Wo | Abschnitt |
