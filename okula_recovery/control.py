@@ -17,7 +17,7 @@ from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
-from okula_recovery import __version__, automation, demostore, devices
+from okula_recovery import __version__, automation, demostore, devices, remotejobs
 from okula_recovery.projekt import user_home
 
 ENV = "OKULA_STEUERUNG"
@@ -98,7 +98,7 @@ def _int(req: dict, key: str, default: int) -> int:
 def job_info(job, lines: int = 0, name: str = "") -> dict:
     data = {"id": job.id, "device_id": job.device_id, "device": name, "kind": job.kind, "label": job.label,
             "title": job.title, "state": job.state, "progress": round(job.shown_fraction * 100),
-            "phase": job.phase, "detail": job.detail, "result": job.result,
+            "phase": job.phase, "detail": job.detail, "result": job.result, "error": job.error,
             "started": datetime.fromtimestamp(job.started).isoformat(timespec="seconds"),
             "duration": round(job.duration)}
     if lines:
@@ -128,6 +128,10 @@ class Server:
             "automation": self.cmd_automation,
             "vm": self.cmd_vm,
             "log": self.cmd_log,
+            "images": self.cmd_images,
+            "isos": self.cmd_isos,
+            "templates": lambda _req: remotejobs.template_rows(),
+            "software": self.cmd_software,
         }
 
     # ---------- Socket ----------
@@ -370,7 +374,7 @@ class Server:
     def cmd_job(self, req: dict) -> dict:
         action = req.get("action") or "show"
         if action == "start":
-            raise ControlError("job start ist noch nicht umgesetzt – Auftrag in der Oberfläche starten")
+            return self._job_start(req)
         job_id = _int(req, "id", 0)
         with self.win.jobs.lock:
             job = next((j for j in self.win.jobs.jobs if j.id == job_id), None)
@@ -392,6 +396,79 @@ class Server:
                 return job_info(job)
             return self.main(cancel)
         raise ControlError(f"Unbekannte Aktion „{action}“ – erwartet: show, cancel")
+
+    # ---------- Aufträge starten ----------
+
+    def _context(self, req: dict, need_agent: bool = True) -> remotejobs.Context:
+        """Im Hauptthread: Gerät, Agent und Ablage wie MainWindow._ready_agent/root_for – ohne Dialog."""
+        win = self.win
+        dev = self.find(req.get("device")) if need_agent or req.get("device") else None
+        agent = None
+        if need_agent:
+            self.check_writable(dev)
+            agent = win.online_agent(dev)
+            if agent is None:
+                raise ControlError(f"„{dev.name}“ ist nicht verbunden – Gerät mit dem Agent-Stick starten.")
+            if not agent.control_port:
+                raise ControlError("Der Agent-Stick dieses Geräts ist veraltet – Stick mit dem aktuellen Tool "
+                                   "neu erstellen.")
+        root = win.root_for(dev) if dev is not None else win._nas_root()
+        if root is None:
+            raise ControlError("NAS ist nicht verbunden – Menü → NAS-Verbindung …")
+        return remotejobs.Context(dev, agent, win.key, root, list(getattr(win, "_isos", {}).values()),
+                                  getattr(win, "virsh", None))
+
+    def _job_start(self, req: dict) -> dict:
+        kind, params = req.get("kind"), req.get("params") or {}
+        if kind in remotejobs.OPEN_KINDS:
+            raise ControlError(f"job start {kind} ist noch nicht umgesetzt – Auftrag in der Oberfläche starten")
+        if kind not in remotejobs.PLANS:
+            raise ControlError(f"Art fehlt oder unbekannt: {kind!r} – erwartet: {', '.join(remotejobs.PLANS)}")
+        if not isinstance(params, dict):
+            raise ControlError("\"params\" muss ein JSON-Objekt sein")
+        ctx = self.main(lambda: self._context(req))
+        try:
+            plan = remotejobs.PLANS[kind](ctx, params)       # liest Agent und NAS: nicht im Hauptthread
+        except remotejobs.ParamError as e:
+            raise ControlError(str(e)) from None
+        win, dev = self.win, ctx.dev
+
+        def start():
+            self.check_writable(dev)
+            if kind == "restore":
+                starter = win.restore_starter(dev, ctx.agent, ctx.root, remote=True)
+            else:
+                starter = win.install_starter(dev, ctx.agent, win._parent_for(dev), ctx.root, remote=True)
+            try:
+                job = starter(**plan)
+            except ControlError:
+                raise
+            except Exception as e:       # z. B. Snapshot vorher, Disk belegt – als Antwort statt Dialog
+                raise ControlError(f"Nicht gestartet: {e}") from None
+            if job is None:              # VM-Disk vergrössern: Auftrag beginnt erst, wenn der Netzwerkstart gilt
+                self.note(dev, "VM-Disk vergrössern und zurückspielen angefordert")
+                return {"id": None, "device": dev.name, "kind": kind, "params": remotejobs.masked(params),
+                        "hint": "Auftrag startet gleich – ID mit jobs bzw. status"}
+            self.note(dev, f"Auftrag {job.id} gestartet: {job.title}")
+            return {"id": job.id, "device": dev.name, "kind": kind, "title": job.title,
+                    "params": remotejobs.masked(params)}
+        return self.ui(req, start)
+
+    def _lists(self, req: dict, fn):
+        ctx = self.main(lambda: self._context(req, need_agent=False))
+        try:
+            return fn(ctx)                                     # liest das NAS: nicht im Hauptthread
+        except remotejobs.ParamError as e:
+            raise ControlError(str(e)) from None
+
+    def cmd_images(self, req: dict) -> list:
+        return self._lists(req, lambda ctx: remotejobs.image_rows(ctx, req.get("folder") or ""))
+
+    def cmd_isos(self, req: dict) -> list:
+        return self._lists(req, remotejobs.iso_rows)
+
+    def cmd_software(self, req: dict) -> list:
+        return self._lists(req, lambda ctx: remotejobs.software_rows(ctx.root))
 
     def cmd_automation(self, req: dict) -> dict:
         action = req.get("action")

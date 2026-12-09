@@ -1816,7 +1816,19 @@ wenn der Befehl das ausdrücklich sagt (<tt>--confirm</tt>).
 •  <tt>… ctl automation VM-Test on --confirm</tt> bzw. <tt>off</tt>, <tt>cancel</tt>
 •  <tt>… ctl vm VM-Test start-agent</tt>, <tt>start</tt>, <tt>shutdown --confirm</tt>, <tt>poweroff --confirm</tt>
 •  <tt>… ctl vm VM-Test snapshot create "vor Test"</tt>, <tt>revert "vor Test" --confirm</tt>, <tt>list</tt>
-•  <tt>… ctl jobs</tt>, <tt>job 3</tt>, <tt>job cancel 3</tt>, <tt>log tail 50</tt>
+•  <tt>… ctl jobs</tt>, <tt>job 3</tt>, <tt>job 3 --wait --timeout 7200</tt>, <tt>job cancel 3</tt>, <tt>log tail 50</tt>
+•  Werte nachschlagen: <tt>… ctl images Archiv</tt>, <tt>isos</tt>, <tt>templates</tt>, <tt>software</tt>
+
+<b>Aufträge starten</b> (dieselben Prüfungen wie im Dialog; ohne Felder zeigt der Befehl alle Felder):
+•  Installieren: <tt>… ctl job start install VM-Test --iso Windows/Win11_24H2.iso --target sda
+    --edition "Windows 11 Pro" --account Okula --tweak Clean --software "VLC" --wait</tt>
+•  Zurückspielen: <tt>… ctl job start restore VM-Test --image Archiv/Windows/clean-2026 --target sda
+    --verify nein --wait</tt> (Danach anpassen: <tt>--customize ja --account …</tt>; Disk der VM zu klein:
+    <tt>--way grow</tt> oder <tt>--way adapt</tt>)
+•  Felder auch als JSON: <tt>--json '{"edition": "6", "swiss": "ja"}'</tt>. <tt>--wait</tt> wartet bis zum Ende
+    und zeigt Ergebnis und Protokoll-Ende.
+•  Meldet ein ferngesteuerter Auftrag später einen Fehler, erscheint kein Dialog: der Fehler steht im Verlauf
+    des Geräts, im Tool-Protokoll und im Ergebnis des Auftrags.
 
 <b>Gut zu wissen:</b>
 •  Ändern lassen sich nur VMs (Ordner <i>Virtuelle Maschinen</i>) und der DEMO-PC. Echte Geräte nur lesen –
@@ -1824,7 +1836,7 @@ wenn der Befehl das ausdrücklich sagt (<tt>--confirm</tt>).
 •  Jeder ändernde Befehl steht im Verlauf des Geräts mit dem Zusatz „(Fernsteuerung)“.
 •  Die Verbindung läuft nur lokal über eine Datei im Benutzerordner, nicht über das Netzwerk.
     Schlüssel und Passwörter gibt die Fernsteuerung nie aus.
-•  Aufträge (Disk-Image, Zurückspielen, Installation, Backup) lassen sich noch nicht über die
+•  Disk-Image erstellen, Backup und Backup zurückspielen lassen sich noch nicht über die
     Fernsteuerung starten, nur ansehen und abbrechen."""),
     ("Tastenkürzel", """<big><b>Tastenkürzel</b></big>
 

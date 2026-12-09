@@ -2183,15 +2183,39 @@ Code: `okula_recovery/control.py` (Server, Befehle), `okula_recovery/ctl.py` (Be
   | `vm` `device` `action=start\|start-agent\|shutdown\|poweroff` | `vm_start(normal/agent)`, `power(poweroff)`, `vm_poweroff` |
   | `vm` `device` `action=snapshot` `sub=list\|create\|revert` [`name`] | `virsh.snapshots`, `vm_snapshot_create`, `vm_snapshot_revert` |
   | `log` [`n`] | Ende des Tool-Protokolls |
+  | `job` `action=start` `kind=install\|restore` `device` `params={…}` | Auftrag starten → `id` (siehe unten) |
+  | `images` [`folder`] [`device`] / `isos` / `templates` / `software` | Werte für `params`: Images wie im Dialog (Demo-Regeln über `device`), ISOs mit Editionen, Vorlagen „Windows anpassen“ mit Optionsschlüsseln, Namen der Software-Bibliothek |
 
-  `job start` (Disk-Image, Zurückspielen, Installation, Backup) ist noch nicht umgesetzt.
-- **Befehlszeile:** `python3 -m okula_recovery.ctl status | device <Gerät> [N] | jobs | job <ID> [N] |
-  job cancel <ID> | automation <Gerät> on|off|cancel | vm <Gerät> start|start-agent|shutdown|poweroff |
-  vm <Gerät> snapshot list|create <Name>|revert <Name> | log tail [N]`, dazu `--confirm` und `--json`.
-  Exit-Code 0 = ok, 1 = Fehler oder Tool/Fernsteuerung nicht erreichbar.
+- **Aufträge starten** (`okula_recovery/remotejobs.py`): `plan_restore`/`plan_install` laufen im Anfrage-Thread
+  (lesen Agent `get_info`, NAS, libvirt) und übersetzen `params` in genau die Werte, die `RestoreDialog.on_response`
+  bzw. `InstallDialog._on_response` sammeln; danach ruft der Hauptthread dieselbe Start-Funktion wie der Dialog auf
+  (`MainWindow.restore_starter` bzw. `install_starter`, beide aus `start_restore`/`start_install` herausgelöst) –
+  also `jobs.restore_work`, `grow_restore_work`, `install_work`, `linux_install_work` unverändert. Geprüft wie im
+  Dialog: Image/ISO vorhanden und für das Gerät erlaubt (Demo), Zieldisk vorhanden und nicht eingehängt, Grösse
+  (Restore: kleiner → `way=grow` (nur VM, `vm.restore_ways`) bzw. `way=adapt` (`shrink.plan`); Install: 40 GB
+  Windows, 30 GB + ISO Linux), Edition, Kontoname (`pruefe_kontoname`), Windows-Schlüssel bekannt, Windows 11
+  nicht tauglich nur mit `unsupported`, kein „Windows anpassen“ im Audit-Modus, Software-Namen in der Bibliothek,
+  Disk belegt (`JobManager.start`), Snapshot vorher. Fehlende/unbekannte Felder → Fehler mit allen Feldern und
+  erlaubten Werten (`remotejobs.FIELDS`). Passwörter in der Antwort als `***`. Antwort ohne `id` nur bei „VM-Disk
+  vergrössern und zurückspielen“ (Auftrag beginnt erst nach `sync_netboot`). `image`, `backup`, `filerestore`:
+  noch offen (Fehler „noch nicht umgesetzt“).
+- **Fehler ohne Dialog:** `Job.remote` (gesetzt über `JobManager.start(remote=True)`); `_after_job` schreibt bei
+  Fehler zusätzlich eine Zeile ins Tool-Protokoll (`MainWindow.remote_note`) und fragt nach Erfolg nicht nach dem
+  Neustart; `_grow_restore` meldet Fehler beim verzögerten Start bzw. beim Vergrössern im Verlauf und Protokoll statt
+  per `confirm_error`. `Job.error` enthält den Fehlertext (`job`-Antwort `error`). Von Hand gestartete Aufträge
+  verhalten sich wie bisher.
+- **Befehlszeile:** `python3 -m okula_recovery.ctl status | device <Gerät> [N] | jobs | job <ID> [N] [--wait
+  [--timeout s]] | job cancel <ID> | job start install|restore <Gerät> --feld wert … [--json '{…}'] [--wait] |
+  images [Ordner] | isos | templates | software | automation <Gerät> on|off|cancel |
+  vm <Gerät> start|start-agent|shutdown|poweroff | vm <Gerät> snapshot list|create <Name>|revert <Name> |
+  log tail [N]`, dazu `--confirm` und `--json` (ohne folgendes `{…}`: Antwort roh). `--feld-name` → Feld
+  `feld_name`. `--wait` fragt alle 5 s ab (Standard höchstens 4 h), gibt Auftrag, Fehler und Log-Ende aus.
+  Exit-Code 0 = ok bzw. Auftrag „fertig“, 1 = Fehler, Zeitüberschreitung oder Tool/Fernsteuerung nicht erreichbar.
 - **Tests:** `tests/test_control.py` – Server mit gefälschtem Hauptfenster (Rechte, verwaister Socket, fremder
   Benutzer, unbekannter Befehl, Zeitüberschreitung, Sperre echter Geräte, `automation on` ohne `confirm`,
-  Verlauf „(Fernsteuerung)“), Befehlszeile (Aufruf, Ausgabe, Exit-Codes).
+  Verlauf „(Fernsteuerung)“), Befehlszeile (Aufruf, Ausgabe, Exit-Codes). `tests/test_remotejobs.py` –
+  Parameterprüfung je Art, Start über die Start-Funktion des Dialogs, Sperre echter Geräte, Listen, `--wait`,
+  `restore_starter`/`install_starter` → Arbeitsfunktion, `_after_job` meldet nur ferngesteuerte Fehler im Protokoll.
 
 ## Tests
 

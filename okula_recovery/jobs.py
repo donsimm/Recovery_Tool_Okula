@@ -42,6 +42,8 @@ class Job:
     source: str = ""               # gelesenes Image/ISO/Backup auf dem NAS – währenddessen gesperrt
     uses: list[str] = field(default_factory=list)   # weitere gelesene Pfade, z. B. Programme der Software-Bibliothek
     rebased: tuple[float, float] | None = None  # (Zeit, Fortschritt) bei geänderter Bandbreite: Restzeit ab da
+    remote: bool = False           # von der Test-Fernsteuerung gestartet: Fehler ohne Dialog melden
+    error: str = ""                # Fehlertext, wenn fehlgeschlagen (Auftragsergebnis für die Fernsteuerung)
 
     @property
     def running(self) -> bool:
@@ -222,12 +224,13 @@ class JobManager:
         return None
 
     def start(self, device_id: str, kind: str, disk: str, title: str,
-              work: Callable[["Job", "JobManager"], str], source: str | Path = "") -> Job:
+              work: Callable[["Job", "JobManager"], str], source: str | Path = "", remote: bool = False) -> Job:
         """source: gelesenes Image/ISO/Backup auf dem NAS – Löschen/Verschieben gesperrt, solange es läuft."""
         with self.lock:
             if any(j.running and j.device_id == device_id and j.disk == disk for j in self.jobs):
                 raise agentclient.AgentError(f"Auf {disk} läuft bereits ein Auftrag")
-            job = Job(next(self._ids), device_id, kind, disk, title, source=str(source) if source else "")
+            job = Job(next(self._ids), device_id, kind, disk, title, source=str(source) if source else "",
+                      remote=remote)
             self.jobs.append(job)
         self.log(job, f"{title} gestartet")
         if kind in NETWORK_KINDS and self.start_note:
@@ -244,6 +247,7 @@ class JobManager:
                 # nur der Abbruch selbst zählt als abgebrochen – ein Fehler davor behält seine Ursache
                 cancelled = job.cancel.is_set() and is_cancel_error(e)
                 job.state = CANCELLED if cancelled else FAILED
+                job.error = str(e)
                 self.log(job, f"{'Abgebrochen' if cancelled else 'Fehler'}: {e}")
             finally:
                 job.t_end = time.monotonic()

@@ -222,7 +222,8 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(job.cancel.is_set())
         self.assertIn("(Fernsteuerung)", self.win.vm.history[-1]["text"])
         self.assertFalse(self.ask(cmd="job", id=99)["ok"])
-        self.assertIn("nicht umgesetzt", self.ask(cmd="job", action="start")["error"])
+        self.assertIn("erwartet: restore, install", self.ask(cmd="job", action="start")["error"])
+        self.assertIn("nicht umgesetzt", self.ask(cmd="job", action="start", kind="backup")["error"])
 
     def test_log_tail_and_no_secrets(self):
         self.win.real.product_key = "ABCDE-FGHIJ-KLMNO-PQRST-UVWXY"

@@ -3946,9 +3946,19 @@ class MainWindow(Gtk.ApplicationWindow):
             model, it = self.image_view.get_selection().get_selected()
             if it is not None and model[it][self.C_KIND] == "image":
                 preselect = model[it][self.C_PATH]
+        vm_info = None
+        if dev.is_vm:
+            name = dev.vm["name"]
+            vm_info = lambda: {"snapshots": self.virsh.snapshot_count(name),   # noqa: E731
+                               "pool_free": self.virsh.pool_free()}
+        RestoreDialog(parent, agent, root, start_job=self.restore_starter(dev, agent, root), preselect=preselect,
+                      device_name=dev.name, device=dev, vm_info=vm_info)
 
+    def restore_starter(self, dev: devices.Device, agent, root: str, remote: bool = False):
+        """Start-Funktion des Dialogs „Image zurückspielen“ – auch für die Fernsteuerung (remote: Fehler ohne
+        Dialog). Gibt den Auftrag zurück; None, wenn er erst nach dem Vergrössern der VM-Disk beginnt."""
         def start(image, source_disk, target, verify, shutdown, label, custom=None, adapt=None,
-                  snapshot=False, grow_gb=None) -> None:
+                  snapshot=False, grow_gb=None) -> jobs.Job | None:
             customize = None
             if custom is not None:
                 from okula_recovery import linuxsetup, winunattend
@@ -3962,8 +3972,8 @@ class MainWindow(Gtk.ApplicationWindow):
                 if custom is not None and custom.get("tweak") else None
             if grow_gb and dev.is_vm:           # Snapshot erst nach dem Vergrössern (im Auftrag)
                 self._grow_restore(dev, image, source_disk, target, verify, shutdown, label, customize, grow_gb,
-                                   snapshot, soft, tw)
-                return
+                                   snapshot, soft, tw, remote)
+                return None
             if snapshot and dev.is_vm:           # Häkchen „Vorher Snapshot“; Fehler → Dialog meldet, kein Auftrag
                 self.vm_auto_snapshot(dev, "Zurückspielen")
 
@@ -3978,20 +3988,21 @@ class MainWindow(Gtk.ApplicationWindow):
             work = jobs.restore_work(agent.ip, self.key, agent.control_port, image, target, source_disk, verify,
                                      after, customize,
                                      {"target_size": adapt, "nas_root": root} if adapt else None, soft, tw)
-            self.jobs.start(dev.id, "restore", target, f"Zurückspielen {label} → {target}", work, source=image)
+            job = self.jobs.start(dev.id, "restore", target, f"Zurückspielen {label} → {target}", work,
+                                  source=image, remote=remote)
             self.open_device(dev).show_jobs()
+            return job
+        return start
 
-        vm_info = None
-        if dev.is_vm:
-            name = dev.vm["name"]
-            vm_info = lambda: {"snapshots": self.virsh.snapshot_count(name),   # noqa: E731
-                               "pool_free": self.virsh.pool_free()}
-        RestoreDialog(parent, agent, root, start_job=start, preselect=preselect, device_name=dev.name, device=dev,
-                      vm_info=vm_info)
+    def remote_note(self, dev: devices.Device, text: str) -> None:
+        """Ferngesteuerter Auftrag: Meldung als Zeile im Tool-Protokoll statt als Dialog."""
+        server = getattr(self, "control", None)
+        if server is not None:
+            server.log.write(f"{dev.name}: {text}{control.TAG}")
 
     def _grow_restore(self, dev: devices.Device, image: str, source_disk: str | None, target: str, verify: bool,
                       shutdown: bool, label: str, customize: dict | None, grow_gb: int, snapshot: bool,
-                      soft: dict | None = None, tw: dict | None = None) -> None:
+                      soft: dict | None = None, tw: dict | None = None, remote: bool = False) -> None:
         """Ein Auftrag „VM-Disk vergrössern und zurückspielen“ – VM herunterfahren → Disk vergrössern →
         Einschalten und Agent starten → ggf. Snapshot → Zurückspielen (Ablauf in jobs.grow_restore_work)."""
         name, key = dev.vm["name"], self.key
@@ -4020,6 +4031,8 @@ class MainWindow(Gtk.ApplicationWindow):
 
         def failed(message: str, cancelled: bool) -> None:
             GLib.idle_add(self._grow_failed, dev, what, message, cancelled)
+            if remote and not cancelled:
+                GLib.idle_add(self.remote_note, dev, f"{what} fehlgeschlagen: {message}")
 
         work = jobs.grow_restore_work(
             self.virsh, name, grow_gb, target, find_agent=lambda: self.online_agent(dev),
@@ -4029,9 +4042,13 @@ class MainWindow(Gtk.ApplicationWindow):
 
         def begin() -> None:
             try:
-                self.jobs.start(dev.id, "restore", target, what, work, source=image)
+                self.jobs.start(dev.id, "restore", target, what, work, source=image, remote=remote)
             except agentclient.AgentError as e:
-                confirm_error(self._parent_for(dev), str(e))
+                if remote:
+                    self.store.add_history(dev, "restore", f"{what} nicht gestartet: {e}", ok=False)
+                    self.remote_note(dev, f"{what} nicht gestartet: {e}")
+                else:
+                    confirm_error(self._parent_for(dev), str(e))
                 return
             self.open_device(dev).show_jobs()
 
@@ -4076,9 +4093,13 @@ class MainWindow(Gtk.ApplicationWindow):
             preselect = str(iso.path) if iso else None
 
         soft_root = self.root_for(dev)        # Demo-Gerät: Beispiel-Installer im Demo-Speicher
+        InstallDialog(parent, agent, isos, dev, self.install_starter(dev, agent, parent, soft_root), preselect,
+                      nas_root=soft_root)
 
+    def install_starter(self, dev: devices.Device, agent, parent, soft_root: str | None, remote: bool = False):
+        """Start-Funktion des Dialogs „OS installieren“ – auch für die Fernsteuerung (remote: Fehler ohne Dialog)."""
         def start(iso: oslib.IsoInfo, disk: dict, index: int | None, opts, snapshot: bool = False,
-                  software: list[str] | None = None, tweak: dict | None = None) -> None:
+                  software: list[str] | None = None, tweak: dict | None = None) -> jobs.Job:
             if getattr(opts, "audit_mode", False) and not self.warn_guest_agent_master(parent, dev):
                 raise ValueError("abgebrochen (VM mit Gastagent)")       # Dialog bleibt offen, Text im Status
             if snapshot and dev.is_vm:           # Häkchen „Vorher Snapshot“; Fehler → Dialog meldet, kein Auftrag
@@ -4112,10 +4133,10 @@ class MainWindow(Gtk.ApplicationWindow):
             else:
                 work = jobs.linux_install_work(agent.ip, self.key, agent.control_port, str(iso.path), iso.meta,
                                                disk["path"], int(disk["size"]), opts, after)
-            self.jobs.start(dev.id, kind, disk["path"], what, work, source=iso.path)
+            job = self.jobs.start(dev.id, kind, disk["path"], what, work, source=iso.path, remote=remote)
             self.open_device(dev).show_jobs()
-
-        InstallDialog(parent, agent, isos, dev, start, preselect, nas_root=soft_root)
+            return job
+        return start
 
     def _software_history(self, dev_id: str, soft: dict) -> bool:
         """Verlauf „Software: VLC, … (wird beim ersten Start installiert)“."""
@@ -4354,6 +4375,8 @@ class MainWindow(Gtk.ApplicationWindow):
                 cancelled = job.cancel.is_set() and jobs.is_cancel_error(error)
                 state = "abgebrochen" if cancelled else f"fehlgeschlagen: {error}"
                 self.store.add_history(dev, job.kind, f"{what} {state}", ok=False)
+                if job.remote:
+                    self.remote_note(dev, f"Auftrag {job.id}: {what} {state}")
         self.refresh_images()
         self.refresh_nas_status()  # freier Speicher hat sich geändert
         win = self.device_windows.get(dev_id)
@@ -4361,7 +4384,7 @@ class MainWindow(Gtk.ApplicationWindow):
             win.load_images()
         if error is None and shutdown and dev is not None:
             self._power_after(dev, job)
-        elif error is None and dev is not None and job.kind in neustart.AFTER_SEND_KINDS:
+        elif error is None and dev is not None and job.kind in neustart.AFTER_SEND_KINDS and not job.remote:
             self.ask_reboot_after_send(dev, job)     # direkt fragen statt Umweg über ein Menü
         return False
 
