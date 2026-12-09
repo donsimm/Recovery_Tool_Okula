@@ -1,6 +1,6 @@
 # Ä-056 – Direktinstallation: Energiesparen während der Einrichtung aus
 
-Status: freigegeben 09.12.2026 (Dominik: „ja, starte beides“)
+Status: umgesetzt (Commit 2f294e8)
 
 ## Rolle und Einstieg
 
