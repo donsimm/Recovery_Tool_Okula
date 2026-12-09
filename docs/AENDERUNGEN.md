@@ -67,7 +67,7 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung |
 |---|---|---|---|---|
-| I-045 | 🟡 | offen | Dominik | **Test-Fernsteuerung für Okuli** (Abschnitt 1 Kern erledigt 09.12., offen: `job start`, Abschnitt 2): Das laufende Tool nimmt lokal Befehle an (Unix-Socket nur für den Benutzer, Befehlszeile `python3 -m okula_recovery.ctl`), damit Okuli Tests an VMs und am Demo-Gerät ohne Klicks prüfen kann – auch über Nacht und für die geplante Überarbeitung der Oberfläche. Abschnitt 1: Status, Verlauf, Automatisierung ein/aus, VM einschalten mit Agent/ausschalten/Snapshot, Aufträge starten/abbrechen über dieselben Wege wie die Oberfläche; echte Geräte standardmässig gesperrt. Abschnitt 2: offene Fenster/Dialoge lesen und Knöpfe auslösen (Klicktests). Prompt [I-045-1](prompts/I-045-1-fernsteuerung.md). | 09.12.2026 |
+| I-045 | 🟡 | offen | Dominik | **Test-Fernsteuerung für Okuli** (Abschnitt 1 und 1b erledigt 09.12., offen: `job start image|backup|filerestore`, `backups`, Abschnitt 2): Das laufende Tool nimmt lokal Befehle an (Unix-Socket nur für den Benutzer, Befehlszeile `python3 -m okula_recovery.ctl`), damit Okuli Tests an VMs und am Demo-Gerät ohne Klicks prüfen kann – auch über Nacht und für die geplante Überarbeitung der Oberfläche. Abschnitt 1: Status, Verlauf, Automatisierung ein/aus, VM einschalten mit Agent/ausschalten/Snapshot, Aufträge starten/abbrechen über dieselben Wege wie die Oberfläche; echte Geräte standardmässig gesperrt. Abschnitt 2: offene Fenster/Dialoge lesen und Knöpfe auslösen (Klicktests). Prompt [I-045-1](prompts/I-045-1-fernsteuerung.md). | 09.12.2026 |
 | I-003 | ⚪ | offen | früher | **Nicht generalisierte 1:1-Images anpassen:** Gerätename per Registry (Offline-Hive `SYSTEM`: ComputerName/Hostname), Windows-Key per Skript beim ersten Start (`slmgr /ipk`). Achtung: gleiche SID und Gerätekennung auf mehreren Geräten → nur für Einzelplätze ohne Domäne geeignet. Wieder aufgenommen 31.10.2026 |
 | I-004 | 🟡 | offen | Dominik | **Webinterface für den Fernzugriff:** Geräteübersicht und Gerätereiter im Browser (HTTPS, Anmeldung, über VPN); pro Gerät „Im Webinterface sichtbar“ (Reiter Netzwerk). Offen: nur anschauen oder auch Aktionen, Benutzer/Rechte, LAN oder VPN. Details: [WEBINTERFACE.md](WEBINTERFACE.md) |
 | I-005 | 🔴 | offen | Claude | **Aufbewahrungsregeln:** Pro Gerät die letzten N Images bzw. Backups behalten, ältere automatisch löschen; Master-Images sind geschützt. Vor jedem Auftrag den Platz prüfen (belegte Blöcke + Reserve), sonst gar nicht erst starten |
@@ -315,6 +315,12 @@ Gerätename = Name im Tool.
 Neueste zuoberst.
 
 ### 09.12.2026
+- **I-045 Abschnitt 1b – Fernsteuerung startet Aufträge** (Prompt [I-045-1b](prompts/I-045-1b-auftraege-starten.md);
+  Agent opus, $3.90). `job start install|restore <Gerät>` mit den Werten der Dialoge (`--feld wert`, `--json`), gleiche
+  Prüfungen und Start-Funktionen wie die Dialoge (`restore_starter`, `install_starter`, neu `remotejobs.py`);
+  `ctl job <ID> --wait` (Exit 0 nur bei Erfolg); Hilfs-Befehle `images`, `isos`, `templates`, `software`. Fehler
+  ferngesteuerter Aufträge ohne Dialog (Verlauf, Tool-Protokoll, Ergebnis). Offen: `job start image|backup|filerestore`,
+  `backups`; VM-Disk vergrössern liefert keine Auftrags-ID. Okuli: Diff, 1226 Tests mit Bildschirm. Am Server ungeprüft.
 - **I-045 Abschnitt 1 – Test-Fernsteuerung (Kern)** (Von: Dominik, 09.12.; Prompt [I-045-1](prompts/I-045-1-fernsteuerung.md);
   Agent opus high, $3.24). Unix-Socket `~/.local/state/okula-recovery/steuerung.sock` (0700/0600, nur derselbe Benutzer
   per SO_PEERCRED), Standard aus; ein mit `OKULA_STEUERUNG=1` oder `"remote_control": true` in `config.json`. Befehle
