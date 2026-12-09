@@ -89,8 +89,8 @@ ohne Fehler). Noch nicht geprüft daraus: Zurückspielen mit *Danach anpassen*, 
       „Ruhezustand bzw. Schnellstart“ oder „nur lesend eingehängt“ statt `[Errno 30]`; nichts bleibt eingehängt.
 - [ ] **B-038:** Datei-Backup an einem Gerät/VM mit BitLocker und Wiederherstellungsschlüssel → läuft durch, sonst
       zeigt die Meldung Signatur/Kopf, Grösse, blkid, mount (Meldung an Okuli).
-- [ ] **Ä-054 Paket 5:** Grössen im Tool dezimal mit einer Stelle (NAS frei, Reiter Images/Backups/Dateien, Software,
-      Disk-Auswahl, USB) – nichts zeigt mehr KiB/GiB; Datumsanzeigen wie bisher; Hilfe-Suche mit „ß“ findet „ss“.
+- [x] **Ä-054 Paket 5:** Grössen im Tool dezimal mit einer Stelle (NAS frei, Reiter Images/Backups/Dateien, Software,
+      Disk-Auswahl, USB) – nichts zeigt mehr KiB/GiB; Datumsanzeigen wie bisher; Hilfe-Suche mit „ß“ findet „ss“. – ✔ 09.12. 19:45 (Dominik: alle Grössen ok; Agent-Stick und Netzwerkstart neu)
 
 **Als Nächstes prüfen (Priorität):**
 
