@@ -23,6 +23,7 @@ import shutil
 import stat
 import subprocess
 import tempfile
+import threading
 from pathlib import Path, PurePosixPath
 from typing import Callable
 
@@ -86,8 +87,9 @@ def _fuse_unmount(point: Path) -> None:
             continue
 
 
-def _unlock(dev: str, key: str, fuse_dir: Path) -> None:
-    """BitLocker-Partition nur lesend entschlüsseln (`dislocker -r`); danach liegt fuse_dir/dislocker-file bereit."""
+def _unlock(dev: str, key: str, fuse_dir: Path) -> str:
+    """BitLocker-Partition nur lesend entschlüsseln (`dislocker -r`); danach liegt fuse_dir/dislocker-file bereit.
+    Rückgabe: Ausgabe von dislocker, Schlüssel geschwärzt (für das Protokoll, falls das Einhängen scheitert)."""
     name = Path(dev).name
     normal = recovery_key(key)
     if not normal:
@@ -115,6 +117,50 @@ def _unlock(dev: str, key: str, fuse_dir: Path) -> None:
             raise ImagingError(STICK_TOO_OLD)
         last = msg.splitlines()[-1].strip() if msg else f"Exit-Code {r.returncode}"
         raise ImagingError(f"BitLocker-Partition {name} lässt sich nicht öffnen: {last[:200]}")
+    return scrub(f"{r.stderr or ''}\n{r.stdout or ''}", key).strip()
+
+
+NTFS_SIGNATURE = b"NTFS    "
+HEAD_TIMEOUT = 10
+
+
+def _read_head(path: Path) -> tuple[bytes | None, str]:
+    """Erste 512 Bytes des entsperrten Volumes – in einem Thread, weil ein Lesezugriff auf FUSE hängen kann.
+    (Bytes, "") oder (None, Grund)."""
+    result: dict = {}
+
+    def read() -> None:
+        try:
+            with open(path, "rb") as f:
+                result["data"] = f.read(512)
+        except OSError as e:
+            result["error"] = e.strerror or type(e).__name__
+
+    worker = threading.Thread(target=read, daemon=True)
+    worker.start()
+    worker.join(HEAD_TIMEOUT)
+    if worker.is_alive():
+        return None, "Lesen hängt"
+    if "error" in result:
+        return None, result["error"]
+    return result.get("data", b""), ""
+
+
+def _signature(head: bytes | None, reason: str) -> str:
+    """Kennung an Byte 3 (NTFS bzw. -FVE-FS-), sonst Hex der ersten 16 Bytes – nie mehr vom Inhalt."""
+    if head is None:
+        return f"Kopf nicht lesbar ({reason})"
+    sig = head[3:11]
+    if len(sig) == 8 and all(32 <= b < 127 for b in sig):
+        return f"Signatur „{sig.decode('ascii')}“"
+    return f"Kopf {head[:16].hex() or 'leer'}"
+
+
+def _size(path: Path) -> str:
+    try:
+        return f"{path.stat().st_size / 1000**3:.1f} GB"
+    except OSError:
+        return "?"
 
 
 # ---------- Einhängen ----------
@@ -122,11 +168,14 @@ def _unlock(dev: str, key: str, fuse_dir: Path) -> None:
 class Mounts:
     """Partitionen bei Bedarf einhängen (lesend oder schreibend), am Ende alles wieder aushängen.
 
-    bitlocker: {"<partition>": "<wiederherstellungsschlüssel>"} – nur lesend; schreibend bleibt BitLocker gesperrt."""
+    bitlocker: {"<partition>": "<wiederherstellungsschlüssel>"} – nur lesend; schreibend bleibt BitLocker gesperrt.
+    log: Protokoll des Auftrags (Diagnose, wenn ein entsperrtes Volume sich nicht einhängen lässt)."""
 
-    def __init__(self, write: bool = False, bitlocker: dict | None = None):
+    def __init__(self, write: bool = False, bitlocker: dict | None = None,
+                 log: Callable[[str], None] | None = None):
         self.write = write
         self.bitlocker = bitlocker_keys(bitlocker)
+        self.log = log
         self.points: dict[str, Path] = {}
         self.fuse: dict[str, Path] = {}       # BitLocker: FUSE-Ordner von dislocker je Partition
 
@@ -179,7 +228,7 @@ class Mounts:
         WORK.mkdir(parents=True, exist_ok=True)
         fuse_dir = Path(tempfile.mkdtemp(prefix=f"{name}-bitlocker-", dir=WORK))
         try:
-            _unlock(dev, key, fuse_dir)
+            output = _unlock(dev, key, fuse_dir)
         except ImagingError:
             try:
                 fuse_dir.rmdir()
@@ -188,13 +237,27 @@ class Mounts:
             raise
         self.fuse[dev] = fuse_dir           # ab hier räumt __exit__ auf, auch bei Fehlern
         inner = fuse_dir / DISLOCKER_FILE
-        fs = inventory.probe_fstype(str(inner))
+        fs, blkid = inventory.probe_fstype_detail(str(inner))
+        head, reason = (None, "") if fs else _read_head(inner)
+        ntfs = head is not None and head[3:11] == NTFS_SIGNATURE
+        if ntfs:
+            fs = "ntfs"                     # blkid erkennt NTFS auf der FUSE-Datei nicht immer
         target = Path(tempfile.mkdtemp(prefix=f"{name}-", dir=WORK))
-        if not inventory._mount_ro(str(inner), fs, target, loop=True):
-            target.rmdir()
-            raise ImagingError(f"{dev} (BitLocker, entsperrt: {fs or 'unbekannt'}) lässt sich nicht einhängen")
-        self.points[dev] = target
-        return target
+        errors: list[str] = []
+        if inventory._mount_ro(str(inner), fs, target, loop=True, errors=errors):
+            self.points[dev] = target
+            return target
+        target.rmdir()
+        if head is None and not reason:
+            head, reason = _read_head(inner)
+        # Diagnose ohne Schlüssel und ohne Inhalt: Signatur, Grösse, blkid, letzter mount-Versuch
+        diag = (f"{_signature(head, reason)}, {_size(inner)}, blkid {blkid}, "
+                f"mount {errors[-1] if errors else '?'}")
+        if self.log and not ntfs:
+            lines = [s for s in output.splitlines() if s.strip()][-5:]
+            self.log(f"dislocker ({name}): " + (" | ".join(lines) if lines else "keine Ausgabe"))
+        msg = f"{dev} (BitLocker, entsperrt: {fs or 'unbekannt'}) lässt sich nicht einhängen – {diag}"
+        raise ImagingError(scrub(msg.replace("\n", " "), key)[:300])
 
 
 def _mount_rw(dev: str, fs: str, target: Path) -> bool:
@@ -377,7 +440,7 @@ def estimate(sources: list[dict], bitlocker: dict | None = None) -> dict:
 def backup(sock, req: dict, log: Callable[[str], None] = print, report: Report | None = None) -> None:
     """Dateien der Quellen zum Tool schicken (je Datei SHA-256); Lesefehler werden gemeldet, nicht abgebrochen."""
     report = report or (lambda f, p, n: None)
-    with Mounts(bitlocker=req.get("bitlocker")) as m:
+    with Mounts(bitlocker=req.get("bitlocker"), log=log) as m:
         files, skipped = collect(req.get("sources") or [], m)
         total = sum(f[4] for f in files) or 1
         wire.send_json(sock, {"type": "plan", "files": len(files), "bytes": total, "skipped": len(skipped)})

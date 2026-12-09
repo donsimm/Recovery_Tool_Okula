@@ -326,32 +326,54 @@ def inspect_root(root: Path) -> dict | None:
     return None
 
 
-def _mount_ro(dev: str, fstype: str, target: Path, loop: bool = False) -> bool:
-    """Nur lesend einhängen; loop=True für eine Datei (z. B. das entschlüsselte BitLocker-Volume von dislocker)."""
+def _last_line(out) -> str:
+    if isinstance(out, bytes):
+        out = out.decode(errors="replace")
+    lines = [s.strip() for s in str(out or "").splitlines() if s.strip()]
+    return lines[-1] if lines else ""
+
+
+def _mount_ro(dev: str, fstype: str, target: Path, loop: bool = False, errors: list[str] | None = None) -> bool:
+    """Nur lesend einhängen; loop=True für eine Datei (z. B. das entschlüsselte BitLocker-Volume von dislocker).
+
+    errors: erhält bei einem Fehlschlag den Grund des letzten Versuchs (für die Diagnose)."""
     opts = RO_OPTIONS.get(fstype)
     if not opts:
+        if errors is not None:
+            errors.append(f"Dateisystem „{fstype or '?'}“ nicht unterstützt")
         return False
     extra = ",loop" if loop else ""
     candidates = [["mount", "-t", fstype, "-o", opts + extra, dev, str(target)]]
     if fstype == "ntfs":  # Kernel-Treiber ntfs3, sonst ntfs-3g (beide nur lesend)
         candidates = [["mount", "-t", "ntfs3", "-o", "ro" + extra, dev, str(target)],
                       ["mount", "-t", "ntfs-3g", "-o", "ro" + extra, dev, str(target)]]
+    last = ""
     for cmd in candidates:
         try:
-            if subprocess.run(cmd, capture_output=True, timeout=30).returncode == 0:
-                return True
-        except (OSError, subprocess.TimeoutExpired):
+            r = subprocess.run(cmd, capture_output=True, timeout=30)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            last = f"{cmd[2]}: {type(e).__name__}"
             continue
+        if r.returncode == 0:
+            return True
+        last = f"{cmd[2]}: Exit {r.returncode} {_last_line(r.stderr) or _last_line(r.stdout)}".strip()
+    if errors is not None:
+        errors.append(last)
     return False
+
+
+def probe_fstype_detail(path: str) -> tuple[str, str]:
+    """(Dateisystem, Kurzbefund von blkid: Exit-Code und letzte Zeile)."""
+    try:
+        r = subprocess.run(["blkid", "-o", "value", "-s", "TYPE", path], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return "", type(e).__name__
+    return (r.stdout or "").strip(), f"Exit {r.returncode} {_last_line(r.stderr)}".strip()
 
 
 def probe_fstype(path: str) -> str:
     """Dateisystem direkt per blkid (lsblk kennt es ohne udev-Datenbank nicht)."""
-    try:
-        r = subprocess.run(["blkid", "-o", "value", "-s", "TYPE", path], capture_output=True, text=True, timeout=10)
-    except (OSError, subprocess.TimeoutExpired):
-        return ""
-    return r.stdout.strip()
+    return probe_fstype_detail(path)[0]
 
 
 def operating_systems(disks: list[dict], skip: set[str] = frozenset()) -> list[dict]:

@@ -30,6 +30,7 @@ class FakeRun:
         self.calls: list[list[str]] = []
         self.dislocker_rc, self.dislocker_err, self.mount_rc, self.inner_fs = \
             dislocker_rc, dislocker_err, mount_rc, inner_fs
+        self.inner_bytes: bytes | None = b""        # None: dislocker-file nicht lesbar (Ordner)
 
     def __call__(self, cmd, **_kw):
         cmd = [str(c) for c in cmd]
@@ -38,13 +39,17 @@ class FakeRun:
         if cmd[0] == "dislocker":
             rc, err = self.dislocker_rc, self.dislocker_err
             if rc == 0:
-                (Path(cmd[-1]) / filebackup.DISLOCKER_FILE).write_bytes(b"")
+                inner = Path(cmd[-1]) / filebackup.DISLOCKER_FILE
+                inner.mkdir() if self.inner_bytes is None else inner.write_bytes(self.inner_bytes)
         elif cmd[0] == "blkid":
             out = self.inner_fs
+            rc = 0 if out else 2
         elif cmd[0] == "mount":
             rc = self.mount_rc
+            err = "" if rc == 0 else "wrong fs type, bad option, bad superblock\n"
         elif cmd[0] in ("fusermount3", "fusermount"):
-            (Path(cmd[-1]) / filebackup.DISLOCKER_FILE).unlink(missing_ok=True)
+            inner = Path(cmd[-1]) / filebackup.DISLOCKER_FILE
+            inner.rmdir() if inner.is_dir() else inner.unlink(missing_ok=True)
         return subprocess.CompletedProcess(cmd, rc, out, err)
 
     def names(self) -> list[str]:
@@ -118,6 +123,65 @@ class AgentBitlockerTest(unittest.TestCase):
             m.get(DEV)
         self.assertIn("fusermount3", self.run.names())
         self.assertEqual(list(self.work.iterdir()), [])
+
+    def test_ntfs_signature_without_blkid_is_mounted(self):
+        self.run.inner_fs = ""
+        self.run.inner_bytes = b"\xebR\x90NTFS    " + b"\0" * 500
+        with filebackup.Mounts(bitlocker={DEV: KEY}) as m:
+            self.assertTrue(m.get(DEV).is_dir())
+        mount = next(c for c in self.run.calls if c[0] == "mount")
+        self.assertEqual(mount[mount.index("-t") + 1], "ntfs3")
+        self.assertTrue(mount[mount.index("-o") + 1].startswith("ro"))
+        self.assertEqual(list(self.work.iterdir()), [])
+
+    def _fail(self, inner_bytes: bytes | None) -> tuple[str, list[str]]:
+        self.run.inner_fs = ""
+        self.run.inner_bytes = inner_bytes
+        self.run.dislocker_err = f"[INFO] Volume ok (-p{KEY})\n[WARN] {KEY_PLAIN} seltsam"
+        logged: list[str] = []
+        with self.assertRaises(imaging.ImagingError) as cm, \
+                filebackup.Mounts(bitlocker={DEV: KEY}, log=logged.append) as m:
+            m.get(DEV)
+        msg = str(cm.exception)
+        for text in [msg, *logged]:
+            self.assertNotIn(KEY, text)
+            self.assertNotIn(KEY_PLAIN, text)
+        self.assertNotIn("\n", msg)
+        self.assertLessEqual(len(msg), 300)
+        self.assertIn("blkid Exit 2", msg)
+        self.assertEqual(list(self.work.iterdir()), [])
+        return msg, logged
+
+    def test_fve_signature_in_message_and_dislocker_in_log(self):
+        msg, logged = self._fail(b"\xebX\x90-FVE-FS-" + b"\x11" * 500)
+        self.assertIn("Signatur „-FVE-FS-“", msg)
+        self.assertIn("sda3", msg)
+        self.assertEqual(len(logged), 1)
+        self.assertIn("seltsam", logged[0])
+
+    def test_random_bytes_as_hex(self):
+        head = bytes(range(0x80, 0x90))
+        msg, logged = self._fail(head + b"\x00" * 496)
+        self.assertIn(f"Kopf {head.hex()}", msg)
+        self.assertNotIn("Signatur", msg)
+        self.assertTrue(logged)
+
+    def test_unreadable_volume_only_imaging_error(self):
+        msg, _logged = self._fail(None)
+        self.assertIn("Kopf nicht lesbar", msg)
+
+    def test_ntfs_signature_mount_fails_diagnosis_without_log(self):
+        self.run.mount_rc = 32
+        self.run.inner_fs = ""
+        self.run.inner_bytes = b"\xebR\x90NTFS    " + b"\0" * 500
+        logged: list[str] = []
+        with self.assertRaises(imaging.ImagingError) as cm, \
+                filebackup.Mounts(bitlocker={DEV: KEY}, log=logged.append) as m:
+            m.get(DEV)
+        self.assertIn("entsperrt: ntfs", str(cm.exception))
+        self.assertIn("Signatur „NTFS    “", str(cm.exception))
+        self.assertIn("ntfs-3g: Exit 32 wrong fs type", str(cm.exception))
+        self.assertEqual(logged, [])
 
     def test_invalid_key_format_no_call(self):
         with self.assertRaises(imaging.ImagingError) as cm, filebackup.Mounts(bitlocker={DEV: "1234"}) as m:
