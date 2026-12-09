@@ -67,7 +67,7 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung |
 |---|---|---|---|---|
-| I-045 | 🟡 | offen | Dominik | **Test-Fernsteuerung für Okuli** (Abschnitt 1 und 1b erledigt 09.12., offen: `job start image|backup|filerestore`, `backups`, Abschnitt 2): Das laufende Tool nimmt lokal Befehle an (Unix-Socket nur für den Benutzer, Befehlszeile `python3 -m okula_recovery.ctl`), damit Okuli Tests an VMs und am Demo-Gerät ohne Klicks prüfen kann – auch über Nacht und für die geplante Überarbeitung der Oberfläche. Abschnitt 1: Status, Verlauf, Automatisierung ein/aus, VM einschalten mit Agent/ausschalten/Snapshot, Aufträge starten/abbrechen über dieselben Wege wie die Oberfläche; echte Geräte standardmässig gesperrt. Abschnitt 2: offene Fenster/Dialoge lesen und Knöpfe auslösen (Klicktests). Prompt [I-045-1](prompts/I-045-1-fernsteuerung.md). | 09.12.2026 |
+| I-045 | 🟡 | offen | Dominik | **Test-Fernsteuerung für Okuli** (Abschnitt 1 und 1b erledigt 09.12., offen: `job start image|backup|filerestore`, `backups`; Abschnitt 2 erledigt 09.12.): Das laufende Tool nimmt lokal Befehle an (Unix-Socket nur für den Benutzer, Befehlszeile `python3 -m okula_recovery.ctl`), damit Okuli Tests an VMs und am Demo-Gerät ohne Klicks prüfen kann – auch über Nacht und für die geplante Überarbeitung der Oberfläche. Abschnitt 1: Status, Verlauf, Automatisierung ein/aus, VM einschalten mit Agent/ausschalten/Snapshot, Aufträge starten/abbrechen über dieselben Wege wie die Oberfläche; echte Geräte standardmässig gesperrt. Abschnitt 2: offene Fenster/Dialoge lesen und Knöpfe auslösen (Klicktests). Prompt [I-045-1](prompts/I-045-1-fernsteuerung.md). | 09.12.2026 |
 | I-003 | ⚪ | offen | früher | **Nicht generalisierte 1:1-Images anpassen:** Gerätename per Registry (Offline-Hive `SYSTEM`: ComputerName/Hostname), Windows-Key per Skript beim ersten Start (`slmgr /ipk`). Achtung: gleiche SID und Gerätekennung auf mehreren Geräten → nur für Einzelplätze ohne Domäne geeignet. Wieder aufgenommen 31.10.2026 |
 | I-004 | 🟡 | offen | Dominik | **Webinterface für den Fernzugriff:** Geräteübersicht und Gerätereiter im Browser (HTTPS, Anmeldung, über VPN); pro Gerät „Im Webinterface sichtbar“ (Reiter Netzwerk). Offen: nur anschauen oder auch Aktionen, Benutzer/Rechte, LAN oder VPN. Details: [WEBINTERFACE.md](WEBINTERFACE.md) |
 | I-005 | 🔴 | offen | Claude | **Aufbewahrungsregeln:** Pro Gerät die letzten N Images bzw. Backups behalten, ältere automatisch löschen; Master-Images sind geschützt. Vor jedem Auftrag den Platz prüfen (belegte Blöcke + Reserve), sonst gar nicht erst starten |
@@ -315,6 +315,13 @@ Gerätename = Name im Tool.
 Neueste zuoberst.
 
 ### 09.12.2026
+- **I-045 Abschnitt 2 – Fernsteuerung bedient die Oberfläche** (Prompt [I-045-2](prompts/I-045-2-fenster-klicks.md);
+  Agent opus high, $3.46 + Nachbesserung $4.01). `ctl ui windows|tree|click|toggle|set|select|tab|menu|wait` über
+  GTK-Objekte (`remote_ui.py`), Rechtsklick-Menüs abgefangen und ausgelöst, modale Dialoge blockieren nicht. Eigene
+  Freigabe `"remote_ui": true` (Standard aus, auch fürs Lesen), Passwortfelder `***`, jede Aktion im Tool-Protokoll.
+  Nachbesserung: abgefangenes Kontextmenü wurde vor dem Auslösen zerstört (floating reference). Okuli: GTK-Tests am
+  Bildschirm 13/13 (8 Läufe), volle Tests 1239 grün in 3 von 4 Läufen – ein Lauf mit 1 Fehler, nicht wiederholbar
+  (wackliger GTK-Test, beobachten). Am laufenden Tool ungeprüft.
 - **I-045 Abschnitt 1b – Fernsteuerung startet Aufträge** (Prompt [I-045-1b](prompts/I-045-1b-auftraege-starten.md);
   Agent opus, $3.90). `job start install|restore <Gerät>` mit den Werten der Dialoge (`--feld wert`, `--json`), gleiche
   Prüfungen und Start-Funktionen wie die Dialoge (`restore_starter`, `install_starter`, neu `remotejobs.py`);
