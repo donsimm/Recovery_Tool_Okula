@@ -36,7 +36,13 @@ PARTCLONE = {
     "ntfs": "ntfs", "vfat": "fat", "exfat": "exfat",
     "btrfs": "btrfs", "xfs": "xfs", "hfsplus": "hfsp", "f2fs": "f2fs",
 }
-PROGRESS_RE = re.compile(rb"Completed:\s*([\d.]+)%")
+# Englisch und Deutsch, Punkt oder Komma (partclone folgt der Sprache des Sticks)
+PROGRESS_RE = re.compile(rb"(?:Completed|Complete|Abgeschlossen):\s*(\d+(?:[.,]\d+)?)%")
+
+
+def _c_env() -> dict:
+    """Umgebung mit LC_ALL=C, damit partclone englisch ausgibt (nur für diese Prozesse)."""
+    return {**os.environ, "LC_ALL": "C"}
 
 
 # Fortschritt für die Anzeige am Agent-Bildschirm: (Anteil 0..1, Partition, übertragene Bytes)
@@ -170,15 +176,18 @@ class _Progress:
     def __init__(self, stream):
         self.pct: float | None = None
         self.tail = b""
+        self._line = b""  # angefangene Zeile aus dem vorigen Block
         self._thread = threading.Thread(target=self._read, args=(stream,), daemon=True)
         self._thread.start()
 
     def _read(self, stream) -> None:
         while chunk := stream.read1(4096) if hasattr(stream, "read1") else stream.read(4096):
             self.tail = (self.tail + chunk)[-4096:]
-            matches = PROGRESS_RE.findall(chunk)
+            data = self._line + chunk
+            matches = PROGRESS_RE.findall(data)
             if matches:
-                self.pct = float(matches[-1])
+                self.pct = float(matches[-1].replace(b",", b"."))
+            self._line = re.split(rb"[\r\n]", data)[-1][-512:]
 
     def join(self) -> None:
         self._thread.join(timeout=5)
@@ -215,7 +224,7 @@ def _run_pipe(cmds: list[list[str]]):
     stdin = None
     for i, argv in enumerate(cmds):
         p = subprocess.Popen(resolve(argv), stdin=stdin, stdout=subprocess.PIPE,
-                             stderr=subprocess.PIPE if i == 0 else subprocess.DEVNULL)
+                             stderr=subprocess.PIPE if i == 0 else subprocess.DEVNULL, env=_c_env())
         if stdin is not None:
             stdin.close()  # nur der nächste Prozess hält die Pipe
         stdin = p.stdout
@@ -444,7 +453,7 @@ def _pipe_into(cmds: list[list[str]], chunks, expected: dict,
     for i, argv in enumerate(cmds):
         last = i == len(cmds) - 1
         p = subprocess.Popen(resolve(argv), stdin=stdin, stdout=subprocess.DEVNULL if last else subprocess.PIPE,
-                             stderr=subprocess.PIPE if last else subprocess.DEVNULL)
+                             stderr=subprocess.PIPE if last else subprocess.DEVNULL, env=_c_env())
         if i > 0:
             procs[-1].stdout.close()
         procs.append(p)
