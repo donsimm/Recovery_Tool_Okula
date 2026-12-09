@@ -316,7 +316,7 @@ Neueste zuoberst.
 
 ### 09.12.2026
 - **Ä-054 Paket 5 – Gemeinsame Formate** (Von: Okuli, 09.12.; Prompt [AE-054-5](prompts/AE-054-5-formate.md); Agent opus,
-  $2.37). Neues Modul `fmt.py` (ohne GTK, auch auf dem Stick: `AGENT_MODULES`) für Grössen und Zeitpunkte. Grössen
+  $2.37). Neues Modul `fmt.py` (ohne GTK, auch auf dem Stick: `AGENT_MODULES`, Dominik einverstanden 09.12.) für Grössen und Zeitpunkte. Grössen
   überall dezimal mit einer Nachkommastelle („12.3 GB“, ab 1000 GB „1.2 TB“; vorher teils binär „KiB/GiB“).
   `nas.format_size`/`format_gb`, sechs `gb`/`_gb`-Kopien, `software._size`, `inventory_export._size` entfernt; drei
   `short_time`-Kopien und 15 Datumsformate über `fmt`. Hilfesuche: `textnorm.nfc` + `casefold`. Offen (Folgepaket):
