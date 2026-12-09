@@ -1,6 +1,6 @@
 # Ä-054 Paket 2 – Kommentare entschlacken
 
-Status: umgesetzt (Commit a9a7ee7) · erstellt 09.12.2026 von der Projektleitung · Freigabe: Dominik 08.12. („alles wie vorgeschlagen“)
+Status: abgenommen 09.12.2026 (Okuli: AST-Vergleich – nur Docstrings/Kommentare und Skript-Kommentarzeilen geändert, Tests grün)
 
 ## Rolle und Einstieg
 
