@@ -1279,3 +1279,8 @@ mit ausgeschaltetem Agent erscheint eine Fehlermeldung statt eines Hängers.
 Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick).
 - [ ] Während ein Image aufs NAS geschrieben wird: Doppelklick auf ein Gerät öffnet das Gerätefenster sofort
 - [ ] Reiter Automatisierung: Demo-Gerät sieht nur Demo-Images, ein echtes Gerät keine
+
+### B-036 Fortschritt beim Image
+Nach `git pull && sudo ./install.sh` das Tool neu starten und **Agent-Stick bzw. Netzwerkstart neu vorbereiten**.
+- [ ] Image eines Geräts erstellen (am besten mit grosser Partition, z. B. BitLocker): Prozent steigt laufend, nicht 0 % bis zum Ende
+- [ ] Image zurückspielen: Prozent steigt laufend
