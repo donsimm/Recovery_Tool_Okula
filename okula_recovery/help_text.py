@@ -1830,12 +1830,28 @@ wenn der Befehl das ausdrücklich sagt (<tt>--confirm</tt>).
 •  Meldet ein ferngesteuerter Auftrag später einen Fehler, erscheint kein Dialog: der Fehler steht im Verlauf
     des Geräts, im Tool-Protokoll und im Ergebnis des Auftrags.
 
+<b>Oberfläche bedienen (Klicktests)</b> – nur mit <tt>"remote_ui": true</tt> in <tt>config.json</tt> (Standard aus;
+danach das Tool neu starten). Bedient werden die Fenster selbst, nicht Maus oder Tastatur:
+•  <tt>… ctl ui windows</tt> – offene Fenster und Dialoge mit Nummer; <tt>… ctl ui tree 1 --tiefe 3</tt> – Inhalt mit
+    Pfad, z. B. <tt>Reiter Automatisierung/Häkchen Vorher Snapshot</tt>; Passwortfelder erscheinen als ***.
+•  Fenster: Nummer, Teil des Titels oder <tt>zuletzt</tt>. Ziel: Pfad oder eindeutige Beschriftung; ist sie
+    mehrdeutig, nennt die Meldung alle passenden Pfade.
+•  <tt>ui click</tt>, <tt>ui toggle … on|off</tt>, <tt>ui set … Text</tt>, <tt>ui select … Zeile [--doppelklick]</tt>,
+    <tt>ui tab</tt>, <tt>ui menu … "Datei/Beenden"</tt> bzw. Rechtsklick auf die gewählte Zeile, <tt>ui wait Text</tt>.
+•  Beispiel: <tt>… ctl ui select 1 Geräte VM-Test --doppelklick</tt>, <tt>ui wait "Gerät – VM-Test"</tt>,
+    <tt>ui tab "Gerät – VM-Test" Automatisierung</tt>, <tt>ui toggle "Gerät – VM-Test" "Vorher Snapshot" on</tt>;
+    erscheint eine Rückfrage: <tt>ui tree zuletzt</tt> lesen, dann <tt>ui click zuletzt OK</tt>.
+•  Öffnet ein Klick eine Rückfrage, antwortet der Befehl trotzdem sofort und zeigt die offenen Fenster.
+•  Ob ein Klick ein echtes Gerät betrifft, ist hier nicht erkennbar – darum die eigene Freigabe. Jede Aktion steht
+    im Tool-Protokoll („(Fernsteuerung) Klick …“).
+
 <b>Gut zu wissen:</b>
 •  Ändern lassen sich nur VMs (Ordner <i>Virtuelle Maschinen</i>) und der DEMO-PC. Echte Geräte nur lesen –
     ausser <tt>"remote_real_devices": true</tt> in <tt>config.json</tt>.
 •  Jeder ändernde Befehl steht im Verlauf des Geräts mit dem Zusatz „(Fernsteuerung)“.
 •  Die Verbindung läuft nur lokal über eine Datei im Benutzerordner, nicht über das Netzwerk.
-    Schlüssel und Passwörter gibt die Fernsteuerung nie aus.
+    Schlüssel und Passwörter geben die Befehle nie aus; <tt>ui tree</tt> zeigt, was im Fenster steht
+    (ausser Passwortfeldern).
 •  Disk-Image erstellen, Backup und Backup zurückspielen lassen sich noch nicht über die
     Fernsteuerung starten, nur ansehen und abbrechen."""),
     ("Tastenkürzel", """<big><b>Tastenkürzel</b></big>

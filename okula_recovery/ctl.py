@@ -27,10 +27,25 @@ USAGE = """Aufruf: python3 -m okula_recovery.ctl <Befehl> [Argumente] [--json] [
   vm <Gerät> snapshot list|create <Name>|revert <Name>
   log tail [N]                             Ende des Tool-Protokolls
 
-Gerät: ID oder Name. --confirm bestätigt Rückfragen. --json gibt die Antwort roh aus.
-Felder ja/nein als ja|nein, Listen mit Komma: --software "VLC,7-Zip"."""
+Oberfläche (nur mit "remote_ui": true in config.json):
+  ui windows                               offene Fenster und Dialoge mit ID
+  ui tree <Fenster> [--tiefe N] [--zeilen N]   Widgets mit Pfad, Zustand, Listenzeilen
+  ui click <Fenster> <Ziel>                Knopf, Menüeintrag, Link, Reiter
+  ui toggle <Fenster> <Ziel> on|off        Häkchen, Schalter
+  ui set <Fenster> <Ziel> <Text>           Feld, Zahl, Auswahl (nach Text)
+  ui select <Fenster> <Liste> <Zeilentext> [--doppelklick]
+  ui tab <Fenster> <Reiter>
+  ui menu <Fenster> <Pfad> [--liste <Liste>]   Menüleiste („Datei/Beenden“) bzw. Rechtsklick auf gewählte Zeile
+  ui wait <Text> [--timeout s]             warten, bis ein Fenster mit diesem Titel bzw. Text offen ist
 
-FLAGS = {"--json", "--confirm", "--wait"}
+Gerät: ID oder Name. --confirm bestätigt Rückfragen. --json gibt die Antwort roh aus.
+Felder ja/nein als ja|nein, Listen mit Komma: --software "VLC,7-Zip".
+Fenster: ID, Teil des Titels oder „zuletzt“. Ziel: Pfad aus ui tree (Stufen mit /) oder eindeutige Beschriftung."""
+
+FLAGS = {"--json", "--confirm", "--wait", "--doppelklick"}
+UI_OPTS = {"tiefe": "depth", "zeilen": "rows", "liste": "list", "timeout": "timeout"}
+UI_ARGS = {"windows": 0, "tree": 1, "click": 2, "toggle": 3, "set": 3, "select": 3, "tab": 2, "menu": 2, "wait": 1}
+UI_WAIT_DEFAULT = 30   # wie remote_ui.WAIT_DEFAULT (ctl bleibt ohne GTK)
 WAIT_POLL = 5          # s zwischen zwei Abfragen bei --wait
 WAIT_DEFAULT = 4 * 3600
 START_TIMEOUT = 300
@@ -82,6 +97,10 @@ def split(args: list[str]) -> tuple[list[str], set[str], dict]:
 def parse(args: list[str]) -> dict:
     """Argumente → Anfrage. UsageError bei falschem Aufruf."""
     rest, flags, opts = split(args)
+    if rest[:1] == ["ui"]:
+        return parse_ui(rest[1:], flags, opts)
+    if "--doppelklick" in flags:
+        raise UsageError("--doppelklick nur mit ui select")
     timeout = opts.pop("timeout", None)
     if timeout is not None and "--wait" not in flags:
         raise UsageError("--timeout nur mit --wait")
@@ -137,6 +156,28 @@ def parse(args: list[str]) -> dict:
             req["n"] = _num(a[1], "N")
         return req
     raise UsageError(f"Falscher Aufruf von „{cmd}“")
+
+
+def parse_ui(a: list[str], flags: set[str], opts: dict) -> dict:
+    action = a[0] if a else ""
+    if action not in UI_ARGS or len(a) - 1 != UI_ARGS[action]:
+        raise UsageError(f"Falscher Aufruf von „ui {action}“ – erwartet: {', '.join(UI_ARGS)}")
+    allowed = {"tree": {"tiefe", "zeilen"}, "menu": {"liste"}, "wait": {"timeout"}}.get(action, set())
+    wrong = sorted(set(opts) - allowed) + (["wait"] if "--wait" in flags else []) + \
+        (["doppelklick"] if "--doppelklick" in flags and action != "select" else [])
+    if wrong:
+        raise UsageError(f"Unbekannte Option für ui {action}: {', '.join('--' + k for k in wrong)}")
+    req: dict = {"cmd": "ui", "action": action}
+    for key, value in opts.items():
+        req[UI_OPTS[key]] = value if key == "liste" else _num(str(value), "--" + key)
+    rest = a[1:]
+    if action == "wait":
+        req["text"] = rest[0]
+    else:
+        req.update(zip(("window", "target", "value"), rest))
+    if "--doppelklick" in flags:
+        req["double"] = True
+    return req
 
 
 def _yes(flag: bool) -> str:
@@ -219,9 +260,48 @@ def render(req: dict, data) -> str:
     if cmd == "vm" and isinstance(data, list):
         return "\n".join(f"  {s['id']}  {s['title']}  {s['created']}" + ("  (aktuell)" if s["current"] else "")
                          + ("  (automatisch)" if s["auto"] else "") for s in data) or "Keine Snapshots"
+    if cmd == "ui":
+        return render_ui(req, data)
     if isinstance(data, dict):
         return "\n".join(f"{k}: {v}" for k, v in data.items())
     return str(data)
+
+
+def _window_line(w: dict) -> str:
+    return (f"  #{w['id']}  {w['type']}  „{w['title']}“" + ("  modal" if w["modal"] else "")
+            + (f"\n      {w['text']}" if w.get("text") else ""))
+
+
+def _widget_line(n: dict) -> str:
+    indent = "  " * (n["depth"] + 1)
+    line = indent + n["segment"] + (f" = {n['state']}" if n.get("state") else "")
+    flags = [t for t, on in (("gewählt", n.get("selected")), ("unsichtbar", not n["visible"]),
+                             ("inaktiv", not n["sensitive"]), ("Link", n.get("link"))) if on]
+    if flags:
+        line += f"  [{', '.join(flags)}]"
+    if n.get("tooltip"):
+        line += f"  „{n['tooltip']}“"
+    for r in n.get("rows", []):
+        line += f"\n{indent}    " + ("…" if r.get("more") else
+                                     ("» " if r["selected"] else "· ") + "  " * r["level"] + r["text"])
+    return line
+
+
+def render_ui(req: dict, data) -> str:
+    action = req.get("action")
+    if action == "windows":
+        return "\n".join(["Offene Fenster:"] + [_window_line(w) for w in data]) if data else "Kein Fenster offen"
+    if action == "tree":
+        return "\n".join([_window_line(data).strip(), "Pfad: Stufen mit / verbinden (» = gewählte Zeile)"]
+                         + [_widget_line(n) for n in data["widgets"]])
+    if action == "wait":
+        return "Offen: " + _window_line(data).strip()
+    lines = [f"Ausgelöst: {data['done']}"]
+    if data.get("error"):
+        lines.append(f"Fehler: {data['error']}")
+    if data.get("hint"):
+        lines.append(data["hint"])
+    return "\n".join(lines + ["Offene Fenster:"] + [_window_line(w) for w in data["windows"]])
 
 
 def wait(job_id: int, timeout: float, send, out, raw: bool, sleep=time.sleep, clock=time.monotonic) -> int:
@@ -251,6 +331,12 @@ def wait(job_id: int, timeout: float, send, out, raw: bool, sleep=time.sleep, cl
 RUNNING, DONE = "läuft", "fertig"         # wie jobs.RUNNING/DONE (ctl bleibt ohne Abhängigkeiten zum Tool)
 
 
+def _answer_timeout(req: dict) -> float:
+    if req.get("cmd") == "ui" and req.get("action") == "wait":
+        return req.get("timeout", UI_WAIT_DEFAULT) + control.MAIN_TIMEOUT + 10
+    return START_TIMEOUT if req.get("action") == "start" else control.MAIN_TIMEOUT + 10
+
+
 def main(argv: list[str] | None = None, send=None, out=None, sleep=time.sleep) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     out = out or sys.stdout
@@ -265,8 +351,7 @@ def main(argv: list[str] | None = None, send=None, out=None, sleep=time.sleep) -
         return 1
     timeout = req.pop("wait", None)
     # job start liest vor dem Start Agent und NAS (Image anpassen prüfen) – darum länger warten
-    send = send or (lambda r: control.request(r, timeout=START_TIMEOUT if r.get("action") == "start"
-                                              else control.MAIN_TIMEOUT + 10))
+    send = send or (lambda r: control.request(r, timeout=_answer_timeout(r)))
     try:
         if timeout is not None and req.get("action") == "show":
             return wait(req["id"], timeout, send, out, raw, sleep)

@@ -132,7 +132,9 @@ class Server:
             "isos": self.cmd_isos,
             "templates": lambda _req: remotejobs.template_rows(),
             "software": self.cmd_software,
+            "ui": self.cmd_ui,
         }
+        self.ui_remote = None
 
     # ---------- Socket ----------
 
@@ -568,6 +570,17 @@ class Server:
 
     def cmd_log(self, req: dict) -> list[str]:
         return self.log.tail(_int(req, "n", LOG_N))
+
+    def cmd_ui(self, req: dict):
+        """Fenster lesen und bedienen. Eigene Freigabe: ob ein Klick echte Geräte betrifft, ist nicht erkennbar,
+        und die Fenster zeigen auch, was die übrigen Befehle bewusst weglassen."""
+        if not getattr(self.win.cfg, "remote_ui", False):
+            raise ControlError("Bedienen der Oberfläche ist gesperrt – freigeben: \"remote_ui\": true in "
+                               "config.json und das Tool neu starten")
+        if self.ui_remote is None:
+            from okula_recovery import remote_ui     # braucht GTK – erst hier laden
+            self.ui_remote = remote_ui.Remote(self)
+        return self.ui_remote.dispatch(req)
 
 
 # ---------- Client (für ctl und Tests) ----------

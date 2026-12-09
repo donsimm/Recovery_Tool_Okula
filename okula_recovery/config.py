@@ -38,6 +38,8 @@ class Config:
     project_dir: str = ""  # Projektübersicht: Repo-Ordner, leer = ~/recovery_tool_okula
     remote_control: bool = False        # Test-Fernsteuerung (Unix-Socket); auch OKULA_STEUERUNG=1 beim Start
     remote_real_devices: bool = False   # Fernsteuerung darf auch echte Geräte ändern (sonst nur VMs, Demo-Gerät)
+    remote_ui: bool = False             # Fernsteuerung darf Knöpfe usw. auslösen – ob Geräte betroffen sind, ist
+                                        # dort nicht erkennbar, darum eigene Freigabe
 
 
 def load(path: Path | None = None) -> Config:
@@ -57,6 +59,7 @@ def load(path: Path | None = None) -> Config:
         project_dir=str(data.get("project_dir") or ""),
         remote_control=data.get("remote_control") is True,
         remote_real_devices=data.get("remote_real_devices") is True,
+        remote_ui=data.get("remote_ui") is True,
     )
 
 

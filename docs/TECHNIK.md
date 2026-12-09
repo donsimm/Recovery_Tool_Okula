@@ -2185,6 +2185,7 @@ Code: `okula_recovery/control.py` (Server, Befehle), `okula_recovery/ctl.py` (Be
   | `log` [`n`] | Ende des Tool-Protokolls |
   | `job` `action=start` `kind=install\|restore` `device` `params={…}` | Auftrag starten → `id` (siehe unten) |
   | `images` [`folder`] [`device`] / `isos` / `templates` / `software` | Werte für `params`: Images wie im Dialog (Demo-Regeln über `device`), ISOs mit Editionen, Vorlagen „Windows anpassen“ mit Optionsschlüsseln, Namen der Software-Bibliothek |
+  | `ui` `action=…` | Fenster lesen und bedienen (siehe „Oberfläche bedienen“), nur mit `remote_ui` |
 
 - **Aufträge starten** (`okula_recovery/remotejobs.py`): `plan_restore`/`plan_install` laufen im Anfrage-Thread
   (lesen Agent `get_info`, NAS, libvirt) und übersetzen `params` in genau die Werte, die `RestoreDialog.on_response`
@@ -2204,11 +2205,48 @@ Code: `okula_recovery/control.py` (Server, Befehle), `okula_recovery/ctl.py` (Be
   Neustart; `_grow_restore` meldet Fehler beim verzögerten Start bzw. beim Vergrössern im Verlauf und Protokoll statt
   per `confirm_error`. `Job.error` enthält den Fehlertext (`job`-Antwort `error`). Von Hand gestartete Aufträge
   verhalten sich wie bisher.
+- **Oberfläche bedienen** (`okula_recovery/remote_ui.py`, Befehl `ui`, Abschnitt 2): nur mit eigener Freigabe
+  `"remote_ui": true` in `config.json` (Standard aus, auch für Lesen – die Fenster zeigen mehr als die übrigen
+  Befehle; ob ein Klick ein echtes Gerät betrifft, ist nicht erkennbar). Nur GTK-Objekte, keine X11-Simulation.
+
+  | `action` | Felder | Wirkung |
+  |---|---|---|
+  | `windows` | – | sichtbare Toplevel-Fenster/Dialoge (ohne Menüs/Tooltips): `id` (stabil solange offen), `type` (Klasse), `title` (MessageDialog: Haupttext), `modal`, `text` (MessageDialog), `parent` |
+  | `tree` | `window` [`depth`] [`rows`] | Widgets mit `path`, `segment`, `depth`, `type`, `text`, `tooltip`, `visible`, `sensitive`, `state` (an/aus, Feldinhalt, Passwort `***`, Auswahl, Fortschritt), Listen mit `rows` (sichtbare Zeilen, höchstens `rows`, Standard 20) |
+  | `click` | `window` `target` | Knopf `clicked()`, Menüeintrag `activate()`, Reiter, Aufklappbereich, Link (`activate-link`) |
+  | `toggle` | `window` `target` `value=on\|off` | Häkchen, Umschalter, Schalter, Option, Menü-Häkchen: `set_active` |
+  | `set` | `window` `target` `value` | Feld `set_text`, Zahl/Regler `set_value` (Bereich geprüft), Auswahl nach Text (`set_active_iter`), Textfeld |
+  | `select` | `window` `target` `value` [`double`] | Zeile über Zelltext (genau, sonst „enthält“; auch zugeklappte Unterzeilen): `set_cursor`, mit `double` `row_activated` |
+  | `tab` | `window` `target` | `Notebook.set_current_page` |
+  | `menu` | `window` `target` [`list`] | Pfad „Datei/Beenden“ in der Menüleiste; sonst Rechtsklick auf die gewählte Zeile |
+  | `wait` | `text` [`timeout`] | wartet (Standard 30 s), bis ein Fenster mit diesem Titel bzw. sichtbaren Text offen ist |
+
+  - **Pfad:** Stufen `Art Beschriftung`, verbunden mit `/`; Stufen sind nur Reiter, Rahmen, Aufklappbereiche,
+    Menüs und Menüknöpfe (Boxen, Grids, Rollbereiche zählen nicht). Arten: Knopf, Häkchen, Option, Umschalter,
+    Schalter, Feld, Zahl, Auswahl, Liste, Textfeld, Menü, Menüknopf, Link, Rahmen, Reiter, Aufklappbereich,
+    Fortschritt, Regler, Text. Felder/Listen ohne eigene Beschriftung heissen nach dem Label davor (Grid links bzw.
+    darüber, Box davor – auch durch ScrolledWindow hindurch), sonst Platzhalter, Spaltentitel, Tooltip, Widget-Name.
+    Doppelte Pfade bekommen `[2]`, `[3]` …; nicht gewählte Reiter und unsichtbare Bereiche erscheinen ohne Inhalt.
+  - **Ziel auflösen:** genauer Pfad → letzte Stufe(n) → Beschriftung → Teil des Pfads; mehrere Treffer → Fehler mit
+    allen Pfaden (ausser genau einer davon ist sichtbar). Unsichtbar bzw. ausgegraut → Fehler.
+  - **Fenster:** ID, `zuletzt` (höchste ID) oder Teil des Titels.
+  - **Modale Dialoge:** Auflösen im Hauptthread (`Server.main`), die Aktion selbst als eigener `idle_add` ohne Warten
+    (höchstens `SETTLE` = 0,5 s). Öffnet sie `dialog.run()`, laufen die nächsten Befehle in dessen verschachtelter
+    Hauptschleife; die Antwort hat dann `finished: false` und listet die offenen Fenster (mit dem Dialog).
+    `Server.headless` wird für `ui` nicht benutzt – die echten Dialoge erscheinen.
+  - **Rechtsklick:** `GdkEventButton` (Taste 3, Mitte der ersten Zelle) als `button-press-event` an die Liste – also
+    derselbe Handler wie mit der Maus; `Gtk.Menu.popup*` ist währenddessen ersetzt, das Menü wird abgefangen statt
+    angezeigt und der Eintrag per `activate()` ausgelöst.
+  - **Protokoll:** jede auslösende Aktion → Tool-Protokoll „(Fernsteuerung) Klick …/Eingabe …/Häkchen …“ mit
+    Fenstertitel (Passwortfelder als `***`); kein Geräteverlauf (Gerät nicht bekannt).
 - **Befehlszeile:** `python3 -m okula_recovery.ctl status | device <Gerät> [N] | jobs | job <ID> [N] [--wait
   [--timeout s]] | job cancel <ID> | job start install|restore <Gerät> --feld wert … [--json '{…}'] [--wait] |
   images [Ordner] | isos | templates | software | automation <Gerät> on|off|cancel |
   vm <Gerät> start|start-agent|shutdown|poweroff | vm <Gerät> snapshot list|create <Name>|revert <Name> |
-  log tail [N]`, dazu `--confirm` und `--json` (ohne folgendes `{…}`: Antwort roh). `--feld-name` → Feld
+  log tail [N] | ui windows | ui tree <Fenster> [--tiefe N] [--zeilen N] | ui click|tab <Fenster> <Ziel> |
+  ui toggle <Fenster> <Ziel> on|off | ui set <Fenster> <Ziel> <Text> | ui select <Fenster> <Liste> <Zeile>
+  [--doppelklick] | ui menu <Fenster> <Pfad> [--liste <Liste>] | ui wait <Text> [--timeout s]`,
+  dazu `--confirm` und `--json` (ohne folgendes `{…}`: Antwort roh). `--feld-name` → Feld
   `feld_name`. `--wait` fragt alle 5 s ab (Standard höchstens 4 h), gibt Auftrag, Fehler und Log-Ende aus.
   Exit-Code 0 = ok bzw. Auftrag „fertig“, 1 = Fehler, Zeitüberschreitung oder Tool/Fernsteuerung nicht erreichbar.
 - **Tests:** `tests/test_control.py` – Server mit gefälschtem Hauptfenster (Rechte, verwaister Socket, fremder
@@ -2216,6 +2254,9 @@ Code: `okula_recovery/control.py` (Server, Befehle), `okula_recovery/ctl.py` (Be
   Verlauf „(Fernsteuerung)“), Befehlszeile (Aufruf, Ausgabe, Exit-Codes). `tests/test_remotejobs.py` –
   Parameterprüfung je Art, Start über die Start-Funktion des Dialogs, Sperre echter Geräte, Listen, `--wait`,
   `restore_starter`/`install_starter` → Arbeitsfunktion, `_after_job` meldet nur ferngesteuerte Fehler im Protokoll.
+  `tests/test_remote_ui.py` – echtes Testfenster (ohne Bildschirm übersprungen): windows, Baum, Pfade, mehrdeutige
+  Ziele, click/toggle/set/select/tab/menu (Menüleiste, Rechtsklick), Passwort `***`, modaler Dialog blockiert nicht,
+  `wait`, Sperre ohne `remote_ui`; Befehlszeile `ui …` (Aufruf, Ausgabe).
 
 ## Tests
 
