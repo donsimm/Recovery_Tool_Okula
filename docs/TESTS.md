@@ -11,9 +11,9 @@ bestätigt.
 > **Ab Version 0.2.0 (I-024 und Ä-002): Agent-Stick neu erstellen und Netzwerkstart neu „Vorbereiten“** – der neue
 > Agent erfasst TPM/Secure Boot.
 
-- [ ] Update: `cd ~/recovery_tool_okula && git pull && sudo ./install.sh`, Tool neu starten
+- [x] Update: `cd ~/recovery_tool_okula && git pull && sudo ./install.sh`, Tool neu starten – ✔ 10.11.
 - [ ] Einstellungen vom alten Server importiert (NAS-Passwort und ggf. Garantie-Schlüssel Dell/HP einmal neu eingeben)
-- [ ] **Agent-Stick neu erstellen** (neuer Agent mit Anpassen, Ordner senden, Countdown) – alte Sticks können das nicht
+- [x] **Agent-Stick neu erstellen** (neuer Agent mit Anpassen, Ordner senden, Countdown) – alte Sticks können das nicht – ✔ 10.11.
 - [ ] Netzwerkstart: Tools → Netzwerkstart (PXE) → **Vorbereiten**, dann Einschalten
 - [ ] Firewall: `sudo nft list ruleset` – leer = nichts zu tun
 
@@ -126,10 +126,10 @@ Geht ohne echte Geräte mit VMs (Plan 06.11.): **Referenz = VM-Win11** neu **von
 - [ ] Gegenprobe: normales (nicht generalisiertes) Image mit „Danach anpassen“ → Log „nicht mit Sysprep vorbereitet“, Windows unverändert
 
 ### 4. Ordner senden
-- [ ] NAS: `Verteilen/Software`, `Verteilen/Test Files`, `Verteilen/Content` sind da; Inhalte über Reiter Dateien hineinziehen
-- [ ] Rechtsklick → Ordner senden → **Software …** (Einträge anhaken, Ä-051) → Windows starten: Einträge unter `Desktop\Software` (auch bei einem zweiten Benutzer)
-- [ ] **Content …** → zwei Projekte → Desktop: `Content\Projekt …`
-- [ ] Erneut senden mit geändertem Inhalt → alter Ordnerinhalt ersetzt, andere Projekte bleiben
+- [x] NAS: `Verteilen/Software`, `Verteilen/Test Files`, `Verteilen/Content` sind da; Inhalte über Reiter Dateien hineinziehen – ✔ 09.12.
+- [x] Rechtsklick → Ordner senden → **Software …** (Einträge anhaken, Ä-051) → Windows starten: Einträge unter `Desktop\Software` (auch bei einem zweiten Benutzer) – ✔ 09.12.
+- [x] **Content …** → zwei Projekte → Desktop: `Content\Projekt …` – ✔ 09.12.
+- [x] Erneut senden mit geändertem Inhalt → alter Ordnerinhalt ersetzt, andere Projekte bleiben – ✔ 09.12.
 - [ ] Windows mit Schnellstart heruntergefahren → klare Meldung „Ruhezustand bzw. Schnellstart“
 - [ ] Grosser Ordner (z. B. 5 GB) → Fortschritt, Dauer notieren: ______
 
