@@ -32,7 +32,7 @@ Frühere Stände: Protokoll unten und `git log`.
    Okuli überträgt sie zu Beginn jeder Sitzung. Klein: Ausführungsrecht `packaging/okula-bitlocker`, BitLocker-Schlüssel
    beim Zusammenführen.
 3. **Ä-054** Prüfung auf sauberen Code: Bericht [REVIEW-2026-12-08.md](REVIEW-2026-12-08.md) (08.12.), Aufräumen in Paketen offen
-   (Paket 3 Hilfetexte erledigt 08.12.); **Ä-049** (`ui.py` aufteilen) dort einordnen.
+   (Paket 1 toter Code und Paket 3 Hilfetexte erledigt 08.12., Paket 2 Kommentare 09.12.); **Ä-049** (`ui.py` aufteilen) dort einordnen.
 4. Am realen Gerät: **B-013** (OEM-Schlüssel), **B-004** (EliteBook UEFI).
 5. Danach neue Funktionen: **I-044** Raspberry Pi (zurückgestellt 08.12.), Datensicherheit (**I-016**, **I-006**,
    **Ä-003**), **I-017** Rescue, **I-011** Multicast.
@@ -306,6 +306,27 @@ Gerätename = Name im Tool.
 ## ✅ Erledigt – Änderungsprotokoll
 
 Neueste zuoberst.
+
+### 09.12.2026
+- **Ä-054 Paket 2 – Kommentare** (Von: Dominik/Okuli, 08.12.; Prompt [Ä-054 Paket 2](prompts/AE-054-2-kommentare.md),
+  Befunde [REVIEW-2026-12-08.md](REVIEW-2026-12-08.md) A 3.x, B 3.x, C 3.x, T-5). Ä-054 bleibt offen (weitere Pakete).
+  Nur Kommentare und Docstrings, Verhalten unverändert. *Code:* Auftragsnummern (B-/Ä-/I-, „Ae-“, R-ui/agent/client/win
+  n) aus Kommentaren und Docstrings in `okula_recovery/` entfernt – vorher rund 880 Nennungen auf rund 600 Zeilen,
+  übrig 1 (Text der `--help`-Ausgabe in `bitlocker_keys.py`, Programmtext, nicht angefasst). Grund in einem Satz
+  behalten, wo er nicht offensichtlich ist; Geschichte („Früher …“, Befunddaten, Uhrzeiten, Quellen) auf den Ist-Zustand
+  gekürzt – die Fakten standen schon in `TECHNIK.md`/`VM.md` (geprüft, nichts nachgetragen). Berichtigt: `distribute.py`
+  (Software „seit/wie vor Ä-051“), Kommentar zu `AMBIGUOUS_FILE` an die richtige Zeile, Spalten-Kommentar in
+  `bios_tab.py` zum `ListStore`, feste Zahlen in Docstrings durch Konstantennamen (`vm.SHUTDOWN_TIMEOUT`,
+  `WAIT_SECONDS`, `GUEST_PING_EVERY`, `RENAME_ATTEMPTS × RENAME_PAUSE`), Docstring `winprofile._utf16_positions`
+  (liefert Versatz, nicht Byte-Position; Umbenennen → Paket 8). Kein „siehe AENDERUNGEN.md“ nötig geworden.
+  *Skripttexte (eigener Commit):* IDs aus den Kommentaren der erzeugten PowerShell-/cmd-Texte in `wintweaks.py`,
+  `software.py`, `winsetup.py` gestrichen (48 Zeilen); keine Meldungs- oder Log-Texte geändert;
+  `test_offline_tweak` prüft den neuen Kommentartext. *Tests:* IDs in Kommentaren/Docstrings von ~60 Testdateien durch
+  Sachbeschreibung ersetzt; Testnamen unverändert (Paket 9); übrig nur Testdaten/erwartete Werte (`test_projekt.py`,
+  `test_startmenue_neuinstallation.py` prüft „B-022“ in den Docs). *Nicht gemacht:* verzögerte Importe begründen (C 3.6,
+  Grund nicht belegt). *Prüfung:* 1140 Tests grün, `pyflakes3` ohne Meldung; AST-Vergleich per Skript in dieser
+  Umgebung nicht ausführbar (Ad-hoc-Python gesperrt) – ersetzt durch Durchsicht von `git diff -U0` (nur Kommentar- und
+  Docstring-Zeilen, an Code-Zeilen nur angehängte Kommentare). Agent-Stick: nur Kommentare geändert, neuer Stick nicht nötig.
 
 ### 08.12.2026
 - **Ä-054 Paket 1 – toter Code** (Von: Dominik/Okuli, 08.12.; Prompt [Ä-054 Paket 1](prompts/AE-054-1-toter-code.md),
