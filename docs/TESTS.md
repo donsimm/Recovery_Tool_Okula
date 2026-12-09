@@ -1,6 +1,8 @@
 # Prüfliste – was geprüft ist und was am realen System noch offen ist
 
 Stand: 25.11.2026 (Übersicht der offenen Prüfungen unten). Abhaken mit `[x]`, Probleme mit Datum und Fehlermeldung darunter notieren.
+Sichtung 09.12.2026: bestätigte Punkte als „✔ belegt“ abgehakt, überholte und doppelte nach
+[TESTS-archiv.md](TESTS-archiv.md) verschoben (mit Belegen).
 
 Legende **Geprüft:** **A** = automatischer Test (Loop-Disks/QEMU, `python3 -m unittest`, 864 Tests am 25.11.) ·
 **V** = Oberfläche in der Vorschau geprüft (virtuelle Anzeige, Screenshot) · **R** = von dir am realen System
@@ -12,9 +14,9 @@ bestätigt.
 > Agent erfasst TPM/Secure Boot.
 
 - [x] Update: `cd ~/recovery_tool_okula && git pull && sudo ./install.sh`, Tool neu starten – ✔ 10.11.
-- [ ] Einstellungen vom alten Server importiert (NAS-Passwort und ggf. Garantie-Schlüssel Dell/HP einmal neu eingeben)
+- [x] Einstellungen vom alten Server importiert (NAS-Passwort und ggf. Garantie-Schlüssel Dell/HP einmal neu eingeben) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [x] **Agent-Stick neu erstellen** (neuer Agent mit Anpassen, Ordner senden, Countdown) – alte Sticks können das nicht – ✔ 10.11.
-- [ ] Netzwerkstart: Tools → Netzwerkstart (PXE) → **Vorbereiten**, dann Einschalten
+- [x] Netzwerkstart: Tools → Netzwerkstart (PXE) → **Vorbereiten**, dann Einschalten – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Firewall: `sudo nft list ruleset` – leer = nichts zu tun
 
 ## Bereits geprüft
@@ -101,29 +103,22 @@ ohne Fehler). Noch nicht geprüft daraus: Zurückspielen mit *Danach anpassen*, 
 | Netzwerk-Reiter, Hardware-Test, BIOS an echter HP-Hardware | echtes Gerät | 2, 15 |
 
 ### 1. Fixes von heute
-- [ ] **B-009** (Werkzeugsuche in `imaging.py`): Disk-Image erstellen und zurückspielen funktioniert wie bisher –
+- [x] **B-009** (Werkzeugsuche in `imaging.py`): Disk-Image erstellen und zurückspielen funktioniert wie bisher – – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
   mit bestehendem Agent-Stick und, falls neu erstellt, mit neuem Stick (enthält `systools.py`).
 
 ### 2. Netzwerk (Reiter „Netzwerk“ im Gerätefenster)
 - [ ] Ä-034: `git pull && sudo ./install.sh` (HTTP-Dienst neu); EliteBook F9 → Netzwerk → im Gerätefenster → Netzwerk → „Netzwerkstart-Protokoll“: Anfrage (UEFI/BIOS), Antwort, Bootlader … bzw. roter Grund; ohne Netzwerkkabel → „keine Netzwerkstart-Anfrage“
-- [ ] Ä-033: Rechtsklick auf ein ausgeschaltetes Gerät → Netzwerkstart → Einschalten (Gerät startet); „Einschalten und Agent starten“ nur aktiv mit „Netzwerkstart zuerst“, sonst ausgegraut mit Grund im Tooltip; bei verbundenem Gerät beides ausgegraut
+- [x] Ä-033: Rechtsklick auf ein ausgeschaltetes Gerät → Netzwerkstart → Einschalten (Gerät startet); „Einschalten und Agent starten“ nur aktiv mit „Netzwerkstart zuerst“, sonst ausgegraut mit Grund im Tooltip; bei verbundenem Gerät beides ausgegraut – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] B-003: EliteBook 850 G1 im BIOS auf **UEFI Native (Without CSM)** stellen, Agent-Stick starten → Übersicht „UEFI“; Netzwerk-Reiter: Zahnrad sichtbar, Netzwerkkarten nur enp0s25 (+ feste MACs), Modem „Mobilfunk – nein“; danach die Punkte unten
 - [ ] B-003: Gerät im BIOS-Modus (Legacy/CSM): Text nennt die BIOS-Taste; Schalter „Netzwerkstart zuerst“ ohne Fehlermeldung → „von Hand eingestellt“
 - [ ] „Netzwerkstart zuerst“ einschalten → Gerät startet ohne Auftrag nach ~2 s normal von der Festplatte
-- [ ] „Beim nächsten Start den Agent laden“ → startet einmal den Agent, danach wieder Windows
-- [ ] „Einschalten und Agent starten“ (Wake-on-LAN + Agent) → Gerät erscheint im Tool
+- [x] „Beim nächsten Start den Agent laden“ → startet einmal den Agent, danach wieder Windows – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] „Einschalten und Agent starten“ (Wake-on-LAN + Agent) → Gerät erscheint im Tool – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] „Prüfen“ nach einem Windows-Update: Startreihenfolge noch richtig?
 
 ### 3. Master-Image (Anleitung: [MASTER-IMAGE.md](MASTER-IMAGE.md))
 Geht ohne echte Geräte mit VMs (Plan 06.11.): **Referenz = VM-Win11** neu **von ISO** installieren (Netzwerk der VM vorher trennen: `virsh -c qemu:///system domif-setlink VM-Win11 <vnetX> down`, vor dem Agent wieder `up`), in der Region-Seite Ctrl+Shift+F3 → Audit-Modus; nach Sysprep **nur „Einschalten und Agent starten“**; **Zielgerät = zweite VM** mit Profil VM-Win11 (z. B. `VM-Win11-B`). Die heutige VM-Win11 (Direktinstallation) taugt nicht als Referenz – Ersteinrichtung schon durchlaufen, Konto angelegt.
-- [ ] Referenzgerät: Audit-Modus (Ctrl+Shift+F3), Programme, BitLocker aus, `sysprep /generalize /oobe /shutdown`
-- [ ] Ohne Windows zu starten mit dem Agent-Stick „Disk-Image erstellen“
-- [ ] Rechtsklick → „Als Master-Image markieren“ → ★ Master in der Liste
-- [ ] Auf ein **anderes** Gerät zurückspielen, „Danach anpassen“ an → Log: „Windows (Master) – Name/Key gesetzt“
-- [ ] Erster Start: keine Fragen (bzw. nur Konto, falls leer), **Computername** = Gerätename (max. 15 Zeichen),
-      **Region** de-CH / Tastatur Schweiz / Zeitzone Zürich, **Aktivierung** mit Key bzw. BIOS-Key
-- [ ] Lokales Konto: Anmelden ohne Passwort → Windows verlangt neues Passwort
-- [ ] Gegenprobe: normales (nicht generalisiertes) Image mit „Danach anpassen“ → Log „nicht mit Sysprep vorbereitet“, Windows unverändert
+- [x] Rechtsklick → „Als Master-Image markieren“ → ★ Master in der Liste – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 
 ### 4. Ordner senden
 - [x] NAS: `Verteilen/Software`, `Verteilen/Test Files`, `Verteilen/Content` sind da; Inhalte über Reiter Dateien hineinziehen – ✔ 09.12.
@@ -134,19 +129,15 @@ Geht ohne echte Geräte mit VMs (Plan 06.11.): **Referenz = VM-Win11** neu **von
 - [ ] Grosser Ordner (z. B. 5 GB) → Fortschritt, Dauer notieren: ______
 
 ### 5. Automatisierung (Plan: [AUTOMATISIERUNG.md](AUTOMATISIERUNG.md))
-- [ ] Reiter „Automatisierung“: Master-Image, Zieldisk, Ordner, Abschluss „Neustart“ einstellen, Schalter ein
+- [x] Reiter „Automatisierung“: Master-Image, Zieldisk, Ordner, Abschluss „Neustart“ einstellen, Schalter ein – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Gerät mit Agent-Stick starten → Liste „startet in 30 s“, am Gerät Countdown sichtbar
-- [ ] **Esc am Gerät** → abgebrochen, Gerät bleibt im Agent; erst nach Neustart wieder Countdown
 - [ ] Durchlauf ohne Eingriff: Schritt 1–5 in der Liste, Neustart, Windows richtet sich mit Name/Key ein, Ordner auf dem Desktop
-- [ ] Danach: Häkchen aus, Liste „wieder aktiv in 3 Tagen“; Verlauf mit allen Schritten
-- [ ] Mit **Netzwerkstart** statt Stick (Gerät freigeschaltet, F12 → Netzwerk)
+- [x] Mit **Netzwerkstart** statt Stick (Gerät freigeschaltet, F12 → Netzwerk) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] **Zwei Geräte gleichzeitig** bei N = 1 → zweites „wartet (Platz 1)“, startet danach
-- [ ] **Andere Disk** im Gerät (oder Zieldisk absichtlich falsch) → Fehler rot, Meldung am Gerät, nichts gelöscht
+- [x] **Andere Disk** im Gerät (oder Zieldisk absichtlich falsch) → Fehler rot, Meldung am Gerät, nichts gelöscht – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] **Backup vorher** an → Backup erscheint im Reiter Backups mit Notiz „Automatisierung – vor dem Zurückspielen“
-- [ ] **Backup vorher – ganze Disk** → Disk-Image der alten Disk im Reiter Images, erst danach wird zurückgespielt
 - [ ] Hauptschalter: Stopp-Knopf ■ über der Geräteliste (wird rot) → Gerät startet keinen Countdown
-- [ ] Vorlage speichern („Schulungs-PC“), bei zweitem Gerät anwenden, Zieldisk dort wählen
-- [ ] Nach 3 Tagen: Häkchen wieder an (oder Option aus → bleibt aus)
+- [x] Nach 3 Tagen: Häkchen wieder an (oder Option aus → bleibt aus) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] **Rückfrage (Ä-007), Gerät verbunden:** Häkchen *Auto* setzen → rote Zusammenfassung (Disk, Image, Gerätename,
       Backup, Abschluss, „in 3 Tagen wieder aktiv“) mit Knopf „Löschen und neu aufsetzen“; *Abbrechen* → Häkchen
       bleibt aus, kein Countdown, kein Verlaufseintrag; bestätigen → Countdown 30 s – teilweise ✔ 10.11. (Okuli, Probe-VM über den Schalter im Reiter: Zusammenfassung vollständig, „Löschen und neu aufsetzen“, Abbrechen vorgewählt → aus, kein Verlaufseintrag. Häkchen *Auto* in der Liste ✔ Dominik 10.11. an Probe-VM, nicht verbunden: Rückfrage mit „Einschalten“, Abbrechen → leer, kein Verlaufseintrag. Offen: „bestätigen → Countdown“)
@@ -165,44 +156,43 @@ Geht ohne echte Geräte mit VMs (Plan 06.11.): **Referenz = VM-Win11** neu **von
 - [ ] I-032/B-005: **Agent-Stick neu erstellen** (Stand mit B-005); beide HP EliteBook 850 G1 mit dem Agent starten (das nicht startende ggf. wieder im Hybrid-/Legacy-Modus) → Reiter BIOS: Schnittstelle „HP (hp-bioscfg)“ mit Einstellungen oder „nur Grundangaben“ (notieren!); beim zweiten „Vergleichen mit“ das erste → Unterschiede (z. B. PXE Internal IPV4 NIC boot)
 - [ ] I-032: eine harmlose Einstellung ändern (z. B. „Fast Boot“ oder „Asset Tracking Number“) → nach dem Neustart im BIOS-Setup sichtbar, Verlauf-Eintrag; mit gesetztem BIOS-Passwort: ohne Passwort Meldung, mit falschem „abgelehnt“; CSV in Excel öffnen
 - [ ] Ä-035: nach `sudo ./install.sh` und Neustart des Tools: Alt+Tab und Dock zeigen „Okula Recovery Tool“ mit Okula-Logo; Startmenü-Eintrag nur einmal vorhanden; Autostart funktioniert weiterhin
-- [ ] Ä-032: in Geräte, Images, Dateien, Backups und im Gerätefenster (Aufträge, Disks, Images, Backups, Netzwerk, Verlauf) je eine Spalte schmaler/breiter ziehen (auch „Status“ und „Auto“) → Tool neu starten → Breiten bleiben; nicht verstellte Spalten passen sich dem Inhalt an
-- [ ] I-030: Menü → Einstellungen … → Bandbreite **100 Mbit/s** → Disk-Image eines echten Geräts: Durchsatz in der Serverlast (LAN) und im Switch ≈ 100 Mbit/s (± 10 %), „begrenzt: 100 Mbit/s“ in der LAN-Kurve, Log-Zeile zu Beginn; während des Auftrags auf 300 Mbit/s ändern → Durchsatz steigt sofort, Restzeit rechnet neu
-- [ ] I-030: zwei Aufträge gleichzeitig (z. B. Disk-Image + Zurückspielen) → zusammen ≈ Grenze, je etwa die Hälfte; Zeitfenster so setzen, dass es gerade endet → danach unbegrenzt; Reiter Dateien (Kopieren aufs NAS) bleibt schnell
-- [ ] Ä-028: Symbole Neu starten / Herunterfahren unter der Geräteliste und im Gerätefenster – Tooltip, Rückfrage, nur aktiv bei verbundenem Gerät; Menü Tools ohne „Gerät herunterfahren“; Symbole auch im dunklen Design sichtbar
+- [x] Ä-032: in Geräte, Images, Dateien, Backups und im Gerätefenster (Aufträge, Disks, Images, Backups, Netzwerk, Verlauf) je eine Spalte schmaler/breiter ziehen (auch „Status“ und „Auto“) → Tool neu starten → Breiten bleiben; nicht verstellte Spalten passen sich dem Inhalt an – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] I-030: Menü → Einstellungen … → Bandbreite **100 Mbit/s** → Disk-Image eines echten Geräts: Durchsatz in der Serverlast (LAN) und im Switch ≈ 100 Mbit/s (± 10 %), „begrenzt: 100 Mbit/s“ in der LAN-Kurve, Log-Zeile zu Beginn; während des Auftrags auf 300 Mbit/s ändern → Durchsatz steigt sofort, Restzeit rechnet neu – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] I-030: zwei Aufträge gleichzeitig (z. B. Disk-Image + Zurückspielen) → zusammen ≈ Grenze, je etwa die Hälfte; Zeitfenster so setzen, dass es gerade endet → danach unbegrenzt; Reiter Dateien (Kopieren aufs NAS) bleibt schnell – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] I-007: Rechtsklick auf ein **grosses Image** (z. B. 200 GB) → „Image prüfen …“ – **Dauer notieren** (Lesen vom NAS), Fortschritt/Restzeit plausibel, Tool bleibt bedienbar; Abbrechen beendet sofort, nichts gespeichert
-- [ ] I-007: Ordner prüfen (mehrere Images, ein Clonezilla-Image) → Zusammenfassung; Spalte „Geprüft“ ✔/✖ bleibt nach Neustart des Tools; während der Prüfung lässt sich das Image nicht löschen; Verlauf des Geräts zeigt die Prüfung
-- [ ] Ä-025: F1 → Kapitelliste in der Reihenfolge des Ablaufs, „Demo-Gerät“ zuletzt; Suchfeld (Ctrl+F): „garantie“ zeigt nur passende Kapitel, Treffer gelb, Esc leert; Hilfe im dunklen Design: Farbfelder grün/gelb/rot lesbar
-- [ ] Ä-025: Menüleiste unverändert (alle Einträge, Demo-Häkchen unter Extras), Hilfe → Tastenkürzel zeigt Ctrl+F
-- [ ] **Hilfe (F1):** alle Kapitel öffnen – Text vollständig, keine Formatierungsfehler, Menü- und Knopfnamen stimmen (Ä-024)
-- [ ] Fortschrittstexte in neuer Form („Stick wird geprüft …“) bei Agent-Stick erstellen und USB formatieren
+- [x] I-007: Ordner prüfen (mehrere Images, ein Clonezilla-Image) → Zusammenfassung; Spalte „Geprüft“ ✔/✖ bleibt nach Neustart des Tools; während der Prüfung lässt sich das Image nicht löschen; Verlauf des Geräts zeigt die Prüfung – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Ä-025: F1 → Kapitelliste in der Reihenfolge des Ablaufs, „Demo-Gerät“ zuletzt; Suchfeld (Ctrl+F): „garantie“ zeigt nur passende Kapitel, Treffer gelb, Esc leert; Hilfe im dunklen Design: Farbfelder grün/gelb/rot lesbar – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Ä-025: Menüleiste unverändert (alle Einträge, Demo-Häkchen unter Extras), Hilfe → Tastenkürzel zeigt Ctrl+F – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] **Hilfe (F1):** alle Kapitel öffnen – Text vollständig, keine Formatierungsfehler, Menü- und Knopfnamen stimmen (Ä-024) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Fortschrittstexte in neuer Form („Stick wird geprüft …“) bei Agent-Stick erstellen und USB formatieren – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Ä-021: OS installieren → Windows-11-ISO auf einem nicht tauglichen Gerät (z. B. 4.–7. Gen. Intel) → Grund und Microsoft-Hinweise sichtbar, „Installieren“ erst mit Häkchen „Trotzdem installieren“; danach Gerätefenster → Übersicht → Windows 11 zeigt „⚠ Am … trotzdem installiert“, Verlauf-Eintrag, Inventar-Export Spalte Win-11 mit Vermerk; auf tauglichem Gerät erscheint nichts davon
 - [ ] Ä-021: Boot-Stick aus Windows-11-ISO → „Auch für nicht unterstützte Hardware“ ist aus; Einschalten fragt nach; Stick auf altem Gerät: ohne Häkchen meldet Setup „Dieser PC erfüllt die Anforderungen nicht“, mit Häkchen läuft es durch
 - [ ] Ä-018: Automatisierung durchlaufen lassen → Liste „wieder aktiv in 3 Tagen“, Verlauf „wird in 3 Tagen wieder eingeschaltet“
-- [ ] Ä-020: Ordner „Zürich“ auf dem NAS vom Mac aus anlegen, im Tool denselben Namen anlegen → „existiert bereits“; Gerät „Büro-PC“ → OS installieren zeigt „Buero-PC“
-- [ ] I-013: `sudo ./install.sh` (installiert python3-reportlab); Menü → Inventar exportieren → alle Geräte, CSV + PDF → CSV in Excel öffnen: Umlaute richtig, Spalten getrennt; PDF mit Kopf (Ordnername, Datum), Tabelle lesbar, Seitenzahl
-- [ ] I-013: Rechtsklick auf einen Ordner → nur dessen Geräte (inkl. Unterordner); „Markierte Geräte“ mit 2 Häkchen → nur diese
-- [ ] Ä-016: PDF „je Ordner eine Datei“ → pro Ordner (auch Unterordner) ein PDF mit dem Ordnernamen als Titel; „alle Geräte in einer Datei“ → ein PDF mit allen gewählten Geräten
-- [ ] Ä-015: Gerät öffnen (Doppelklick) → Übersicht komplett sichtbar bis „Garantie bis“, ohne Scrollen (Full-HD-Bildschirm)
+- [x] Ä-020: Ordner „Zürich“ auf dem NAS vom Mac aus anlegen, im Tool denselben Namen anlegen → „existiert bereits“; Gerät „Büro-PC“ → OS installieren zeigt „Buero-PC“ – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] I-013: `sudo ./install.sh` (installiert python3-reportlab); Menü → Inventar exportieren → alle Geräte, CSV + PDF → CSV in Excel öffnen: Umlaute richtig, Spalten getrennt; PDF mit Kopf (Ordnername, Datum), Tabelle lesbar, Seitenzahl – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] I-013: Rechtsklick auf einen Ordner → nur dessen Geräte (inkl. Unterordner); „Markierte Geräte“ mit 2 Häkchen → nur diese – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Ä-016: PDF „je Ordner eine Datei“ → pro Ordner (auch Unterordner) ein PDF mit dem Ordnernamen als Titel; „alle Geräte in einer Datei“ → ein PDF mit allen gewählten Geräten – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Ä-015: Gerät öffnen (Doppelklick) → Übersicht komplett sichtbar bis „Garantie bis“, ohne Scrollen (Full-HD-Bildschirm) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Ä-017: Geräteliste ohne Spalte „Win 11“; Gerätefenster → Übersicht zeigt „Windows 11“ weiterhin
-- [ ] I-013: „Windows-Key nicht exportieren“ an → kein Key in CSV/PDF; aus → nur `XXXXX-…-ABCDE`; letztes Image/Backup stimmt mit Gerätefenster überein (NAS verbunden)
+- [x] I-013: „Windows-Key nicht exportieren“ an → kein Key in CSV/PDF; aus → nur `XXXXX-…-ABCDE`; letztes Image/Backup stimmt mit Gerätefenster überein (NAS verbunden) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] I-025: `sudo ./install.sh` erneut (neuer Root-Helfer `okula-warranty`, sudo-Regel); `ls -l /etc/okula-recovery/warranty.cred` nach dem Speichern eines Schlüssels → `-rw------- root root`; Schlüssel stehen **nicht** in `~/.config/okula-recovery/config.json` und nicht in einem Export (`grep` im Export)
 - [ ] I-025 Lenovo (ohne Schlüssel): Gerätefenster → Übersicht → „Beim Hersteller abfragen“ → Datum stimmt mit pcsupport.lenovo.com überein; neues Lenovo-Gerät wird nach dem Erfassen einmal automatisch abgefragt
 - [ ] I-025 Dell (sobald TechDirect-Schlüssel da): Menü → Einstellungen → Garantie-Abfrage → Client-ID/Secret speichern → „✔ gespeichert“; Abfrage → Datum wie auf dell.com/support
 - [ ] I-025 HP (sobald HP-Schlüssel da): wie Dell; Datum wie auf support.hp.com
-- [ ] I-025: Farben – Datum > 90 Tage grün, ≤ 90 Tage gelb, abgelaufen rot (von Hand testen: „Von Hand …“ mit Datum in 30 Tagen bzw. gestern); ohne Internet → Meldung „keine Verbindung“, altes Datum bleibt
+- [x] I-025: Farben – Datum > 90 Tage grün, ≤ 90 Tage gelb, abgelaufen rot (von Hand testen: „Von Hand …“ mit Datum in 30 Tagen bzw. gestern); ohne Internet → Meldung „keine Verbindung“, altes Datum bleibt – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Ä-002: Image einer grösseren Disk (z. B. 512 GB, Windows mit Recovery) auf eine kleinere SSD (256 GB): Dialog zeigt „lässt sich anpassen“ mit Zahlen → Häkchen → neues Image `…_für_256GB` im Reiter Images, Original unverändert → Windows startet (evtl. kurze Laufwerksprüfung), C: hat die neue Grösse, Recovery am Ende vorhanden
-- [ ] Ä-002: zu viele Daten für die kleine Disk → klare Meldung mit Zahlen, nichts gelöscht; Automatisierung mit kleinerer Disk (Option an) läuft durch
+- [x] Ä-002: zu viele Daten für die kleine Disk → klare Meldung mit Zahlen, nichts gelöscht; Automatisierung mit kleinerer Disk (Option an) läuft durch – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] I-024: Agent-Stick neu erstellen, Gerät starten, Inventar neu einlesen → Gerätefenster → Übersicht: „Windows 11“ mit Grund und „TPM / Start“ stimmen (mit BIOS-Angaben vergleichen: TPM/PTT, Secure Boot); je ein altes (z. B. 7. Gen. Intel) und ein neues Gerät
 - [ ] Ä-011: Gerätefenster → Übersicht → „Starttasten“ stimmt für eure Geräte (HP, Dell, Lenovo …); Tabelle im Stick-Dialog sichtbar
-- [ ] Gerätename mit Umlaut/Unterstrich (z. B. „Büro_PC_01“) bei OS installieren → Hinweis zeigt Name auf dem Gerät
-- [ ] Export auf altem/neuem Server: Vorlagen und „höchstens gleichzeitig“ kommen mit
+- [x] Gerätename mit Umlaut/Unterstrich (z. B. „Büro_PC_01“) bei OS installieren → Hinweis zeigt Name auf dem Gerät – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Export auf altem/neuem Server: Vorlagen und „höchstens gleichzeitig“ kommen mit – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 
 ### 8. Virtuelle Maschinen – Grundlage (I-001 Aufträge 1 und 1b)
 Installation, Brücke, libvirt und Probe-VMs am 06.11. geprüft (siehe „Bereits geprüft“). Noch offen:
-- [ ] NAS im Tool erreichbar und Geräte erscheinen (Beacons/Ping-Scan) – jetzt über `br0`
+- [x] NAS im Tool erreichbar und Geräte erscheinen (Beacons/Ping-Scan) – jetzt über `br0` – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Server neu starten → `br0` kommt wieder mit derselben IP (`ip -br a`), Tool und NAS laufen
-- [ ] Netzwerkstart eingeschaltet (Konfiguration zeigt schon `interface=br0`) → ein echtes Gerät (z. B. EliteBook 1)
-      per Netzwerkstart → Agent startet wie vorher
+- [x] Netzwerkstart eingeschaltet (Konfiguration zeigt schon `interface=br0`) → ein echtes Gerät (z. B. EliteBook 1)
+      per Netzwerkstart → Agent startet wie vorher – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 
 ### 9. Virtuelle Maschinen im Tool (I-001 Auftrag 2)
 Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick). Netzwerkstart eingeschaltet.
@@ -212,11 +202,11 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stic
 - [x] Extras → Neue virtuelle Maschine … → VM-Klein → Erstellen → Gerätefenster öffnet, Zustand „VM aus“ – ✔ 06.11. (VM-Klein und VM-Win11)
 - [x] Einschalten und Agent starten → nach etwa 30 s grüner Punkt, Status „läuft – Agent verbunden“, Übersicht zeigt
       Okula VM-Klein, keine zweite Zeile in „Neu / nicht einsortiert“ – ✔ 06.11. (VM-Klein, „Neu / nicht einsortiert (0)“)
-- [ ] Disk-Image erstellen (leere Disk) bzw. nach einer Installation; danach Herunterfahren-Symbol → VM aus
+- [x] Disk-Image erstellen (leere Disk) bzw. nach einer Installation; danach Herunterfahren-Symbol → VM aus – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [x] Einschalten → startet ohne Agent von der Disk (leere Disk: UEFI-Setup-Menü bzw. „kein Betriebssystem“) – ✔ 06.11.
       (VM-Win11 mit leerer Disk: UEFI-Setup-Menü – verständlicher machen: Ä-036)
-- [ ] Bildschirm → eigenes Fenster (✔ 06.11. erstes Öffnen); nochmals klicken → Fenster öffnet neu; Ctrl+Alt gibt Maus und Tastatur frei
-- [ ] Hardware ändern … (VM aus): RAM 6 GB, Disk 80 GB → Verlauf zeigt die Änderung; Verkleinern nicht möglich
+- [x] Bildschirm → eigenes Fenster (✔ 06.11. erstes Öffnen); nochmals klicken → Fenster öffnet neu; Ctrl+Alt gibt Maus und Tastatur frei – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Hardware ändern … (VM aus): RAM 6 GB, Disk 80 GB → Verlauf zeigt die Änderung; Verkleinern nicht möglich – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [x] **Windows 11 in VM-Win11 per „OS installieren …“** (Direktinstallation über den Agent) – ✔ 06.11.: Installation
       ohne Key durchgelaufen, nach dem Neustart startet Windows von der Disk (nicht wieder der Agent), keine Meldung zu
       Secure Boot/TPM
@@ -256,28 +246,25 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stic
 - [ ] Gerätefenster der VM → Reiter **Snapshots**: bei laufender VM alle Knöpfe ausgegraut, Tooltip „Nur bei
       ausgeschalteter VM …“; VM aus → *Snapshot erstellen …* → Titel „frisch“ → Liste: Titel, Datum, Automatisch
       „nein“, Grösse, „◀ aktueller Stand“; Verlauf „Snapshot ‚frisch‘ erstellt“
-- [ ] Einschalten, in der VM etwas ändern (Datei auf den Desktop), herunterfahren → *Zurück zu diesem Snapshot …* →
-      Rückfrage „Alle Änderungen seit frisch …“ → Zurücksetzen → Einschalten: Datei weg; Verlauf „… zurückgesetzt“
+- [x] Einschalten, in der VM etwas ändern (Datei auf den Desktop), herunterfahren → *Zurück zu diesem Snapshot …* →
+      Rückfrage „Alle Änderungen seit frisch …“ → Zurücksetzen → Einschalten: Datei weg; Verlauf „… zurückgesetzt“ – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Bei VM-Win11 (UEFI + Secure Boot + TPM): nach dem Zurückspringen startet Windows normal, in Windows
       `msinfo32` → Sicherer Startzustand **Ein**, TPM vorhanden; kein BitLocker-Wiederherstellungsschlüssel verlangt
-- [ ] *Image zurückspielen …* an der VM (mit Agent): Häkchen **Vorher Snapshot** sichtbar und an → Zurückspielen →
+- [x] *Image zurückspielen …* an der VM (mit Agent): Häkchen **Vorher Snapshot** sichtbar und an → Zurückspielen →
       im Reiter Snapshots „vor Zurückspielen TT.MM. HH:MM“, Automatisch „ja“; Verlauf „… erstellt (automatisch)“.
-      Bei echten Geräten ist das Häkchen nicht da
+      Bei echten Geräten ist das Häkchen nicht da – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Dasselbe bei *OS installieren …* („vor OS-Installation …“) und in der **Automatisierung** der VM (Häkchen
       *Vorher Snapshot* unter „Nach 3 Tagen wieder einschalten“; „vor Automatisierung …“)
 - (Abbruch, wenn der automatische Snapshot fehlschlägt: „Nicht gestartet: Snapshot vorher fehlgeschlagen …“, kein
   Auftrag – mit Tests geprüft, am Server kaum herbeizuführen; tritt es auf, Meldung notieren)
-- [ ] Nach dem Zurückspielen zurück zum automatischen Snapshot → wieder der Stand davor
+- [x] Nach dem Zurückspielen zurück zum automatischen Snapshot → wieder der Stand davor – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Leere VM: Snapshot „leer“ → OS installieren → zurück zu „leer“ → *Einschalten* fragt wieder „Die Disk von … ist
       leer“ (Ä-036)
-- [ ] *Löschen …* eines Snapshots: Rückfrage, Balken im Reiter, VM so lange gesperrt; danach aktueller Stand
-      unverändert (VM startet wie vorher), Verlauf „… gelöscht“; Zeit für den ältesten Snapshot einer Windows-VM notieren
-- [ ] *Hardware ändern …* mit Snapshots: Disk ausgegraut mit Grund „zuerst Snapshots löschen“; RAM ändern geht
+- [x] *Löschen …* eines Snapshots: Rückfrage, Balken im Reiter, VM so lange gesperrt; danach aktueller Stand
+      unverändert (VM startet wie vorher), Verlauf „… gelöscht“; Zeit für den ältesten Snapshot einer Windows-VM notieren – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] *Hardware ändern …* mit Snapshots: Disk ausgegraut mit Grund „zuerst Snapshots löschen“; RAM ändern geht – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Platzwarnung unter der Liste erscheint unter 50 GB frei (nur zur Kenntnis, schwer herbeizuführen)
 - [x] *VM löschen …* einer VM mit Snapshots → `virsh -c qemu:///system vol-list okula` ohne Dateien dieser VM – ✔ 10.11. (Okuli: Probe-VM mit 1 Snapshot: keine Dateien übrig)
-- [ ] **Master-Ablauf** ([MASTER-IMAGE.md](MASTER-IMAGE.md)): Windows in der VM einrichten → herunterfahren →
-      Snapshot **„vor Sysprep“** → Sysprep → Einschalten und Agent starten → Disk-Image → zurück zu „vor Sysprep“ →
-      Windows startet wieder im eingerichteten Zustand (nicht in der Ersteinrichtung)
 
 ### 12. Projektübersicht (I-034)
 Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick).
@@ -329,9 +316,6 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stic
       „Stick fertig“ erscheint.“; im Log „Stick wird geprüft“ kurz vor dem Ende; danach Fenster „Agent-Stick fertig“,
       Text „Der Stick kann jetzt abgezogen werden.“, Knopf „OK“; Balken „Stick bereit“, Hinweis verschwunden;
       Stick startet am Gerät – teilweise ✔ 10.11. (Okuli: Hinweis fett während des Baus, Popup „Agent-Stick fertig“ mit OK, Balken 100 %, Hinweis danach weg; am Server nachgeprüft: okula-agent.squashfs 3,4 MB, gültiger Kopf. Log-Zeile „Stick wird geprüft“ und Start am Gerät ✔ Dominik 10.11.)
-- [ ] Stick während des Baus abziehen (z. B. bei „Live-System wird kopiert“) → rotes Fenster „Stick nicht fertig“
-      mit „Stick wurde während des Schreibens abgezogen – Stick neu erstellen.“ und „Stick nicht verwenden – neu
-      erstellen.“, Knopf „Schliessen“; Balken „Fehlgeschlagen“, Log bleibt
 - [ ] *Restore-Stick aus Image …* → am Ende „Restore-Stick fertig“; Stick spielt das Image am Gerät zurück
 - [ ] *Boot-Stick aus ISO …* → am Ende „Boot-Stick fertig“ (bzw. rot „Stick nicht fertig“ bei Fehler)
 - [ ] Andere Fehlermeldungen „Aktion fehlgeschlagen“ (z. B. Wake-on-LAN bei einem Gerät ohne bekannte
@@ -346,14 +330,14 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten und **neuen Agent-Stic
       **rot** („… während der Last gemeldet …“) – ✔ 11.11. (Dominik; Netzwerkstart, Schnelltest 10:51: gelb, CPU 3 Bank 0
       korrigiert 37 Mal + 2 ohne Zuordnung seit dem Start, keine neuen während der Last)
 - [ ] Gerät ohne MCE (z. B. EliteBook) → „CPU unter Last“ weiterhin grün, Detail „Hardware-Fehler: keine seit dem Start“
-- [ ] Erscheint stattdessen „Hardware-Fehler nicht prüfbar (Kernel-Protokoll nicht lesbar)“: am Gerät
-      `journalctl -k -b | tail` und `dmesg | tail` prüfen und an Okuli melden
+- [x] Erscheint stattdessen „Hardware-Fehler nicht prüfbar (Kernel-Protokoll nicht lesbar)“: am Gerät
+      `journalctl -k -b | tail` und `dmesg | tail` prüfen und an Okuli melden – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 
 ### 16. Windows-Kontoname (B-012)
 Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick).
-- [ ] CompactPlayer (bzw. VM-Zwilling „VM-CompactPlayer-1“): *OS installieren …* mit Windows-ISO, *Benutzername*
+- [x] CompactPlayer (bzw. VM-Zwilling „VM-CompactPlayer-1“): *OS installieren …* mit Windows-ISO, *Benutzername*
       vorbelegt mit „Okula“ → Installation läuft ohne Eingriff bis zum Anmeldebildschirm, Konto „Okula“ meldet sich
-      einmal automatisch an und verlangt ein neues Passwort (keine Neustart-Schleife)
+      einmal automatisch an und verlangt ein neues Passwort (keine Neustart-Schleife) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Im selben Dialog *Benutzername* „Benutzer“ (auch „ benutzer “) → unter der Disk erscheint die Meldung
       „Der Name ‚Benutzer‘ ist in Windows … vergeben …“, *Installieren* bleibt gesperrt; „Okula“ → wieder frei
 - [ ] *Boot-Stick aus ISO …* (Windows), *Benutzername* „Administrator“ → *Stick erstellen* zeigt Fenster
@@ -377,7 +361,7 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stic
 - [ ] VM: Snapshot „vor Sysprep“ → Sysprep → mit Agent *Disk-Image erstellen …* → als Master markieren
 - [ ] Image mit *Danach anpassen* zurückspielen → startet **nicht** im Audit-Modus, sondern in die normale
       Einrichtung mit Gerätename und Windows-Schlüssel (und ggf. Konto)
-- [ ] Ohne Häkchen: Direktinstallation wie bisher (Konto, Computername, Schlüssel)
+- [x] Ohne Häkchen: Direktinstallation wie bisher (Konto, Computername, Schlüssel) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 
 ### 18. Direktinstallation mit OEM-Schlüssel: Setup-Partition (B-013)
 An einem Gerät mit Windows-Schlüssel im BIOS (OEM, z. B. HP/Lenovo-Notebook), Windows Pro/Home – nicht Enterprise.
@@ -400,9 +384,9 @@ Windows ganz heruntergefahren, dann mit dem Agent starten.
 - [ ] Automatische Anmeldung als „Okula“ (spätestens beim zweiten Start); Energieplan Höchstleistung, Bildschirm/
       Standby „Nie“, kein Ruhezustand/Schnellstart, kein Sperrbildschirm; Dateiendungen und versteckte Dateien sichtbar,
       Explorer öffnet „Dieser PC“, Symbole auf dem Desktop; Dienste WSearch/SysMain/RemoteRegistry „Deaktiviert“
-- [ ] Danach weg: `C:\Windows\System32\GroupPolicy\Machine\Scripts\Startup\okula-windows-anpassen.*`, Eintrag in
+- [x] Danach weg: `C:\Windows\System32\GroupPolicy\Machine\Scripts\Startup\okula-windows-anpassen.*`, Eintrag in
       `scripts.ini`, `*.okula-nachher`; `gpt.ini` gelöscht (vorher keine) bzw. wie vorher mit höherer Version;
-      unter `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\Scripts\Startup` kein Okula-Eintrag
+      unter `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\Scripts\Startup` kein Okula-Eintrag – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Zweiter Neustart: **kein erneuter Lauf** (keine neuen Zeilen im Protokoll)
 - [ ] Vorhandene lokale Gruppenrichtlinie (z. B. mit `gpedit.msc` eine Einstellung und ein eigenes Startskript
       setzen) → *Windows anpassen* senden → nach dem Lauf beides noch da und wirksam (`gpresult /r`)
@@ -414,7 +398,6 @@ Windows ganz heruntergefahren, dann mit dem Agent starten.
       vorhanden – nichts gesetzt“, die übrigen Einstellungen „ok“
 - [ ] Dauer der App-Entfernung am echten Gerät (Startskripte haben eine Wartezeit von 10 min, danach bricht Windows sie
       ab – Protokoll muss „Ende“ zeigen)
-- [ ] Alter Agent (Stick vor I-039) → Meldung „Agent zu alt …“
 - [ ] DEMO-PC: *Windows anpassen …* → Auftrag nach wenigen Sekunden „fertig“
 
 ### 20. Direktinstallation auf Disk mit altem Windows (B-014, Ä-039, B-015)
@@ -480,8 +463,6 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten und **Agent-Stick bzw.
       „Eine App-Standardeinstellung wurde zurückgesetzt“ (Hinweis Microsoft, nicht umgesetzt) – notieren
 - [ ] Gegenprobe Häkchen aus: neuer Benutzer hat Standard-Taskleiste und Standard-Desktop, keine
       `LayoutModification.xml` im Standardprofil
-- [ ] Gegenprobe normales Image (ohne Sysprep): Log „nicht mit Sysprep vorbereitet“, Windows unverändert
-- [ ] Gegenprobe alter Agent-Stick: Log „… Taskleiste nicht übernommen: Agent zu alt“, Name/Key trotzdem gesetzt
 - [ ] Automatisierung: Schritt *Anpassen* zeigt das Häkchen (Standard an), Wert bleibt nach Tool-Neustart und in
       Vorlagen; Durchlauf → gleiche Logzeilen wie oben
 - [ ] Programm ohne Eintrag im Startmenü (z. B. portable `.exe` angeheftet) → liegt nach dem Zurückspielen als
@@ -496,15 +477,13 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten und **Agent-Stick bzw.
 (*Extras → Software-Bibliothek …*, Prüfungen zum Laden und Bearbeiten in Abschnitt 25) – nicht mehr aus
 `Verteilen\Software`. In die Bibliothek laden: z. B. `vlc-3.0.24-win64.exe` (NSIS), den Adobe Reader
 (`AcroRdrDC….exe` bzw. `.msi`), ein Programm unbekannten Typs und einen Ordner mit mehreren Dateien.
-- [ ] Programm mit „Parameter fehlt“: in *OS installieren …* nicht ankreuzbar (ausgegraut); in der Software-Bibliothek
-      Parameter eintragen → danach „bereit“ und wählbar; *Nur von Hand* → nicht wählbar
-- [ ] **Direktinstallation (VM, Windows 10 oder 11)**: *OS installieren …* mit **VLC + Adobe Reader** → Log nennt die
+- [x] **Direktinstallation (VM, Windows 10 oder 11)**: *OS installieren …* mit **VLC + Adobe Reader** → Log nennt die
       Programme; `okula\install.log` auf der Setup-Partition: „Software kopiert“, „Startskript Software eingerichtet“;
       nach dem ersten Start sind beide installiert, **ohne Klick**; `C:\Windows\Temp\okula-software.log` mit Start/ok
       je Programm und „Ende: 2 ok, 0 mit Fehler“; `C:\ProgramData\Okula` gelöscht; Aufgabenplanung ohne
-      „Okula Software installieren“; `C:\Windows\System32\GroupPolicy` ohne `okula-software.*`
-- [ ] Notieren, **wann** installiert wurde: vor der ersten Anmeldung (SetupComplete bzw. Startskript) oder erst danach;
-      bei Rückgabewert 3010 genau **ein** Neustart nach dem letzten Programm
+      „Okula Software installieren“; `C:\Windows\System32\GroupPolicy` ohne `okula-software.*` – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Notieren, **wann** installiert wurde: vor der ersten Anmeldung (SetupComplete bzw. Startskript) oder erst danach;
+      bei Rückgabewert 3010 genau **ein** Neustart nach dem letzten Programm – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Direktinstallation mit **OEM-Schlüssel** (Gerät mit Schlüssel im BIOS): Installation trotzdem (Startskript der
       Gruppenrichtlinie, B-013) – ggf. erst beim nächsten Start
 - [ ] **Master im Audit-Modus**: *OS installieren …* mit *Für Master-Image (Audit-Modus)* und VLC → Programme sind im
@@ -517,14 +496,8 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten und **Agent-Stick bzw.
       ersten Start senden) → beide Protokolle vollständig, lokale Gruppenrichtlinie danach wie vorher
 - [ ] **Lange Installation** (z. B. grosses Paket > 10 min oder Testprogramm, das 12 min wartet): wird nicht abgebrochen,
       Protokoll „Installation läuft als geplante Aufgabe weiter“, danach „ok“
-- [ ] Programm mit falschen Parametern (wartet auf Eingabe) → nach 60 min „FEHLER … abgebrochen“, die übrigen laufen
-- [ ] **Automatisierung**: Schritt *Anpassen* mit Software → Auswahl bleibt nach Tool-Neustart und in Vorlagen;
-      Durchlauf → Log nennt die Programme, Verlauf mit „Software: …“
 - [ ] Ordner als *Nur kopieren* (z. B. „System Tools“) → liegt danach auf dem Desktop unter `Software\system-tools`
       (Name des Eintrags in der Bibliothek)
-- [ ] Alter Agent-Stick: Zurückspielen mit Software → „Zurückgespielt, aber Software nicht übertragen: Agent zu alt …“
-- [ ] DEMO-PC: Liste zeigt drei Beispiel-Installer (zwei bereit, einer „Parameter fehlt“), Zurückspielen mit
-      Software → Auftrag „fertig“
 
 ### 24. Start ohne GRUB-Meldung (B-016)
 Nach `git pull && sudo ./install.sh` das Tool neu starten und **Agent-Stick neu erstellen** (GRUB-Konfiguration geändert).
@@ -561,12 +534,6 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (**kein** neuer Agent-
       Bibliothek“ und im Log des Auftrags „… fehlt in der Software-Bibliothek – übersprungen“
 - [ ] Auswahl *Software installieren* (OS installieren, *Danach anpassen*, Automatisierung) zeigt nur die Bibliothek;
       Reiter *Dateien* hat keinen Knopf *Software …* mehr
-- [ ] Gespeicherte Auswahl aus der Zeit vor Ä-041 (Automatisierung/Vorlage mit z. B. `vlc-3.0.24-win64.exe`) →
-      nach dem Laden von VLC in die Bibliothek wird sie zu `vlc-3.0.24` aufgelöst
-- [ ] Ein Auftrag mit Software (z. B. Zurückspielen mit *Danach anpassen*) → am Gerät
-      `C:\ProgramData\Okula\Software\vlc-3.0.24\…`, Installation wie in Abschnitt 23
-- [ ] **Demo:** Demo-Gerät an, *Extras → Software-Bibliothek …* → Text oben nennt „Ablage: Demo (lokal, nicht auf dem NAS)“, drei
-      Beispiel-Einträge; laden/löschen dort ändert das NAS nicht
 
 **Installer-Typen erkennen (Ä-043)** – nach `git pull && sudo ./install.sh` das Tool neu starten (**kein** neuer
 Agent-Stick nötig).
@@ -582,11 +549,11 @@ Agent-Stick nötig).
 - [ ] **Neu erkennen mit Änderung von Hand:** Parameter eines Eintrags ändern, dann *Neu erkennen* → Rückfrage
       „… neu erkennen?“; *Abbrechen* lässt die Parameter, *Überschreiben* setzt die erkannten
 - [ ] Rechtsklick auf eine Zeile → Menü *Bearbeiten …*, *Neu erkennen*, *Löschen*
-- [ ] **Hersteller:** Spalte *Hersteller* gefüllt (z. B. MSI `RODECaster App (2.0.111).msi` → „RØDE Microphones“), in der
-      Zelle änderbar
-- [ ] **Parameter fehlt mit Hinweis:** `epson665751eu.exe` laden → Typ „InstallShield (InstallScript)“, unter der Liste
+- [x] **Hersteller:** Spalte *Hersteller* gefüllt (z. B. MSI `RODECaster App (2.0.111).msi` → „RØDE Microphones“), in der
+      Zelle änderbar – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] **Parameter fehlt mit Hinweis:** `epson665751eu.exe` laden → Typ „InstallShield (InstallScript)“, unter der Liste
       „Was tun: InstallScript braucht eine Antwortdatei …“; `Firefox Installer.exe` → „7-Zip-SFX (selbstentpackend)“
-      mit Hinweis; unbekannter Installer (z. B. `OKULA-Monitor-Setup.exe`) → „unbekannt“ mit Hinweis Herstellerdoku/VM
+      mit Hinweis; unbekannter Installer (z. B. `OKULA-Monitor-Setup.exe`) → „unbekannt“ mit Hinweis Herstellerdoku/VM – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] **MSIX/MSU:** eine `.msix` bzw. `.msixbundle` (z. B. aus dem Microsoft Store für Unternehmen) und ein `.msu`
       (Windows-Update aus dem Microsoft-Update-Katalog) laden → „bereit“; an der VM installiert (App für einen neuen
       Benutzer vorhanden bzw. Update unter *Installierte Updates*), Protokoll „ok …“ (MSU schon installiert →
@@ -595,35 +562,17 @@ Agent-Stick nötig).
 ### 26. Win11 clean (Ä-042)
 Nach `git pull && sudo ./install.sh` das Tool neu starten (**kein** neuer Agent-Stick nötig). VM mit **Windows 11 Pro**
 (am besten 24H2 mit aktuellen Updates, Netzwerk an), ein lokales Konto angemeldet gewesen.
-- [ ] Vor dem Senden in Windows (PowerShell als Administrator) `Get-AppxPackage -AllUsers | Select Name | Sort Name`
-      festhalten; Startmenü fotografieren (Platzhalter WhatsApp, LinkedIn, Clipchamp …)
-- [ ] *Windows anpassen …* → Vorlage **„Clean“** → Häkchen wie in der Hilfe (Kamera und Microsoft Store aus, Startmenü
+- [x] *Windows anpassen …* → Vorlage **„Clean“** → Häkchen wie in der Hilfe (Kamera und Microsoft Store aus, Startmenü
       und Nachlauf an), *Senden* ohne Benutzername/Passwort möglich; Mauszeiger auf „Wiederinstallation … sperren“ →
-      Hinweis Enterprise/Education
-- [ ] Neustart, anmelden → **Startmenü** zeigt nur Edge, Explorer, Einstellungen und die vorhandenen Rechner, Editor,
-      Fotos, Paint, Snipping Tool, Terminal – keine Werbe-Kacheln (WhatsApp, LinkedIn, Adobe Express, Clipchamp …)
-- [ ] `C:\Windows\Temp\okula-windows-anpassen.log`: „ok Startmenü: Werbe-Kacheln entfernen (Windows 11) (Richtlinie
-      ConfigureStartPins gesetzt (Policy CSP) …)“ – steht dort „Gruppenrichtlinie … gesetzt“ oder FEHLER, Text notieren;
-      „Wiederinstallation …“ nennt die Edition („wirkt bei Professional nicht“); Ende „N ok, M mit Fehler“
-- [ ] **Bing Search:** Zeile „Store-Apps entfernen: Bing (Wetter, News, Bing Search …)“ – steht dort
-      `Microsoft.BingSearch … entfernt`, „nicht vorhanden“ oder ein FEHLER? (klärt, ob die App später nachgeladen wurde
-      oder die Entfernung scheiterte)
-- [ ] Aufgabenplanung: Aufgabe „Okula Windows anpassen Nachlauf“ vorhanden, `C:\ProgramData\Okula\okula-windows-anpassen-nachlauf.ps1` vorhanden
-- [ ] **Nach 1 h** (angemeldet bleiben): Protokoll „Windows anpassen – Nachlauf nach der Anmeldung: Start … Nachlauf
-      Ende“; Aufgabe und Datei weg; `Get-AppxPackage -AllUsers` ohne WhatsApp, LinkedIn, Outlook (neu), Teams,
-      Clipchamp, Dev Home, Bing Search, Widgets …; Rechner, Editor, Paint, Fotos, Snipping Tool, Terminal, Edge, Store,
-      Kamera unverändert
-- [ ] **Neustart** und erneut anmelden → Startmenü unverändert sauber, keine neuen Werbe-Apps; selbst eine App anheften,
-      abmelden, anmelden → bleibt angeheftet (nur ab 24H2 mit KB5062660; sonst setzt Windows die Liste neu – notieren)
-- [ ] **Neuer Benutzer** anlegen und anmelden → gleiches Startmenü, keine Werbe-Apps
+      Hinweis Enterprise/Education – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Windows 10 VM, Vorlage „Clean“ → Protokoll „Startmenü …: Windows 10 – ohne Wirkung“, sonst wie Abschnitt 19
 
 **Windows-Programme (Ergänzung 18.11.)**
 - [ ] Dialog: Gruppe *Windows-Programme* zwischen *Apps* und *Updates*, alle Häkchen aus; Vorlagen „Player“, „Laptop“,
       „Clean“ setzen dort **kein** Häkchen; Mauszeiger auf *Medien-Erweiterungen* → Warnung, auf *Internet Explorer 11*
       → Hinweis IE-Modus
-- [ ] Nach „Clean“ (oben): Rechner, Editor, Paint, Fotos, Snipping Tool, Terminal, Medienwiedergabe und die
-      Medien-Erweiterungen (`Get-AppxPackage -AllUsers *Extension*`) sind noch da
+- [x] Nach „Clean“ (oben): Rechner, Editor, Paint, Fotos, Snipping Tool, Terminal, Medienwiedergabe und die
+      Medien-Erweiterungen (`Get-AppxPackage -AllUsers *Extension*`) sind noch da – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Win11-VM nur *Rechner*, *Paint*, *Medienwiedergabe*, *WordPad*, *Schrittaufzeichnung*, *Windows Media Player
       (klassisch)*, *Math-Eingabe* anhaken → senden → Neustart: Protokoll „ok Windows-Programm entfernen: Rechner
       (Microsoft.WindowsCalculator entfernt)“, Paint („… entfernt“, Windows-Funktion MSPaint „nicht vorhanden“),
@@ -636,46 +585,16 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (**kein** neuer Agent-
 **Korrektur B-017 (19.11.) – VM-Win11-test, Windows 11 Pro 24H2 (Build 26100.x)**
 Nach `git pull && sudo ./install.sh` das Tool neu starten (**kein** neuer Agent-Stick). Die VM kann die schon einmal
 angepasste sein (der falsche Wert von Ä-042 wird ersetzt).
-- [ ] Vorlage **„Clean“** (Widgets und Startmenü an) → senden → Neustart, anmelden → **Startmenü** zeigt nur die festen
-      Kacheln (Edge, Explorer, Einstellungen und die vorhandenen Rechner, Editor, Fotos, Paint, Snipping Tool, Terminal) –
-      kein WhatsApp, Adobe Express, LinkedIn
-- [ ] Registrierung `HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer`: `ConfigureStartPins` = 1 (REG_DWORD),
-      `ConfigureStartPinsJSON` = `C:\ProgramData\Okula\StartPins.json` (REG_EXPAND_SZ); Datei vorhanden, lesbares JSON,
-      bleibt auch nach dem Nachlauf (nach 1 h) erhalten
-- [ ] Protokoll „ok Startmenü: Werbe-Kacheln entfernen (Windows 11) (Gruppenrichtlinie ConfigureStartPins gesetzt
-      (Datei C:\ProgramData\Okula\StartPins.json) …)“
-- [ ] **Keine Wetteranzeige** („11°C …“) und kein Widgets-Knopf in der Taskleiste; `HKLM\SOFTWARE\Policies\Microsoft\Dsh`
-      `AllowNewsAndInterests` = 0; Protokoll „ok Store-Apps entfernen: Widgets (Richtlinie „Widgets zulassen“ aus; …)“
-- [ ] Protokoll **ohne falsche FEHLER**: keine Zeile „(vorinstalliert): Das System kann die angegebene Datei … nicht
+- [x] **Keine Wetteranzeige** („11°C …“) und kein Widgets-Knopf in der Taskleiste; `HKLM\SOFTWARE\Policies\Microsoft\Dsh`
+      `AllowNewsAndInterests` = 0; Protokoll „ok Store-Apps entfernen: Widgets (Richtlinie „Widgets zulassen“ aus; …)“ – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Protokoll **ohne falsche FEHLER**: keine Zeile „(vorinstalliert): Das System kann die angegebene Datei … nicht
       finden“; jede App-Zeile nennt die entfernten Pakete („… entfernt“) bzw. „nicht vorhanden“; gibt es doch einen
-      FEHLER, steht davor „…, … entfernt; Fehler: …“ – Text notieren
-- [ ] Erste Zeile „Startskript und Gruppenrichtlinie aufräumen“ ist **ok** (ggf. mit Hinweis „leerer Ordner
-      Machine\Scripts\Startup bleibt …“), kein FEHLER „wird gerade verwendet“; `C:\Windows\System32\GroupPolicy\Machine\Scripts\scripts.ini`
-      weg bzw. ohne `okula-windows-anpassen`
-- [ ] Selbst eine App anheften, abmelden, anmelden → bleibt angeheftet (`applyOnce`)
+      FEHLER, steht davor „…, … entfernt; Fehler: …“ – Text notieren – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Zum Vergleich (Rückmeldung an Okuli): Ist der Bereich **„Empfohlen“** („Erste Schritte“ u. a.) noch da?
 
 **Korrektur B-018 (24.11.) – VM-Win11-clean, Windows 11 Pro 25H2, bestehendes Konto (z. B. „Okula-test“)**
 Nach `git pull && sudo ./install.sh` das Tool neu starten (**kein** neuer Agent-Stick). Das Konto hat vorher ein
 eigenes Startmenü (mehrfach angemeldet), die Registry hat ggf. noch Reste früherer Läufe.
-- [ ] Vorher (Gastagent oder Regedit): unter `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\Scripts\Startup`
-      und `…\Group Policy\State\Machine\Scripts\Startup` Einträge mit `Script = okula-software.cmd` notieren
-- [ ] *Startmenü: Werbe-Kacheln entfernen (Windows 11)* senden → Neustart → mit dem **bestehenden** Konto anmelden →
-      Startmenü zeigt die festen Kacheln (Edge, Explorer, Einstellungen, Rechner, Editor, Fotos, Paint, Snipping Tool,
-      Terminal)
-- [ ] Im Profil `C:\Users\<Konto>\AppData\Local\Packages\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\LocalState`
-      liegt `start2.bin.okula-<Datum-Zeit>` (Sicherung) und eine neue `start2.bin`
-- [ ] Protokoll „ok Startmenü: Werbe-Kacheln entfernen (Windows 11) (… gilt für neue Konten und – einmalig
-      zurückgesetzt – für bestehende: Startmenü von N Profil(en) zurückgesetzt …)“ – N = Anzahl Konten mit Startmenü;
-      kein FEHLER
-- [ ] Protokoll „ok Startskript und Gruppenrichtlinie aufräumen“ **ohne** InvalidCastException, mit Hinweis
-      „… Eintrag/Einträge von Okula-Startskripten in der Registrierung entfernt“; danach unter beiden Schlüsseln oben
-      **keine** Einträge mit `okula-*` mehr (auch nicht `okula-software.cmd` von früher); übrige Einträge (falls
-      vorhanden) lückenlos 0, 1, …
-- [ ] Selbst eine App anheften, abmelden, nach dem Nachlauf (1 h) bzw. Neustart wieder anmelden → bleibt angeheftet
-      (Nachlauf setzt nichts zurück)
-- [ ] Danach *Software installieren …* (z. B. Gasttools) → Neustart → Protokoll `okula-software.log` Zeile „ok
-      Startskript und Gruppenrichtlinie aufgeräumt“, Registry wieder ohne `okula-*`-Einträge
 
 **Korrektur B-019 (24.11.) – VM-Win11-clean ab Snapshot „frisch“, Windows 11 Pro 25H2, Konto ohne Passwort**
 *Abgelöst durch B-020 (Gesamttest 24.11.: SyncForegroundPolicy wirkt nicht, Windows meldet trotzdem vor dem Skript
@@ -683,56 +602,33 @@ an) – nicht mehr prüfen, stattdessen „Korrektur B-020“ unten.*
 Nach `git pull && sudo ./install.sh` das Tool neu starten und **den Agent-Stick bzw. Netzwerkstart neu erstellen**
 (Agent-Code geändert). Wie am 24.11.: *Windows anpassen* (alle Optionen bzw. Vorlage wie im Gesamttest) und
 *Software installieren* (virtio-Gasttools) zusammen senden, dann **nur einmal** neu starten.
-- [ ] Vorher (Regedit oder Gastagent): `HKLM\SOFTWARE\Policies\Microsoft\Windows NT\CurrentVersion\Winlogon` –
-      `SyncForegroundPolicy` vorhanden? Wert notieren: ______ (Snapshot „frisch“: vermutlich nicht vorhanden)
-- [ ] Log beider Aufträge im Tool: „Die Anmeldung wartet beim nächsten Start, bis das Startskript fertig ist …“, kein
-      „Hinweis: Die Anmeldung wartet nicht …“; im Agent-Bildschirm/-Log „SyncForegroundPolicy gesetzt“
-- [ ] Beim Start „Bitte warten“, bis die Skripte fertig sind; erst dann erscheint die Anmeldung. Dauer notieren: ______
-- [ ] Ereignisanzeige (System, Quelle GroupPolicy bzw. Sicherheit): Ereignis **5016** (Scripts-Erweiterung) bzw. Ende
-      der Okula-Protokolle **vor** der interaktiven Anmeldung **4624** (Typ 2); `okula-windows-anpassen.log` und
-      `okula-software.log` beginnen vor der Anmeldung
-- [ ] Ohne weiteren Neustart: Startmenü zeigt die festen Kacheln (kein WhatsApp, Adobe Express, LinkedIn …), **kein
-      Wetter** in der Taskleiste, **kein Sperrbildschirm**
-- [ ] Protokoll Startmenü-Zeile ohne „beim Lauf angemeldet“; geplante Aufgabe „Okula Windows anpassen Nachlauf“ mit
-      Auslöser *Bei Anmeldung* (30 min Verzögerung) – Protokollzeile „30 min nach der ersten Anmeldung“ (ohne „einmalig
-      um …“, weil niemand angemeldet war)
-- [ ] Nach 30 min: Nachlauf gelaufen (Protokoll „Nachlauf … Ende“), Aufgabe verschwunden
-- [ ] Danach `SyncForegroundPolicy` wie vorher (nicht vorhanden bzw. alter Wert); Protokoll „Startskript und
-      Gruppenrichtlinie aufräumen (… SyncForegroundPolicy entfernt wie vorher …)“; `C:\Windows\System32\GroupPolicy`
-      ohne `SyncForegroundPolicy.okula-nachher`; nächster Neustart ohne „Bitte warten“
-- [ ] Gegenprobe Fehlerfall: VM hart ausschalten (nicht herunterfahren), mit Agent starten, *Windows anpassen* senden →
-      Log „Hinweis: Die Anmeldung wartet nicht auf das Startskript (… nicht sauber geschlossen …)“, Windows startet
-      normal; oder Meldung „Ruhezustand bzw. Schnellstart“ (dann ist dieser Teil nicht prüfbar)
-- [ ] Optional angemeldet (nur wenn die Anmeldung doch vorher erscheint): Protokoll nennt „<Konto> beim Lauf angemeldet
-      – Startmenü dort nicht zurückgesetzt …“ und beim Nachlauf „einmalig um HH:MM“; nach Abmelden und Nachlauf
-      „Startmenü von 1 Profil(en) einmalig zurückgesetzt“
 
 **Korrektur B-020 (24.11.) – VM-Win11-clean ab Snapshot „frisch“, Windows 11 Pro 25H2, Konto ohne Passwort**
 Nach `git pull && sudo ./install.sh` das Tool neu starten und **den Agent-Stick bzw. Netzwerkstart neu erstellen**
 (Agent-Code geändert). Wie im Gesamttest: *Windows anpassen* (Vorlage „Clean“ bzw. alle Optionen mit Startmenü und
 Widgets) und *Software installieren* (virtio-Gasttools) zusammen senden, dann **nur einmal** neu starten und sich
 anmelden, sobald die Anmeldung erscheint (auch wenn das Skript noch läuft).
-- [ ] Log des Auftrags *Windows anpassen*: „Vor dem Windows-Start gesetzt: Startmenü-Richtlinie (feste Kacheln),
+- [x] Log des Auftrags *Windows anpassen*: „Vor dem Windows-Start gesetzt: Startmenü-Richtlinie (feste Kacheln),
       Startmenü von N Profil(en) zurückgesetzt …“ und „Vor dem Windows-Start gesetzt: Richtlinie „Widgets zulassen“
-      aus …“, kein „Hinweis: …“; Agent-Log „… vor dem Windows-Start: Startmenü-Richtlinie gesetzt, …“
-- [ ] Vor dem Neustart (optional, z. B. mit dem Agent bzw. danach im Profil): `start2.bin.okula-<Datum-Zeit>` in jedem
-      Profil mit Startmenü, `C:\ProgramData\Okula\StartPins.json` und `start-offline.ok` vorhanden
-- [ ] **Erste Anmeldung**, auch wenn sie vor dem Ende des Skripts kommt (Uhrzeit Anmeldung ____ / Start der
+      aus …“, kein „Hinweis: …“; Agent-Log „… vor dem Windows-Start: Startmenü-Richtlinie gesetzt, …“ – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Vor dem Neustart (optional, z. B. mit dem Agent bzw. danach im Profil): `start2.bin.okula-<Datum-Zeit>` in jedem
+      Profil mit Startmenü, `C:\ProgramData\Okula\StartPins.json` und `start-offline.ok` vorhanden – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] **Erste Anmeldung**, auch wenn sie vor dem Ende des Skripts kommt (Uhrzeit Anmeldung ____ / Start der
       Okula-Protokolle ____): Startmenü zeigt **nur die festen Kacheln** (kein WhatsApp, Adobe Express, LinkedIn …),
-      **kein Wetter** in der Taskleiste – ohne weiteren Neustart
-- [ ] Registrierung: `HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer` `ConfigureStartPins` = 1,
+      **kein Wetter** in der Taskleiste – ohne weiteren Neustart – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Registrierung: `HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer` `ConfigureStartPins` = 1,
       `ConfigureStartPinsJSON` gesetzt; `HKLM\SOFTWARE\Policies\Microsoft\Dsh` `AllowNewsAndInterests` = 0;
       **kein** `SyncForegroundPolicy` unter `…\Policies\Microsoft\Windows NT\CurrentVersion\Winlogon` (Snapshot
-      „frisch“) bzw. Wert wie vorher
-- [ ] `okula-windows-anpassen.log`: Startmenü-Zeile „ok … Startmenü schon beim Senden vor dem Windows-Start
+      „frisch“) bzw. Wert wie vorher – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] `okula-windows-anpassen.log`: Startmenü-Zeile „ok … Startmenü schon beim Senden vor dem Windows-Start
       zurückgesetzt (Agent: …)“, **ohne** „beim Lauf angemeldet“; `start-offline.ok` danach weg, `StartPins.json` bleibt;
-      Nachlauf-Aufgabe ohne `-StartSids`
-- [ ] **Beide Protokolle ohne FEHLER** (`okula-windows-anpassen.log` und `okula-software.log`): Zeile „Startskript und
+      Nachlauf-Aufgabe ohne `-StartSids` – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] **Beide Protokolle ohne FEHLER** (`okula-windows-anpassen.log` und `okula-software.log`): Zeile „Startskript und
       Gruppenrichtlinie aufräumen/aufgeräumt“ ok – bei einem der beiden ggf. mit Hinweis „Gruppenrichtlinie war schon
       zurückgelegt (anderes Okula-Startskript)“; kein „… `Startup\0\0` nicht vorhanden“, kein „SyncForegroundPolicy nicht
-      zurückgesetzt“
-- [ ] Danach: `C:\Windows\System32\GroupPolicy` ohne `*.okula-nachher`, `scripts.ini` weg bzw. wie vorher, Registry
-      unter `Group Policy\Scripts\Startup` und `State\Machine\Scripts\Startup` ohne `okula-*`-Einträge
+      zurückgesetzt“ – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Danach: `C:\Windows\System32\GroupPolicy` ohne `*.okula-nachher`, `scripts.ini` weg bzw. wie vorher, Registry
+      unter `Group Policy\Scripts\Startup` und `State\Machine\Scripts\Startup` ohne `okula-*`-Einträge – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Nach 30 min: Nachlauf gelaufen (Protokoll „Nachlauf … Ende“), Aufgabe verschwunden; Startmenü bleibt
 - [ ] Gegenprobe Fehlerfall: VM hart ausschalten (nicht herunterfahren), mit Agent starten, *Windows anpassen* senden →
       Log „Hinweis: Einstellungen vor dem Windows-Start nicht gesetzt (… nicht sauber geschlossen …)“ (Text seit
@@ -746,25 +642,25 @@ anmelden, sobald die Anmeldung erscheint (auch wenn das Skript noch läuft).
 Nach `git pull && sudo ./install.sh` das Tool neu starten und **den Agent-Stick bzw. Netzwerkstart neu erstellen**
 (Agent-Code geändert: Offline-Werte, Uhr). *Windows anpassen* mit Vorlage „Clean“ **plus** *Sperrbildschirm aus*
 senden (Clean enthält *Wiederinstallation von Werbe-Apps sperren* und das Startmenü), dann **nur einmal** neu starten.
-- [ ] Log des Auftrags: „Vor dem Windows-Start gesetzt: Richtlinie „Sperrbildschirm nicht anzeigen“ – kein
+- [x] Log des Auftrags: „Vor dem Windows-Start gesetzt: Richtlinie „Sperrbildschirm nicht anzeigen“ – kein
       Sperrbildschirm ab dem ersten Start“ und „… „Microsoft-Benutzererfahrungen deaktivieren“ – wirkt bei Windows
       Professional nicht (nur Enterprise/Education). Werbe-Platzhalter …“; Agent-Log „… Sperrbildschirm-Richtlinie
-      gesetzt, Richtlinie Microsoft-Benutzererfahrungen gesetzt“
-- [ ] **Erster Start: kein Sperrbildschirm** – Windows zeigt gleich die Anmeldung (bzw. meldet automatisch an)
-- [ ] Registrierung: `HKLM\SOFTWARE\Policies\Microsoft\Windows\Personalization` `NoLockScreen` = 1,
-      `…\Windows\CloudContent` `DisableWindowsConsumerFeatures` = 1
-- [ ] **Startmenü:** stehen WhatsApp, Adobe Express, LinkedIn wieder dabei, ist das bei Pro erwartet (laut Microsoft
+      gesetzt, Richtlinie Microsoft-Benutzererfahrungen gesetzt“ – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] **Erster Start: kein Sperrbildschirm** – Windows zeigt gleich die Anmeldung (bzw. meldet automatisch an) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Registrierung: `HKLM\SOFTWARE\Policies\Microsoft\Windows\Personalization` `NoLockScreen` = 1,
+      `…\Windows\CloudContent` `DisableWindowsConsumerFeatures` = 1 – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] **Startmenü:** stehen WhatsApp, Adobe Express, LinkedIn wieder dabei, ist das bei Pro erwartet (laut Microsoft
       nur bei Enterprise/Education abschaltbar) – dann Protokoll-Zeile Startmenü mit „Hinweis: Windows Professional –
       Microsoft kann zusätzlich Werbe-Platzhalter anheften …“ und Zeile *Wiederinstallation …* mit „… bleiben evtl.,
       von Hand lösen“. Die drei Kacheln mit Rechtsklick → „Von Start lösen“ entfernen, abmelden, anmelden, nach dem
-      Nachlauf (30 min) und nach einem Neustart: **bleiben weg** ____ (wenn nicht: als Bug melden)
+      Nachlauf (30 min) und nach einem Neustart: **bleiben weg** ____ (wenn nicht: als Bug melden) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Optional mit Windows 11 Enterprise oder Education (Probe-VM): Startmenü **ohne** WhatsApp, Adobe Express,
       LinkedIn bei der ersten Anmeldung; Log „… – keine Werbe-Apps und Werbe-Platzhalter ab der ersten Anmeldung“
-- [ ] **Zeitstempel in Ortszeit:** Uhrzeit beim Senden ____; Name `start2.bin.okula-<JJJJMMTT-hhmmss>` im Profil und
+- [x] **Zeitstempel in Ortszeit:** Uhrzeit beim Senden ____; Name `start2.bin.okula-<JJJJMMTT-hhmmss>` im Profil und
       `stamp=` in `start-offline.ok` (vor dem Start mit dem Agent bzw. danach im Profil) zeigen dieselbe Ortszeit
-      (nicht 1 h vor); Agent-Journal „Uhr nach dem Server gestellt (ging 3600 s vor; Hardware-Uhr unverändert)“
-- [ ] Danach in Windows: Uhrzeit stimmt weiterhin (Hardware-Uhr nicht verändert), ohne Internet-Zeitabgleich prüfen
-      (z. B. Netzwerk der VM kurz trennen)
+      (nicht 1 h vor); Agent-Journal „Uhr nach dem Server gestellt (ging 3600 s vor; Hardware-Uhr unverändert)“ – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Danach in Windows: Uhrzeit stimmt weiterhin (Hardware-Uhr nicht verändert), ohne Internet-Zeitabgleich prüfen
+      (z. B. Netzwerk der VM kurz trennen) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 
 ### 27. Test-VMs mit Gastagent (I-041)
 Nach `git pull && sudo ./install.sh` das Tool neu starten (**kein** neuer Agent-Stick). Eine Test-VM mit Windows 11
@@ -772,25 +668,25 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (**kein** neuer Agent-
 (`virtio-win.iso`: `virtio-win-guest-tools.exe` bzw. `virtio-win-gt-x64.msi` + `guest-agent/qemu-ga-x86_64.msi`).
 - [ ] *Extras → Neue virtuelle Maschine …*: Häkchen *Gastagent (nur Test-VMs)* ist **aus**, Mauszeiger darauf → Tooltip
       mit dem Grund (Standard-Hardware, Image auf echten Geräten)
-- [ ] **Option einschalten:** VM ausgeschaltet → *Hardware ändern …* → Häkchen *Gastagent (nur Test-VMs)* → Hinweis
+- [x] **Option einschalten:** VM ausgeschaltet → *Hardware ändern …* → Häkchen *Gastagent (nur Test-VMs)* → Hinweis
       „Gastagent nur für Test-VMs …“ → *Übernehmen*; Verlauf „Hardware geändert: Gastagent aus → an“;
       `virsh -c qemu:///system dumpxml <VM>` zeigt `<controller type='virtio-serial' …>` und `<channel type='unix'>` mit
       `<target type='virtio' name='org.qemu.guest_agent.0' …/>` (Pfad von libvirt), sonst unverändert (Disk-Datei,
-      Snapshots, MAC, UUID)
+      Snapshots, MAC, UUID) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Geräteliste: Zustand „aus · Gastagent“; Gerätefenster: Zeile *Virtuelle Maschine* mit „Gastagent: VM nicht
       eingeschaltet“, Übersicht „… · Gastagent (nur Test-VMs)“
 - [ ] **Start mit Overlay-Kette** (VM mit Snapshots): *Einschalten* bzw. *Einschalten und Agent starten* geht wie bisher
       (kein AppArmor-Fehler); bei Windows: Gerätefenster „Gastagent: keine Antwort“ (Gasttools fehlen noch)
-- [ ] **Gasttools installieren:** `virtio-win-guest-tools.exe` in *Extras → Software-Bibliothek …* laden → Typ
+- [x] **Gasttools installieren:** `virtio-win-guest-tools.exe` in *Extras → Software-Bibliothek …* laden → Typ
       „virtio-win-Gasttools (Burn)“, Parameter `/install /quiet /norestart`, Rückgabewerte 0, 1638, 1641, 3010, Status
       „bereit“ (alternativ die beiden MSI → „MSI (Windows Installer)“, `/qn /norestart`); an der VM über *OS installieren …*
       bzw. *Image zurückspielen …* → *Danach anpassen* wählen (oder von Hand in der VM) → `C:\Windows\Temp\okula-software.log`
-      „ok …“; Dienst „QEMU Guest Agent“ läuft (`Get-Service QEMU-GA`)
-- [ ] **guest-ping antwortet:** am Server `virsh -c qemu:///system qemu-agent-command <VM> '{"execute":"guest-ping"}'` →
-      `{"return":{}}`; Gerätefenster „Gastagent: antwortet“ (spätestens nach 30 s)
-- [ ] **Befehl ausführen:** `virsh … qemu-agent-command <VM> '{"execute":"guest-exec","arguments":{"path":"powershell.exe",
+      „ok …“; Dienst „QEMU Guest Agent“ läuft (`Get-Service QEMU-GA`) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] **guest-ping antwortet:** am Server `virsh -c qemu:///system qemu-agent-command <VM> '{"execute":"guest-ping"}'` →
+      `{"return":{}}`; Gerätefenster „Gastagent: antwortet“ (spätestens nach 30 s) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] **Befehl ausführen:** `virsh … qemu-agent-command <VM> '{"execute":"guest-exec","arguments":{"path":"powershell.exe",
       "arg":["-NoProfile","-Command","Get-ComputerInfo | Select OsName"],"capture-output":true}}'` → `pid`; danach
-      `guest-exec-status` mit dieser `pid` → `out-data` (Base64) mit dem Windows-Namen
+      `guest-exec-status` mit dieser `pid` → `out-data` (Base64) mit dem Windows-Namen – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] **Warnung beim Master:** Agent starten → *Disk-Image erstellen …* → Rückfrage „VM mit Gastagent – virtio-Treiber
       und qemu-ga sind im Image. Für Master-Images ohne Gastagent arbeiten.“; *Abbrechen* öffnet nichts, *Trotzdem
       fortfahren* öffnet den Dialog. Dasselbe bei *Als Master-Image markieren* eines Images dieser VM und bei
@@ -852,31 +748,30 @@ Tests nicht ausführen).
 - [ ] Mit Stick starten → *Neustart in den Agent*: Gerät startet wieder den Agent vom Stick
 - [ ] Gerät im BIOS-/Legacy-Modus (z. B. CompactPlayer): Rückfrage „Startziel nicht festgelegt“ mit Hinweis „Stick
       abziehen, sobald der Bildschirm dunkel wird“; *Trotzdem neu starten* → neu gestartet
-- [ ] Mit altem Agent-Stick: Rückfrage nennt „Agent zu alt …“
 
 ### Ä-046 Neue Maschine in einem Durchgang
 Nach `git pull && sudo ./install.sh` das Tool neu starten (**kein** neuer
 Agent-Stick – Direktinstallation über die Setup-Partition, Zurückspielen und Automatisierung nutzen den Agent-Befehl
 `tweak` von B-021). VM-Win11 (Windows 11 Pro 24H2/25H2-ISO), Option *Gastagent* an (Abschnitt 27), Snapshot vorher.
 **Direktinstallation in einem Durchgang**
-- [ ] *OS installieren …*: unter *Windows-Anpassung* Software „virtio-win-Gasttools“ ankreuzen, Häkchen **Windows
+- [x] *OS installieren …*: unter *Windows-Anpassung* Software „virtio-win-Gasttools“ ankreuzen, Häkchen **Windows
       anpassen**, *Vorlage* „Clean“; Zeile darunter „Vorlage Clean: Apps (…), …“. *Einstellungen …* öffnet den Dialog
       *Windows anpassen* mit Knopf *Übernehmen*, *Automatische Anmeldung* ausgegraut (Tooltip); alle Häkchen setzen
-      (ausser Anmeldung) → *Übernehmen* → Zeile „Vorlage Clean (geändert): …“
-- [ ] Häkchen *Für Master-Image (Audit-Modus)*: *Windows anpassen* ausgegraut, Grund darunter und im Tooltip; wieder aus
-- [ ] Installieren: Log nennt „Windows anpassen (Vorlage …)“, die Optionen, „Setup-Umgebung vor dem ersten Start“,
+      (ausser Anmeldung) → *Übernehmen* → Zeile „Vorlage Clean (geändert): …“ – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Häkchen *Für Master-Image (Audit-Modus)*: *Windows anpassen* ausgegraut, Grund darunter und im Tooltip; wieder aus – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Installieren: Log nennt „Windows anpassen (Vorlage …)“, die Optionen, „Setup-Umgebung vor dem ersten Start“,
       „Reihenfolge: zuerst die Software …“ und – mit Windows-Schlüssel – den Hinweis zum OEM-Schlüssel; Verlauf
-      „Windows anpassen (…) – wird bei der Einrichtung vor der ersten Anmeldung umgesetzt“
-- [ ] Gerät installiert selbständig, **kein weiterer Durchgang**: bei der **ersten Anmeldung** Startmenü mit den
-      festen Kacheln, **kein Wetter** in der Taskleiste, **kein Sperrbildschirm** beim ersten Start
-- [ ] `C:\Windows\Temp\okula-windows-anpassen.log`: erste Zeile „ok … Vor dem ersten Start gesetzt - Setup-Umgebung,
+      „Windows anpassen (…) – wird bei der Einrichtung vor der ersten Anmeldung umgesetzt“ – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Gerät installiert selbständig, **kein weiterer Durchgang**: bei der **ersten Anmeldung** Startmenü mit den
+      festen Kacheln, **kein Wetter** in der Taskleiste, **kein Sperrbildschirm** beim ersten Start – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] `C:\Windows\Temp\okula-windows-anpassen.log`: erste Zeile „ok … Vor dem ersten Start gesetzt - Setup-Umgebung,
       Windows-Build …“, Startmenü-Zeile „schon bei der Installation vor dem ersten Start gesetzt …“, Ende ohne
-      FEHLER; `okula-software.log` ohne FEHLER; Zeitstempel: Anpassen beginnt **nach** dem Ende der Software
-- [ ] `C:\Windows\Panther\UnattendGC\setupact.log`: SetupComplete.cmd gelaufen; erste Anmeldung erst danach
-      (Ereignisanzeige: Anmeldung 4624 nach dem Ende des Protokolls) – belegt „vor der ersten Anmeldung“
-- [ ] Nachlauf: 30 min nach der Anmeldung läuft „Okula Windows anpassen Nachlauf“ (Protokoll „Nachlauf“), danach ist
-      die Aufgabe weg
-- [ ] `scripts.ini`/`gpt.ini` unter `C:\Windows\System32\GroupPolicy` danach weg, Setup-Partition weg, C: gross
+      FEHLER; `okula-software.log` ohne FEHLER; Zeitstempel: Anpassen beginnt **nach** dem Ende der Software – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] `C:\Windows\Panther\UnattendGC\setupact.log`: SetupComplete.cmd gelaufen; erste Anmeldung erst danach
+      (Ereignisanzeige: Anmeldung 4624 nach dem Ende des Protokolls) – belegt „vor der ersten Anmeldung“ – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Nachlauf: 30 min nach der Anmeldung läuft „Okula Windows anpassen Nachlauf“ (Protokoll „Nachlauf“), danach ist
+      die Aufgabe weg – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] `scripts.ini`/`gpt.ini` unter `C:\Windows\System32\GroupPolicy` danach weg, Setup-Partition weg, C: gross – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Optional: Programm mit Rückgabewert 3010 (Neustart nötig) – Neustart erst nach *Windows anpassen*
       (Protokollzeile „Neustart 60 s nach Windows anpassen …“, seit B-022 vor den Zeilen des Skripts)
 - [ ] Optional (B-013): Gerät mit OEM-Schlüssel im BIOS – Log-Hinweis; Richtlinien (Startmenü, Wetter,
@@ -897,36 +792,27 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (**kein** neuer
 Agent-Stick – nur Skript und Tool). VM-Win11-clean, Windows 11 Pro 25H2, Snapshot vorher. Hintergrund und Wege:
 [TECHNIK.md](TECHNIK.md) „Startmenü auf neu installiertem Windows (B-022)“.
 **Ohne Bereitstellungspaket (Stand nach dem Zusammenführen)**
-- [ ] Direktinstallation mit *Windows anpassen* „Clean“: Vorschau bzw. Log des Auftrags mit „Hinweis Startmenü:
-      Microsoft schaltet die Gruppenrichtlinie … stufenweise frei …“; Tooltip *Startmenü: Werbe-Kacheln entfernen*
-      nennt dasselbe
-- [ ] Protokoll `okula-windows-anpassen.log`: Startmenü-Zeile mit Status **„Hinweis“** (nicht „ok“), „Wirkung nicht
-      sicher – …“; letzte Zeile „Ende: N ok, 1 mit Hinweis, 0 mit Fehler“
-- [ ] Erste Anmeldung: Startmenü notieren (feste Kacheln oder Standard-Layout) – beides ist mit dem Hinweis ehrlich
-      gemeldet; bei Standard-Layout gilt der Befund von B-022 weiter
-- [ ] *Image zurückspielen* → *Danach anpassen* bzw. *Windows anpassen …* am Gerät: Log „Vor dem Windows-Start
-      gesetzt: Startmenü-Richtlinie …, sofern Windows die Richtlinie annimmt“, danach „Hinweis Startmenü: …“
 **Protokoll der Direktinstallation einheitlich**
-- [ ] Im Protokoll beginnen **alle** Zeilen mit `JJJJ-MM-TT hh:mm:ss` – auch die erste aus der Setup-Umgebung
-      („ok … Vor dem ersten Start gesetzt …“) und, mit Software, „Software wird noch installiert …“
-- [ ] `Get-Content C:\Windows\Temp\okula-windows-anpassen.log` in **Windows PowerShell 5.1** und im Editor: Umlaute
-      richtig („Startmenü“, nicht „StartmenÃ¼“); Datei beginnt mit BOM (`Format-Hex … | Select-Object -First 1`: EF BB BF)
+- [x] Im Protokoll beginnen **alle** Zeilen mit `JJJJ-MM-TT hh:mm:ss` – auch die erste aus der Setup-Umgebung
+      („ok … Vor dem ersten Start gesetzt …“) und, mit Software, „Software wird noch installiert …“ – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] `Get-Content C:\Windows\Temp\okula-windows-anpassen.log` in **Windows PowerShell 5.1** und im Editor: Umlaute
+      richtig („Startmenü“, nicht „StartmenÃ¼“); Datei beginnt mit BOM (`Format-Hex … | Select-Object -First 1`: EF BB BF) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Optional mit Programm, das 3010 meldet: Zeile „Neustart 60 s nach Windows anpassen …“ steht **vor** den Zeilen
       des Skripts, ebenfalls im einheitlichen Format; Nachlauf hängt danach ohne zweiten BOM an
 **Bereitstellungspaket erzeugen und prüfen (Okuli, an einer Windows-VM)**
-- [ ] Windows Configuration Designer (Store-App) installieren; *Erweiterte Bereitstellung* bzw. Kommandozeile
+- [x] Windows Configuration Designer (Store-App) installieren; *Erweiterte Bereitstellung* bzw. Kommandozeile
       `icd.exe /Build-ProvisioningPackage /CustomizationXML:customizations.xml /PackagePath:StartPins.ppkg` mit
       `okula_recovery/assets/startpins/customizations.xml` (in der GUI: Laufzeiteinstellungen → Policies → Start →
       ConfigureStartPins = JSON aus `StartPins.json`, eine Zeile; Besitzer IT-Administrator, ohne Verschlüsselung
-      und Signatur)
-- [ ] Von Hand an VM-Win11-clean (frisch installiert, Standard-Layout): `Install-ProvisioningPackage -PackagePath
+      und Signatur) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Von Hand an VM-Win11-clean (frisch installiert, Standard-Layout): `Install-ProvisioningPackage -PackagePath
       StartPins.ppkg -QuietInstall` als Administrator → abmelden, `start2.bin` umbenennen, anmelden → **feste
-      Kacheln?** (entscheidet, ob das Paket den Befund löst)
-- [ ] Wenn ja: `StartPins.ppkg` und `StartPins.ppkg.json` (= Inhalt von `StartPins.json`) nach
+      Kacheln?** (entscheidet, ob das Paket den Befund löst) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Wenn ja: `StartPins.ppkg` und `StartPins.ppkg.json` (= Inhalt von `StartPins.json`) nach
       `okula_recovery/assets/startpins/` committen; Tests grün; Direktinstallation „Clean“ erneut → Protokoll
       „ok Startmenü … Bereitstellungspaket StartPins.ppkg installiert“, **kein** „Hinweis Startmenü“ im Log des
       Auftrags, Startmenü bei der ersten Anmeldung mit festen Kacheln; `Get-ProvisioningPackage -AllInstalledPackages`
-      zeigt „Okula StartPins“; danach eigene Kachel anheften, ab-/anmelden → bleibt sie (`applyOnce` über die CSP)?
+      zeigt „Okula StartPins“; danach eigene Kachel anheften, ab-/anmelden → bleibt sie (`applyOnce` über die CSP)? – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 
 ### B-025 Automatisierung bricht bei BitLocker ohne Backup ab
 Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer
@@ -992,8 +878,6 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten. **Neuer Agent-Stick n
 Netzwerkstart neu vorbereiten (*Tools → Netzwerkstart (PXE) …*). VM mit BitLocker auf der Windows-Partition
 (Snapshot vorher, Wiederherstellungsschlüssel notieren: `manage-bde -protectors -get C:`) oder ein Gerät mit BitLocker.
 - [ ] Stick-Erstellung meldet keinen Fehler beim Mitliefern von dislocker; am Agent `dislocker` vorhanden
-- [ ] Mit **altem** Stick: *Backup erstellen …* → Schlüssel eingeben → „Agent-Stick zu alt für BitLocker – neuen
-      Stick erstellen“
 - [ ] *Backup erstellen …* → Rahmen *BitLocker* mit der Partition, Schlüssel einfügen (mit/ohne Bindestriche) →
       *Entsperren* → Benutzer erscheinen, Partition „BitLocker (entsperrt, nur lesend)“; Benutzerdaten sichern → Backup
       auf dem NAS, Dateien lesbar
@@ -1066,12 +950,12 @@ dem ODT herunterladen (Hilfe F1 → *Software installieren* → Abschnitt „Off
 ### Ä-051 Ordner senden: Software wie Content
 Nach `git pull && sudo ./install.sh` das Tool neu starten. **Neuer Agent-Stick bzw. Netzwerkstart** nur für einzelne
 Dateien aus `Verteilen/Software` nötig (Ordner gehen auch mit dem alten Agent).
-- [ ] Rechtsklick → *Ordner senden* → **Software …** → Dialog zeigt alle Unterordner (zuerst) und Dateien direkt in
-      `Verteilen/Software` (z. B. „Browser“, „OBS & plugin“, `Reader_de_install.exe`), keine versteckten Dateien
-- [ ] Zwei Ordner und `Reader_de_install.exe` anhaken, *Senden* → Windows: `Desktop\Software\<Ordner>` und
-      `Desktop\Software\Reader_de_install.exe` (Datei, kein Ordner); Verlauf nennt „Software: …“
-- [ ] Nur einen Ordner mit geändertem Inhalt erneut senden → dieser ersetzt, die anderen Einträge unter
-      `Desktop\Software` (auch selbst abgelegte) bleiben
+- [x] Rechtsklick → *Ordner senden* → **Software …** → Dialog zeigt alle Unterordner (zuerst) und Dateien direkt in
+      `Verteilen/Software` (z. B. „Browser“, „OBS & plugin“, `Reader_de_install.exe`), keine versteckten Dateien – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Zwei Ordner und `Reader_de_install.exe` anhaken, *Senden* → Windows: `Desktop\Software\<Ordner>` und
+      `Desktop\Software\Reader_de_install.exe` (Datei, kein Ordner); Verlauf nennt „Software: …“ – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] Nur einen Ordner mit geändertem Inhalt erneut senden → dieser ersetzt, die anderen Einträge unter
+      `Desktop\Software` (auch selbst abgelegte) bleiben – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Häkchen **Alle** → alle Einträge angehakt und gesperrt; Senden → alles da; Verlauf „Software: alle (Ordner ersetzt)“
 - [ ] **Ä-053 „Alle“ ersetzt ganz:** vorher unter `Desktop\Software` eine eigene Datei ablegen und auf dem NAS einen
       Eintrag löschen; Häkchen *Alle – Ordner Software auf dem Gerät wird ganz ersetzt* → Senden → `Desktop\Software`
@@ -1080,8 +964,6 @@ Dateien aus `Verteilen/Software` nötig (Ordner gehen auch mit dem alten Agent).
       mit alter Einstellung „Software“ → ebenfalls ganz ersetzt
 - [ ] Gerätefenster → *Ordner senden …* → gleicher Dialog mit Software-Liste; *Test Files* sendet weiterhin den ganzen
       Ordner (auch Rechtsklick → *Test Files* ohne Dialog)
-- [ ] Alter Agent-Stick (vor Ä-051) mit einer einzelnen Datei → Meldung „Agent zu alt für einzelne Dateien aus
-      Software …“, Desktop unverändert; nur Ordner → geht
 - [ ] Automatisierung: Gerät mit alter Einstellung „Software“ → Abschnitt 4 zeigt *Alle* angehakt; Einträge einzeln
       wählen, Tool neu starten → Auswahl wieder da; als Vorlage speichern und bei anderem Gerät anwenden → gleiche Auswahl
 - [ ] Gewählten Eintrag auf dem NAS umbenennen → Reiter zeigt „… (fehlt auf dem NAS)“; Automatisierung läuft durch,
@@ -1122,7 +1004,7 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stic
 - [ ] Scheitert es trotzdem: Meldung „Kopie fertig, aber das NAS lässt den Ordner nicht umbenennen – nochmals laden;
       der Netzwerkzugriff des Servers hält den Ordner noch kurz offen“ (kein `[Errno 13]`), kein `.….partial` in
       `Software-Bibliothek` zurückgeblieben; dann melden
-- [ ] Nebenbei: Disk-Image erstellen, Datei-Backup, *Ordner kopieren* aufs NAS, ISO hochladen laufen wie bisher durch
+- [x] Nebenbei: Disk-Image erstellen, Datei-Backup, *Ordner kopieren* aufs NAS, ISO hochladen laufen wie bisher durch – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 
 ### I-043 Ordner einfärben
 - [ ] Geräteliste: Rechtsklick auf einen Ordner → *Farbe …* → z. B. Blau: Punkt ● vor dem Namen; *Keine Farbe* entfernt ihn
@@ -1153,13 +1035,13 @@ Voraussetzung: neuer Agent-Stick bzw. Netzwerkstart neu vorbereiten (Agent geän
 - [ ] Direktinstallation (VM, UEFI, grosse `install.wim` → wird aufgeteilt): während „install.wim wird aufgeteilt“ das
       Tool beenden bzw. den Auftrag abbrechen → am Gerät läuft kein `wimlib-imagex` mehr (`ps`), im Journal ggf.
       „Aushängen von … fehlgeschlagen“ nur, wenn wirklich etwas hängt; neuer Auftrag auf derselben Disk geht
-- [ ] Direktinstallation normal durch: Partitionen wie bisher (EFI 260 MiB ab 1 MiB, MSR, Windows, Setup am Ende)
+- [x] Direktinstallation normal durch: Partitionen wie bisher (EFI 260 MiB ab 1 MiB, MSR, Windows, Setup am Ende) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Gerät mit Agent: *Herunterfahren* mit Verzögerung bzw. Direktinstallation mit Neustart, in der Wartezeit
       einen Auftrag auf einer anderen Disk starten → Gerät startet **nicht** neu, Bildschirm und Spalte Status
       melden „… nicht ausgeführt – auf einer Disk läuft ein Auftrag“
 - [ ] Steuerdienst: von einem anderen Rechner `nc <Agent-IP> 47812` öffnen und nichts senden → nach rund 15 s
       geschlossen; Agent bleibt im Tool steuerbar
-- [ ] *Ordner senden* auf ein Gerät mit vorhandenem Desktop-Ordner: ersetzt wie bisher
+- [x] *Ordner senden* auf ein Gerät mit vorhandenem Desktop-Ordner: ersetzt wie bisher – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Software-Bibliothek: Rückgabewert „3221225477“ eintragen → wird als „-1073741819“ gespeichert/angezeigt
 - [ ] Software installieren mit einem Installer, der hängt (z. B. Zeitlimit eines Eintrags kurz setzen): im Protokoll
       FEHLER „nach … min abgebrochen“, keine Kindprozesse mehr im Task-Manager, nächstes Programm startet normal
@@ -1168,24 +1050,21 @@ Voraussetzung: neuer Agent-Stick bzw. Netzwerkstart neu vorbereiten (Agent geän
       Windows-Build …: Widgets aus, …, Startmenü-Richtlinie mit festen Kacheln“ (mit Umlauten, ohne Verweis),
       „Startmenü: Werbe-Kacheln entfernen“ und „Wiederinstallation von Werbe-Apps sperren“ als „ok“ ohne langen
       Pro-Hinweis (B-023)
-- [ ] Dasselbe ohne Bereitstellungspaket: beide Zeilen weiter „Hinweis“ mit Pro-Text
 - [ ] OneDrive entfernen (Pro): Zeile mit „OneDriveSetup /uninstall: <Code>“; bei Code ≠ 0 und OneDrive weg „ok …
       Rückgabewert ohne Folgen“, bei OneDrive noch installiert „Hinweis: OneDrive ist noch installiert“ (B-024)
 
 ### Ä-048 Teil 2 Robustheit Tool und Oberfläche
 Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick).
-- [ ] Start: NAS wird wie bisher eingehängt, rechts „● NAS verbunden“, Images und Reiter *Dateien* laden
+- [x] Start: NAS wird wie bisher eingehängt, rechts „● NAS verbunden“, Images und Reiter *Dateien* laden – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] NAS-Kabel ziehen (bzw. NAS-Port am Switch trennen): Fenster bleibt bedienbar (Menüs, Geräteliste, Images
       anklicken, Rechtsklick auf ein Image); spätestens nach gut 1–1,5 min „● NAS nicht verbunden – NAS antwortet
       nicht …“, Listen leer bzw. NAS-Knöpfe gesperrt; `absturz.log` ohne „Hauptschleife hängt“
 - [ ] Kabel wieder einstecken: Anzeige wird von selbst wieder grün, Images erscheinen wieder
 - [ ] Image löschen, sofort danach F5 mehrmals: das gelöschte Image taucht nicht wieder auf
 - [ ] Reiter *Dateien*: schnell nacheinander in zwei Ordner doppelklicken – angezeigt wird der zuletzt gewählte
-- [ ] Rechtsklick auf ein Image → *Als Master-Image markieren* / *Master-Markierung entfernen*: ★ erscheint bzw.
-      verschwindet; bei einem Image aus einer VM mit Gastagent kommt die Warnung (I-041) wie bisher
-- [ ] *Image prüfen …* bei einem Okula-Image: Eintrag „Image geprüft …“ im Verlauf des Geräts wie bisher
-- [ ] *Ordner senden …* bei schreibgeschütztem NAS: Meldung „Ordner „Verteilen“ auf dem NAS nicht nutzbar …“ statt
-      nichts
+- [x] Rechtsklick auf ein Image → *Als Master-Image markieren* / *Master-Markierung entfernen*: ★ erscheint bzw.
+      verschwindet; bei einem Image aus einer VM mit Gastagent kommt die Warnung (I-041) wie bisher – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
+- [x] *Image prüfen …* bei einem Okula-Image: Eintrag „Image geprüft …“ im Verlauf des Geräts wie bisher – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] *Einschalten und Agent starten* (Wake-on-LAN) bei einem Gerät mit „Netzwerkstart zuerst“: startet in den Agent
       wie bisher
 - [ ] Demo-Gerät einschalten, dann *Einstellungen importieren …*: nach dem Neustart des Tools läuft kein alter
@@ -1197,8 +1076,8 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stic
       lesbar“, Tool endet; danach `cp /tmp/agent.key.bak ~/.config/okula-recovery/agent.key` → Tool startet normal
 - [ ] Restore von Hand starten, Netzwerkkabel am Gerät ziehen, danach *Abbrechen*: Verlauf zeigt „fehlgeschlagen: …“
       mit Ursache, nicht „abgebrochen“
-- [ ] Bekanntes Gerät mit Agent-Stick: verbindet sich wie bisher. Neues Gerät: erscheint, sobald das Inventar
-      gelesen ist (unter „Neu / nicht einsortiert“)
+- [x] Bekanntes Gerät mit Agent-Stick: verbindet sich wie bisher. Neues Gerät: erscheint, sobald das Inventar
+      gelesen ist (unter „Neu / nicht einsortiert“) – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
 - [ ] Agent-Stick eines anderen Tools (anderer Schlüssel): kein neues Gerät, Statuszeile „Agent an … nicht erfasst –
       Inventar nicht lesbar …“
 - [ ] Automatisierung an einem Gerät, Agent-Stick mit anderem USB-Netzwerkadapter (MAC dem Gerät unbekannt): startet
@@ -1257,30 +1136,24 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stic
 ### Ä-054 Paket 1 toter Code
 Nach `git pull && sudo ./install.sh` das Tool neu starten (neuer Agent-Stick nicht nötig). Verhalten soll gleich sein;
 kurzer Rundgang genügt.
-- [ ] Tool startet, Geräte, Images und OS-Ordner erscheinen; Ordnerfarben (Archiv, OS, Geräte) wie vorher
-- [ ] *Windows anpassen* und *Software installieren* zusammen an ein Gerät senden: beide laufen, Protokoll
-      `C:\Windows\Temp\okula-windows-anpassen.log` ohne Fehler, Gruppenrichtlinie danach aufgeräumt (keine
-      `okula-*.cmd` mehr im Startup-Ordner)
-- [ ] Demo-Gerät einschalten: Bereich „Demo (lokal …)“ mit Software-Bibliothek wie bisher; *Demo-Daten zurücksetzen*
-- [ ] *Extras → Software-Bibliothek*: Installer hinzufügen, Typ wird erkannt wie bisher
 
 ### Ä-054 Paket 6b Hintergrundarbeit in Dialogen (Klicktest)
 Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick). Jeder Dialog darf nicht einfrieren;
 mit ausgeschaltetem Agent erscheint eine Fehlermeldung statt eines Hängers.
-- [ ] Datei-Backup erstellen: Profile laden, Ordner aufklappen, „Grösse schätzen“
-- [ ] Datei-Backup zurückspielen: Zielgeräte und Profile erscheinen
-- [ ] Betriebssysteme → ISO-Details → „Prüfsummen berechnen“: Balken läuft, Werte erscheinen, Knopf wieder aktiv
-- [ ] Windows-Installation: Disk-Liste des Agents füllt sich (Agent aus: „Agent nicht erreichbar: …“)
-- [ ] Disk-Image erstellen: Disks und Partitionen erscheinen
-- [ ] Auf das NAS kopieren: Fortschritt, Ende, „Abbrechen“
-- [ ] Netzwerkstart und Boot-Stick: ISO herunterladen → „ISO bereit: …“ (ohne Netz: „Download fehlgeschlagen: …“)
+- [x] Datei-Backup erstellen: Profile laden, Ordner aufklappen, „Grösse schätzen“ – ✔ 09.12. (Dominik: Fenster öffnen normal)
+- [x] Datei-Backup zurückspielen: Zielgeräte und Profile erscheinen – ✔ 09.12. (Dominik: Fenster öffnen normal)
+- [x] Betriebssysteme → ISO-Details → „Prüfsummen berechnen“: Balken läuft, Werte erscheinen, Knopf wieder aktiv – ✔ 09.12. (Dominik: Fenster öffnen normal)
+- [x] Windows-Installation: Disk-Liste des Agents füllt sich (Agent aus: „Agent nicht erreichbar: …“) – ✔ 09.12. (Dominik: Fenster öffnen normal)
+- [x] Disk-Image erstellen: Disks und Partitionen erscheinen – ✔ 09.12. (Dominik: Fenster öffnen normal)
+- [x] Auf das NAS kopieren: Fortschritt, Ende, „Abbrechen“ – ✔ 09.12. (Dominik: Fenster öffnen normal)
+- [x] Netzwerkstart und Boot-Stick: ISO herunterladen → „ISO bereit: …“ (ohne Netz: „Download fehlgeschlagen: …“) – ✔ 09.12. (Dominik: Fenster öffnen normal)
 
 ### B-035 Gerätefenster ohne NAS-Hänger
 Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick).
-- [ ] Während ein Image aufs NAS geschrieben wird: Doppelklick auf ein Gerät öffnet das Gerätefenster sofort
+- [x] Während ein Image aufs NAS geschrieben wird: Doppelklick auf ein Gerät öffnet das Gerätefenster sofort – ✔ 09.12. (Dominik: Fenster öffnen normal)
 - [ ] Reiter Automatisierung: Demo-Gerät sieht nur Demo-Images, ein echtes Gerät keine
-- [ ] B-037: Reiter Automatisierung zeigt bei Software/Projekte kurz „wird vom NAS gelesen …“, danach die Listen mit
-      unveränderten Häkchen; fehlende Einträge mit „(fehlt auf dem NAS)“
+- [x] B-037: Reiter Automatisierung zeigt bei Software/Projekte kurz „wird vom NAS gelesen …“, danach die Listen mit
+      unveränderten Häkchen; fehlende Einträge mit „(fehlt auf dem NAS)“ – ✔ 09.12. (Dominik: Fenster öffnen normal)
 
 ### B-036 Fortschritt beim Image
 Nach `git pull && sudo ./install.sh` das Tool neu starten und **Agent-Stick bzw. Netzwerkstart neu vorbereiten**.

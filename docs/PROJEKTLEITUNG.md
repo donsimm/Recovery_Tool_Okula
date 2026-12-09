@@ -116,6 +116,7 @@ Jede Prompt-Datei trägt oben eine Zeile `Status:` mit einem der Werte **Entwurf
 |---|---|
 | `docs/AENDERUNGEN.md` | Bugs, Änderungen, Ideen, Entscheidungen, Änderungsprotokoll (letzte zwei Arbeitstage) |
 | `docs/AENDERUNGEN-archiv.md` | älteres Änderungsprotokoll – nur gezielt durchsuchen |
+| `docs/TESTS-archiv.md` | überholte/doppelte Prüfpunkte aus der Sichtung 09.12. mit Belegen |
 | `docs/EINGANG.md` | spontane Notizen von Dominik |
 | `docs/PAPIERKORB.md` | gestrichene Punkte – nicht wieder vorschlagen |
 | `docs/TESTS.md` | Tests am realen System (offen / geprüft) |
