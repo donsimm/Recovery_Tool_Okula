@@ -1,6 +1,7 @@
 # I-045 Abschnitt 1b – Test-Fernsteuerung: Aufträge starten, Fehler ohne Dialog
 
-Status: freigegeben 09.12.2026 (Dominik: „starte 1b“)
+Status: umgesetzt (Commits 0ea47d2 und Status-Commit) – teilweise: install, restore, Hilfs-Befehle, --wait,
+Fehler ohne Dialog; offen: job start image, backup, filerestore und Befehl backups
 
 ## Rolle und Einstieg
 
