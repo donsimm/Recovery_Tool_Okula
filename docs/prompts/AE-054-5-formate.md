@@ -1,6 +1,6 @@
 # Ä-054 Paket 5 – Gemeinsame Formate (Grösse, Datum, Zeit)
 
-Status: freigegeben 09.12.2026 (Dominik: „fang mit den nächsten Punkten an“)
+Status: umgesetzt (Commit ee998f7)
 
 ## Rolle und Einstieg
 
