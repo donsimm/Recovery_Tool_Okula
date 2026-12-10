@@ -20,7 +20,7 @@ Sitzung „Okuli“ (Projektleitung). Nächste Sitzung: `CLAUDE.md` → `docs/PR
   image|backup|filerestore`, `backups`, `ui …` am laufenden Tool, VM-Ä-056-Test per `job start install … --wait` an
   VM-Win11-clean (Snapshot vorher!).
 - **XI-M2 Master 1** (Videoserver, Gerät 528b9ba789a2): RAID 5 „Content“ 24.4 TB (AVAGO MegaRAID) neu angelegt, D: Content.
-  Dominik spielte das Hersteller-Image zurück (Zieldisk Micron 480 GB). Danach: nach Installation RAID mit I-047
+  Hersteller-Image zurückgespielt, läuft einwandfrei (Dominik 10.12.). Als Nächstes: RAID mit I-047
   schützen, D: per I-048 (`Content=D`) setzen bzw. prüfen, dann neues Disk-Image als Master „Hersteller + RAID D:“.
   Prüfschritt I-046: Agent zeigt MegaRAID mit `megaraid_sas` + Disk `sdb`.
 - **HP ProBook (Daniel):** fertig. RDP auf `SRV-021-RDS` scheitert für Daniels AD-Konto → Domain-Admin angeschrieben
