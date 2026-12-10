@@ -16,8 +16,8 @@ Kategorie ein (mit ID), leert den Eingang und hält die Kurzübersicht aktuell.
 | Kategorie | Offen | In Arbeit | Zurückgestellt |
 |---|---|---|---|
 | 🐞 Bugs | 3 | 0 | 0 |
-| 🔧 Änderungen | 11 | 0 | 0 |
-| 💡 Ideen | 21 | 2 | 1 |
+| 🔧 Änderungen | 8 | 3 | 0 |
+| 💡 Ideen | 21 | 0 | 1 |
 | 🧪 Tests am realen System | siehe [TESTS.md](TESTS.md) | | |
 
 **Stand 25.11.2026 – Version 0.2.0 (Tag `v0.2.0`):** letzter VM-Durchgang grün (VM-Win11-clean: Direktinstallation
@@ -53,9 +53,9 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung | Gemeldet |
 |---|---|---|---|---|---|
-| Ä-057 | 🟡 | offen | Dominik | **Dialog OS installieren: „Lokales Konto“ deutlicher.** HP ProBook 09.12.: Dominik gab Daniels Namen ein in der Annahme, Windows werde mit Daniels Firmenkonto eingerichtet – das standardmässig angehakte „Lokales Konto statt Microsoft-Konto“ legte ein lokales Konto an und blendete die Konto-Seiten aus (`winunattend`: HideOnlineAccountScreens). Vorschlag: Beschriftung „Lokales Konto anlegen (kein Microsoft-/Firmenkonto)“, Hinweis darunter „Für ein Firmenkonto (Entra ID) bzw. Microsoft-Konto Häkchen aus – Windows fragt bei der Einrichtung nach dem Konto.“; Zusammenfassung vor dem Start nennt „Konto: lokal „<Name>““ bzw. „Konto: bei der Einrichtung wählen“; Hilfe (F1) ergänzen. | 10.12.2026 |
-| Ä-058 | 🟡 | offen | Dominik | **Hinweis vor dem Löschen: gespeicherte Anmeldedaten gehen verloren.** HP ProBook 10.12.: Nach Neuinstallation und Datei-Backup kam Daniel nicht mehr per Remote Desktop auf SRV-021-RDS – das Server-Passwort war auf dem alten System gespeichert (Anmeldeinformationsverwaltung) und nicht mehr bekannt; Datei-Backup sichert das nicht (verschlüsselt pro Benutzer/Gerät). Vorschlag: Vor Direktinstallation/Zurückspielen und im Datei-Backup-Dialog der Hinweis „Gespeicherte Kennwörter (Remote Desktop, Netzlaufwerke, WLAN) werden nicht übernommen – vorher notieren“; wenn möglich erkennen und nennen (Agent liest nur, ob unter `Users\*\AppData\{Local,Roaming}\Microsoft\Credentials` bzw. `Vault` Dateien liegen, und listet `.rdp`-Dateien), dazu eine Zeile im Abschluss-Hinweis nach dem Zurückspielen. | 10.12.2026 |
-| Ä-055 | 🟡 | offen | Dominik | **Datei-Backup: Warnung bei Ordnern im OneDrive.** HP ProBook 09.12.: Desktop, Dokumente und Bilder von „Daniel Jost“ waren per OneDrive (Known Folder Move) nach `OneDrive - Okula AG` umgeleitet; das Backup mit Standard-Kategorien sicherte nur 11 Dateien. Vorschlag: Ist Desktop/Dokumente/Bilder umgeleitet (Ordner fehlt oder leer, `OneDrive - *` vorhanden) und „OneDrive (lokale Kopie)“ nicht angehakt → deutlicher Hinweis im Dialog vor dem Start; dazu Hinweis, dass nur lokal vorhandene Dateien gesichert werden (nur-Cloud-Dateien nicht) und OneDrive vorher „Alles aktuell“ sein sollte. | 09.12.2026 |
+| Ä-057 | 🟡 | in Arbeit | Dominik | **Dialog OS installieren: „Lokales Konto“ deutlicher.** HP ProBook 09.12.: Dominik gab Daniels Namen ein in der Annahme, Windows werde mit Daniels Firmenkonto eingerichtet – das standardmässig angehakte „Lokales Konto statt Microsoft-Konto“ legte ein lokales Konto an und blendete die Konto-Seiten aus (`winunattend`: HideOnlineAccountScreens). Vorschlag: Beschriftung „Lokales Konto anlegen (kein Microsoft-/Firmenkonto)“, Hinweis darunter „Für ein Firmenkonto (Entra ID) bzw. Microsoft-Konto Häkchen aus – Windows fragt bei der Einrichtung nach dem Konto.“; Zusammenfassung vor dem Start nennt „Konto: lokal „<Name>““ bzw. „Konto: bei der Einrichtung wählen“; Hilfe (F1) ergänzen. | 10.12.2026 |
+| Ä-058 | 🟡 | in Arbeit | Dominik | **Hinweis vor dem Löschen: gespeicherte Anmeldedaten gehen verloren.** HP ProBook 10.12.: Nach Neuinstallation und Datei-Backup kam Daniel nicht mehr per Remote Desktop auf SRV-021-RDS – das Server-Passwort war auf dem alten System gespeichert (Anmeldeinformationsverwaltung) und nicht mehr bekannt; Datei-Backup sichert das nicht (verschlüsselt pro Benutzer/Gerät). Vorschlag: Vor Direktinstallation/Zurückspielen und im Datei-Backup-Dialog der Hinweis „Gespeicherte Kennwörter (Remote Desktop, Netzlaufwerke, WLAN) werden nicht übernommen – vorher notieren“; wenn möglich erkennen und nennen (Agent liest nur, ob unter `Users\*\AppData\{Local,Roaming}\Microsoft\Credentials` bzw. `Vault` Dateien liegen, und listet `.rdp`-Dateien), dazu eine Zeile im Abschluss-Hinweis nach dem Zurückspielen. | 10.12.2026 |
+| Ä-055 | 🟡 | in Arbeit | Dominik | **Datei-Backup: Warnung bei Ordnern im OneDrive.** HP ProBook 09.12.: Desktop, Dokumente und Bilder von „Daniel Jost“ waren per OneDrive (Known Folder Move) nach `OneDrive - Okula AG` umgeleitet; das Backup mit Standard-Kategorien sicherte nur 11 Dateien. Vorschlag: Ist Desktop/Dokumente/Bilder umgeleitet (Ordner fehlt oder leer, `OneDrive - *` vorhanden) und „OneDrive (lokale Kopie)“ nicht angehakt → deutlicher Hinweis im Dialog vor dem Start; dazu Hinweis, dass nur lokal vorhandene Dateien gesichert werden (nur-Cloud-Dateien nicht) und OneDrive vorher „Alles aktuell“ sein sollte. | 09.12.2026 |
 | Ä-049 | ⚪ | offen | Okuli (Review) | **`ui.py` (4457 Zeilen) aufteilen** – erster Schritt als Mixins (`ui_const`, `ui_storage`, `ui_devices`, `ui_vm`, `ui_actions`), `win.xxx` bleibt stabil; Vorschlag [REVIEW-2026-11-25.md](REVIEW-2026-11-25.md) R-ui. Teil von Ä-005 (dort Version 0.1.0 überholt: steht auf 0.2.0, Tag v0.2.0 gesetzt 25.11.) | 25.11. |
 | Ä-003 | 🟡 | offen | Claude | **Images und Backups auf dem NAS verschlüsseln:** Sie enthalten Personendaten (revDSG Art. 8, Datensicherheit). Minimum: SMB3-Verschlüsselung (`mount.cifs … seal`). Besser: Verschlüsselung im Datenstrom (z. B. `age` nach `zstd`), Schlüssel root-lesbar und zusätzlich auf Papier | 31.10. (Analyse) |
 | Ä-004 | 🟡 | offen | Claude | **Zentrales Protokoll:** `/var/log/okula-recovery/` mit logrotate. Festhalten, wer wann was auf welches Gerät gespielt hat. Dazu Menü → „Diagnosepaket exportieren“ (Logs, Version, Konfiguration ohne Geheimnisse), um Fehler an Claude Code zu melden | 31.10. (Analyse) |
@@ -69,8 +69,6 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung |
 |---|---|---|---|---|
-| I-047 | 🟡 | in Arbeit | Dominik | **Disks schützen.** XI-M2 Master 1 (10.12.): System auf Micron 480 GB, Video-RAID 24 TB (AVAGO MegaRAID) daneben – das Tool soll das RAID nie als Ziel anbieten. Pro Gerät Disks als „geschützt“ markieren (Seriennummer/Modell/Grösse), dann kein Ziel bei Zurückspielen, Direktinstallation, Automatisierung, Disk-Image-Ziel, Wipe/Rescue; lesen (Image, Backup) bleibt erlaubt. Prompt [I-047](prompts/I-047-disks-schuetzen.md). | 10.12.2026 |
-| I-048 | 🟡 | in Arbeit | Dominik | **Windows anpassen: Laufwerksbuchstabe nach Volume-Bezeichnung.** XI-M2 Master 1 (10.12.): RAID neu angelegt, Volume „Content“ soll D: sein; im Hersteller-Image ist D: noch der alten RAID-Partition zugeordnet → Windows vergibt E: o. ä. Option „Laufwerksbuchstaben zuordnen“ mit Liste `Bezeichnung=Buchstabe` (z. B. `Content=D`) in „Windows anpassen“ (Vorlage, Automatisierung, Direktinstallation). Prompt [I-048](prompts/I-048-laufwerksbuchstaben.md). | 10.12.2026 |
 | I-045 | 🟡 | offen | Dominik | **Test-Fernsteuerung für Okuli** (Abschnitt 1 und 1b erledigt 09.12., offen: `job start image|backup|filerestore`, `backups`; Abschnitt 2 erledigt 09.12.): Das laufende Tool nimmt lokal Befehle an (Unix-Socket nur für den Benutzer, Befehlszeile `python3 -m okula_recovery.ctl`), damit Okuli Tests an VMs und am Demo-Gerät ohne Klicks prüfen kann – auch über Nacht und für die geplante Überarbeitung der Oberfläche. Abschnitt 1: Status, Verlauf, Automatisierung ein/aus, VM einschalten mit Agent/ausschalten/Snapshot, Aufträge starten/abbrechen über dieselben Wege wie die Oberfläche; echte Geräte standardmässig gesperrt. Abschnitt 2: offene Fenster/Dialoge lesen und Knöpfe auslösen (Klicktests). Prompt [I-045-1](prompts/I-045-1-fernsteuerung.md). | 09.12.2026 |
 | I-003 | ⚪ | offen | früher | **Nicht generalisierte 1:1-Images anpassen:** Gerätename per Registry (Offline-Hive `SYSTEM`: ComputerName/Hostname), Windows-Key per Skript beim ersten Start (`slmgr /ipk`). Achtung: gleiche SID und Gerätekennung auf mehreren Geräten → nur für Einzelplätze ohne Domäne geeignet. Wieder aufgenommen 31.10.2026 |
 | I-004 | 🟡 | offen | Dominik | **Webinterface für den Fernzugriff:** Geräteübersicht und Gerätereiter im Browser (HTTPS, Anmeldung, über VPN); pro Gerät „Im Webinterface sichtbar“ (Reiter Netzwerk). Offen: nur anschauen oder auch Aktionen, Benutzer/Rechte, LAN oder VPN. Details: [WEBINTERFACE.md](WEBINTERFACE.md) |
@@ -319,6 +317,18 @@ Gerätename = Name im Tool.
 Neueste zuoberst.
 
 ### 10.12.2026
+- **I-047 – Disks schützen (nie als Ziel)** (Von: Dominik, XI-M2 Master 1 mit Video-RAID; Prompt
+  [I-047](prompts/I-047-disks-schuetzen.md); Agent opus, $2.71). Gerätefenster, Reiter Disks: Rechtsklick „Geschützt
+  (nie als Ziel)“, Spalte 🔒; Aufheben mit Rückfrage, beides im Verlauf. Gespeichert als `protected_disks` (Kennung wie
+  `disk_key`: Serie, sonst Modell|Grösse). Image zurückspielen/OS installieren blenden geschützte Disks aus,
+  Automatisierung meldet „Zieldisk ist geschützt“, Fernsteuerung lehnt ab. Harte Prüfung im `JobManager` vor jedem
+  schreibenden Auftrag (restore/install/linux) und in der Automatisierung. Kein neuer Agent-Stick. Okuli: Diff, 1262 Tests
+  mit Bildschirm. Am Gerät ungeprüft.
+- **I-048 – Windows anpassen: Laufwerksbuchstaben nach Volume-Bezeichnung** (Von: Dominik, XI-M2 „Content“ = D:; Prompt
+  [I-048](prompts/I-048-laufwerksbuchstaben.md); Agent opus, $2.09). Neue Option „Laufwerksbuchstaben zuordnen“ (Betrieb)
+  mit Zeilen `Bezeichnung=Buchstabe` (D–Z, geprüft); belegt ein anderes Volume den Buchstaben, weicht es auf den nächsten
+  freien aus. In keiner Vorlage; auch in Automatisierung und Fernsteuerung (`letters`). Okuli: Rebase auf I-047, 1274
+  Tests mit Bildschirm. Am echten Windows ungeprüft.
 - **I-046 – Speicher-/RAID-Controller im Inventar** (Von: Dominik, XI-M2 Master 1 mit AVAGO MegaRAID; Prompt
   [I-046](prompts/I-046-speichercontroller.md); Agent opus, $1.13). Agent erfasst PCI-Klasse 01xx (SATA/AHCI, RST/VROC,
   RAID, SAS, NVMe) mit Treiber (gleicher Code wie Grafikkarten), jede Disk erhält ihren Controller aus
