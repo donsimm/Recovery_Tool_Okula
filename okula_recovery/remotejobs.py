@@ -9,7 +9,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from okula_recovery import agentclient, archive, demostore, fmt, oslib, vm, winunattend, wintweaks
+from okula_recovery import agentclient, archive, demostore, devices, fmt, oslib, vm, winunattend, wintweaks
 
 # Art → (Feld, Pflicht, erlaubte Werte); Reihenfolge = Anzeige in Fehlermeldungen
 FIELDS: dict[str, list[tuple[str, bool, str]]] = {
@@ -119,12 +119,14 @@ def names(params: dict, name: str) -> list[str]:
     return [str(v).strip() for v in items if str(v).strip()]
 
 
-def find_disk(disks: list[dict], ref: str) -> dict:
+def find_disk(disks: list[dict], ref: str, dev=None) -> dict:
     ref = str(ref).strip()
     hit = next((d for d in disks if ref in (d.get("path"), d.get("name"), "/dev/" + str(d.get("name")))), None)
     if hit is None:
         have = ", ".join(f"{d.get('name')} ({d.get('path')}, {fmt.size(int(d.get('size') or 0))})" for d in disks)
         raise ParamError(f"Zieldisk „{ref}“ nicht gefunden – vorhanden: {have or 'keine'}")
+    if dev is not None and devices.is_protected(dev, hit):
+        raise ParamError(f"Zieldisk „{ref}“ ist geschützt – nichts gestartet")
     if any(p.get("mounted") for p in hit.get("partitions") or []):
         raise ParamError("Eine Partition der Zieldisk ist eingehängt.")
     return hit
@@ -231,7 +233,7 @@ def plan_restore(ctx: Context, params: dict) -> dict:
         machine = img.path.name
     else:
         raise ParamError(f"„{img.name}“ ist kein zurückspielbares Image ({img.kind})")
-    target = find_disk(agent_disks(ctx), params["target"])
+    target = find_disk(agent_disks(ctx), params["target"], ctx.dev)
     need, size = int(info.get("size") or 0), int(target["size"])
     adapt = grow = None
     way = str(params.get("way") or "").strip()
@@ -304,7 +306,7 @@ def plan_install(ctx: Context, params: dict) -> dict:
     if not oslib.installable(iso.meta):
         raise ParamError(f"„{iso.path.name}“ lässt sich nicht direkt installieren: {oslib.install_reason(iso.meta)}")
     windows = iso.family == "windows"
-    disk = find_disk(agent_disks(ctx), params["target"])
+    disk = find_disk(agent_disks(ctx), params["target"], ctx.dev)
     need = 40 * 1000**3 if windows else 30 * 1000**3 + iso.size
     if int(disk["size"]) < need:
         raise ParamError(f"Disk zu klein: {fmt.size(int(disk['size']))} (mind. {fmt.size(need)})")

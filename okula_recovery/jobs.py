@@ -11,11 +11,11 @@ import itertools
 import os
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field, is_dataclass
 from pathlib import Path
 from typing import Callable
 
-from okula_recovery import agentclient, fmt
+from okula_recovery import agentclient, devices, fmt
 
 RUNNING, DONE, FAILED, CANCELLED = "läuft", "fertig", "fehlgeschlagen", "abgebrochen"
 
@@ -91,6 +91,14 @@ SPLIT_SHARE = 0.2         # Teilen von install.wim
 
 NETWORK_KINDS = {"image", "restore", "install", "linux", "backup", "filerestore", "auto", "deliver",
                  "software"}
+WRITE_KINDS = {"restore", "install", "linux"}    # löschen die Zieldisk – vor dem Start gegen „geschützt“ prüfen
+
+
+def protected_reason(dev, agent, disk: str) -> str:
+    """Ist die Zieldisk geschützt? Disks laut Beacon des Agents (aktuell, sda kann wechseln), sonst laut Inventar."""
+    disks = [asdict(d) if is_dataclass(d) else d for d in getattr(agent, "disks", None) or []] \
+        or (getattr(dev, "inventory", None) or {}).get("disks") or []
+    return devices.protected_check(dev, disks, disk)
 
 
 def _norm(path: str | Path) -> str:
@@ -160,6 +168,7 @@ class JobManager:
     def __init__(self, on_change: Callable[[Job], None] = lambda job: None):
         self.on_change = on_change
         self.start_note: Callable[[], str] | None = None   # z. B. „Bandbreite begrenzt auf …“
+        self.guard: Callable[[str, str], str] | None = None  # (Gerät, Zieldisk) → Grund, warum nicht schreiben
         self.jobs: list[Job] = []
         self.lock = threading.Lock()
         self._ids = itertools.count(1)
@@ -226,6 +235,9 @@ class JobManager:
     def start(self, device_id: str, kind: str, disk: str, title: str,
               work: Callable[["Job", "JobManager"], str], source: str | Path = "", remote: bool = False) -> Job:
         """source: gelesenes Image/ISO/Backup auf dem NAS – Löschen/Verschieben gesperrt, solange es läuft."""
+        refused = self.guard(device_id, disk) if kind in WRITE_KINDS and self.guard else ""
+        if refused:
+            raise agentclient.AgentError(refused)
         with self.lock:
             if any(j.running and j.device_id == device_id and j.disk == disk for j in self.jobs):
                 raise agentclient.AgentError(f"Auf {disk} läuft bereits ein Auftrag")

@@ -94,6 +94,7 @@ class Device:
     hwtests: list = field(default_factory=list)           # Hardware-Tests, neuester zuerst, höchstens 10
     win11_unsupported: str = ""        # Datum: Windows 11 trotz „nicht tauglich“ installiert (keine Update-Garantie)
     vm: dict = field(default_factory=dict)  # virtuelle Maschine des Tools: {"name": libvirt-Name, "profile": …}
+    protected_disks: list[dict] = field(default_factory=list)  # nie als Ziel: [{"key": disk_key, "label": …}]
     history: list[dict] = field(default_factory=list)
     folder: str = ""                   # nicht gespeichert: ergibt sich aus dem Ablageort
 
@@ -144,6 +145,48 @@ def identity(inv: dict, agent_id: str = "", mac: str = "", ambiguous: set[str] |
     if mac:
         return "mac:" + mac.lower()
     return "agent:" + agent_id.lower() if agent_id else ""
+
+
+PROTECTED_ERROR = "Zieldisk ist geschützt – nichts gelöscht"
+
+
+def disk_key(disk: dict) -> str:
+    """Stabile Kennung einer Disk (sda kann nach dem Neustart eine andere sein): Seriennummer, sonst Modell|Grösse."""
+    serial = (disk.get("serial") or "").strip()
+    return serial or f"{(disk.get('model') or '').strip()}|{int(disk.get('size') or 0)}"
+
+
+def disk_label(disk: dict) -> str:
+    size = int(disk.get("size") or 0) / 1000**3
+    serial = (disk.get("serial") or "").strip()
+    return f"{disk.get('model') or disk.get('name') or 'Disk'} {size:.0f} GB" + (f" ({serial})" if serial else "")
+
+
+def protected_keys(dev) -> set[str]:
+    """Kennungen der geschützten Disks; alte Geräte ohne Feld: keine."""
+    return {p.get("key") for p in getattr(dev, "protected_disks", None) or [] if p.get("key")}
+
+
+def is_protected(dev, disk: dict) -> bool:
+    return disk_key(disk) in protected_keys(dev)
+
+
+def target_disks(dev, disks: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(erlaubte Zieldisks, geschützte) – Zielauswahl der Dialoge."""
+    return ([d for d in disks if not is_protected(dev, d)], [d for d in disks if is_protected(dev, d)])
+
+
+def protected_check(dev, disks: list[dict], target: str) -> str:
+    """Harte Prüfung direkt vor jedem schreibenden Auftrag: Meldung, falls die Zieldisk geschützt ist, sonst "".
+    Lässt sich die Zieldisk bei einem Gerät mit geschützten Disks nicht zuordnen, gilt sie als geschützt."""
+    if not protected_keys(dev):
+        return ""
+    target = str(target or "").strip()
+    hit = next((d for d in disks if target and target in (d.get("path"), d.get("name"), f"/dev/{d.get('name')}")),
+               None)
+    if hit is None:
+        return f"Zieldisk {target or '?'} nicht erkannt – das Gerät hat geschützte Disks, nichts gelöscht"
+    return PROTECTED_ERROR if is_protected(dev, hit) else ""
 
 
 def default_name(inv: dict, fallback: str = "") -> str:
@@ -451,6 +494,15 @@ class DeviceStore:
                 dev.product_key = normalize_key(product_key)
             self.save(dev)
 
+    def set_protected(self, dev: Device, disk: dict, on: bool) -> None:
+        """Disk schützen (nie als Ziel) bzw. Schutz aufheben – mit Eintrag im Verlauf."""
+        with self.lock:
+            key = disk_key(disk)
+            rest = [p for p in dev.protected_disks if p.get("key") != key]
+            dev.protected_disks = rest + ([{"key": key, "label": disk_label(disk)}] if on else [])
+            self.add_history(dev, "notiz", f"Disk {disk_label(disk)} " +
+                             ("geschützt (nie als Ziel)" if on else "nicht mehr geschützt"))
+
     def merge(self, keep: Device, other: Device) -> None:
         """Zwei Einträge desselben Geräts vereinen: keep behält ID, Name und Ordner, other verschwindet.
         Inventar und „zuletzt gesehen“ kommen vom zuletzt gesehenen Eintrag, Verlauf und Kennungen von beiden."""
@@ -474,6 +526,8 @@ class DeviceStore:
             keep.bios = keep.bios if keep.bios.get("read", "") >= other.bios.get("read", "") else other.bios
             keep.hwtests = sorted(keep.hwtests + other.hwtests, key=lambda r: r.get("started", ""), reverse=True)[:10]
             keep.win11_unsupported = keep.win11_unsupported or other.win11_unsupported
+            known = protected_keys(keep)      # Schutz geht beim Zusammenführen nie verloren
+            keep.protected_disks += [p for p in other.protected_disks if p.get("key") not in known]
             keep.vm = keep.vm or other.vm
             keep.netboot = keep.netboot or other.netboot
             keep.boot_request = keep.boot_request or other.boot_request

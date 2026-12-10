@@ -254,14 +254,20 @@ class RestoreDialog(Gtk.Dialog):
         if isinstance(info, Exception):
             self.append_log(f"Agent nicht erreichbar: {info}")
         else:
-            self.disks = {d["path"]: d for d in info.get("disks", [])}
-            for path, d in self.disks.items():
-                self.disk_combo.append(path, f"{d['name']} – {d['model'] or 'Disk'} ({fmt.size(d['size'])})")
-            if self.disks:
-                self.disk_combo.set_active(0)
+            self._fill_targets(info.get("disks", []))
         self.progress.set_text("Bereit")
         self._update()
         return False
+
+    def _fill_targets(self, disks: list[dict]) -> None:
+        allowed, locked = devices.target_disks(self.device, disks)
+        for d in locked:
+            self.append_log(f"🔒 {d['name']} ({devices.disk_label(d)}) ist geschützt – nicht als Ziel wählbar.")
+        self.disks = {d["path"]: d for d in allowed}
+        for path, d in self.disks.items():
+            self.disk_combo.append(path, f"{d['name']} – {d['model'] or 'Disk'} ({fmt.size(d['size'])})")
+        if self.disks:
+            self.disk_combo.set_active(0)
 
     # ---------- Prüfen ----------
 

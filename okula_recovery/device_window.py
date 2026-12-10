@@ -28,6 +28,9 @@ if TYPE_CHECKING:
 
 GUEST_PING_EVERY = 30       # so oft fragt das Gerätefenster den Gastagent (Sekunden)
 PXE_TICK = 5                # Sekunden zwischen den Netzwerkstart-Abfragen, solange der Reiter offen ist
+PROTECT_LABEL = "Geschützt (nie als Ziel)"
+PROTECTED_TIP = ("Geschützt: wird nie als Zieldisk angeboten (Zurückspielen, OS installieren, Automatisierung, "
+                 "Fernsteuerung). Als Quelle (Disk-Image, Backup) bleibt sie wählbar.")
 
 
 def table(columns: list[str], types: tuple, expand: int = 0) -> tuple[Gtk.TreeView, Gtk.ListStore]:
@@ -162,9 +165,12 @@ class DeviceWindow(Gtk.Window):
         self.tabs = Gtk.Notebook()
         self.tabs.append_page(self._build_jobs(), Gtk.Label(label="Aufträge"))
         self.tabs.append_page(self._build_overview(), Gtk.Label(label="Übersicht"))
+        # Spalten 9/10 unsichtbar: Tooltip und Index im Inventar (für Rechtsklick „Geschützt“)
         self.disk_view, self.disk_store = table(
-            ["Disk", "Modell", "Seriennummer", "Grösse", "Partitionen", "SMART", "Betriebsstunden", "Temperatur"],
-            (str,) * 8, expand=4)
+            ["🔒", "Disk", "Modell", "Seriennummer", "Grösse", "Partitionen", "SMART", "Betriebsstunden",
+             "Temperatur"], (str,) * 10 + (int,), expand=5)
+        self.disk_view.set_tooltip_column(9)
+        self.disk_view.connect("button-press-event", self._on_disk_button)
         remember_columns(self.disk_view, "geraet_disks", {"Partitionen": 220})
         self.tabs.append_page(scrolled(self.disk_view), Gtk.Label(label="Disks"))
         self.tabs.append_page(self._build_images(), Gtk.Label(label="Images"))
@@ -1002,15 +1008,49 @@ class DeviceWindow(Gtk.Window):
 
     def _fill_disks(self) -> None:
         self.disk_store.clear()
-        for disk in self.dev.inventory.get("disks") or []:
+        for i, disk in enumerate(self.dev.inventory.get("disks") or []):
             sm = disk.get("smart") or {}
             health = {True: "OK", False: "FEHLER"}.get(sm.get("passed"), "–")
             parts = ", ".join(f"{p['name']} {p.get('fstype') or '?'} {fmt.size(p.get('size'))}"
                               for p in disk.get("partitions", []))
-            self.disk_store.append([disk.get("name", ""), disk.get("model", ""), disk.get("serial", ""),
-                                    fmt.size(disk.get("size")), parts or "leer", health,
+            locked = devices.is_protected(self.dev, disk)
+            self.disk_store.append(["🔒" if locked else "", disk.get("name", ""), disk.get("model", ""),
+                                    disk.get("serial", ""), fmt.size(disk.get("size")), parts or "leer", health,
                                     str(sm.get("power_on_hours") or "–"),
-                                    f"{sm['temperature']} °C" if sm.get("temperature") else "–"])
+                                    f"{sm['temperature']} °C" if sm.get("temperature") else "–",
+                                    PROTECTED_TIP if locked else "Rechtsklick: Geschützt (nie als Ziel)", i])
+
+    def _on_disk_button(self, view, event) -> bool:
+        if event.button != 3:
+            return False
+        hit = view.get_path_at_pos(int(event.x), int(event.y))
+        if not hit:
+            return False
+        view.get_selection().select_path(hit[0])
+        disks = self.dev.inventory.get("disks") or []
+        index = self.disk_store[hit[0]][10]
+        if index >= len(disks):
+            return True
+        disk = disks[index]
+        menu = Gtk.Menu()
+        item = Gtk.CheckMenuItem(label=PROTECT_LABEL, active=devices.is_protected(self.dev, disk))
+        item.connect("toggled", lambda i: self.set_protected(disk, i.get_active()))
+        menu.append(item)
+        menu.show_all()
+        menu.popup_at_pointer(event)
+        return True
+
+    def set_protected(self, disk: dict, on: bool) -> None:
+        """Schützen ohne Rückfrage; Aufheben nur nach Rückfrage – danach kann die Disk wieder gelöscht werden."""
+        if on == devices.is_protected(self.dev, disk):
+            return
+        if not on and not confirm(self, "Schutz aufheben?",
+                                  f"{devices.disk_label(disk)} lässt sich danach wieder als Ziel wählen und "
+                                  "wird dabei gelöscht.", ok_label="Schutz aufheben"):
+            return
+        self.main.store.set_protected(self.dev, disk, on)
+        self.refresh()
+        self.refresh_automation(reload=True)
 
     def load_images(self) -> None:
         self.load_backups()

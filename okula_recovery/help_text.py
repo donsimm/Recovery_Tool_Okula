@@ -257,7 +257,12 @@ Doppelklick auf ein Gerät öffnet sein Fenster:
     kennt den Controller nicht. <i>keine Laufwerke erkannt</i> bei RAID oder SAS heisst meist: kein Laufwerk
     eingerichtet – Konfiguration im Controller-BIOS prüfen (z. B. Ctrl+R beim Start). Nur lesend, am Controller
     wird nichts geändert.
-•  <i>Disks</i>: die Disks und ihr Zustand (SMART).
+•  <i>Disks</i>: die Disks und ihr Zustand (SMART). Rechtsklick auf eine Disk → <i>Geschützt (nie als Ziel)</i>,
+    z. B. für das Daten-RAID eines Servers: Die Disk erscheint mit 🔒 und wird nie als Zieldisk angeboten –
+    weder bei <i>Zurückspielen</i>, <i>OS installieren</i>, in der <i>Automatisierung</i> noch über die
+    Fernsteuerung. Ein Auftrag darauf bricht ab: „Zieldisk ist geschützt – nichts gelöscht“. Als Quelle
+    (Disk-Image, Backup) bleibt sie wählbar. Erkannt wird die Disk an ihrer Seriennummer (sonst Modell und
+    Grösse). Schützen geht ohne Rückfrage, Aufheben erst nach Rückfrage.
 •  <i>Images</i> und <i>Backups</i>: alle Sicherungen dieses Geräts.
 •  <i>Netzwerk</i>: Netzwerkstart, Einschalten aus der Ferne (Wake-on-LAN).
 •  <i>Automatisierung</i>: das Gerät automatisch neu aufsetzen.
@@ -1735,6 +1740,8 @@ Damit kommen nur die NAS-Einstellungen mit (ohne Passwort)."""),
     Ist es dasselbe Gerät (z. B. anderer USB-Netzwerkadapter), das Gerät neu anschliessen.
 •  Meldung „Zieldisk … nicht eindeutig“: Im Gerät stecken baugleiche Disks ohne Seriennummer. Zum Schutz wird
     nichts gelöscht – das Image von Hand zurückspielen.
+•  Meldung „Zieldisk ist geschützt – nichts gelöscht“: Die Disk ist im Gerätefenster unter <i>Disks</i> als
+    geschützt markiert. Andere Zieldisk wählen oder dort den Schutz aufheben.
 
 <b>Name oder Windows-Schlüssel wurden nicht gesetzt</b>
 •  Das geht nur bei einem Master-Image, das mit Sysprep vorbereitet wurde. Das Log sagt es.

@@ -553,6 +553,8 @@ Bootet ein Gerät vom Agent-Stick, sammelt der Agent einmal das **Inventar** und
 
 **Mehrere Aufträge parallel:** Aufträge laufen im Hintergrund, auch auf mehreren Geräten gleichzeitig und auf verschiedenen Disks desselben Geräts. Pro Disk ist nur ein Auftrag möglich. Die Geräteliste zeigt pro Gerät einen Fortschrittsbalken mit Prozent, Auftrag und geschätzter Restzeit (z. B. „▬▬▭ **48 %** Disk-Image · noch 7 min“; bei mehreren Aufträgen „2 Aufträge“ mit Mittelwert und längster Restzeit). Die Restzeit erscheint nach etwa 10 s Laufzeit. Beim Beenden warnt das Tool, solange Aufträge laufen.
 
+**Geschützte Disks (I-047):** Im Reiter *Disks* per Rechtsklick „Geschützt (nie als Ziel)“ (🔒). Gespeichert im Gerät als `protected_disks: [{"key", "label"}]`; `key` = `devices.disk_key` (Seriennummer, sonst `Modell|Grösse` – zwei baugleiche Disks ohne Seriennummer sind dann beide geschützt). Alte Geräte ohne Feld: nichts geschützt. Die Zielauswahl blendet geschützte Disks aus (Zurückspielen, OS installieren, Automatisierung; Fernsteuerung `job start` → Fehler „geschützt“). Harte Prüfung `devices.protected_check` zusätzlich direkt vor dem Start: in `JobManager.start` für `restore`/`install`/`linux` (Disks laut Beacon, sonst Inventar; nicht zuordenbare Zieldisk bei Gerät mit Schutz = abgelehnt) und im Automatisierungs-Lauf nach dem Auflösen der Zieldisk. Lesen (Disk-Image, Backup) bleibt erlaubt. Nur Tool-Seite, kein neuer Agent-Stick.
+
 > Nach dem Update den **Agent-Stick neu erstellen** – ältere Sticks liefern kein Inventar und können nur einen Auftrag gleichzeitig.
 
 ## Inventar, Garantie, Windows 11

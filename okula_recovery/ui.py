@@ -146,6 +146,7 @@ class MainWindow(Gtk.ApplicationWindow):
         # Bandbreite: ein Limiter für alle Datenströme zu den Agents; Grenze wird bei jeder Portion
         # aus self.cfg gelesen – Änderungen und Zeitfenster wirken sofort, auch auf laufende Aufträge
         self.jobs.start_note = lambda: bandwidth.describe(self.cfg.bandwidth)
+        self.jobs.guard = self._protected_guard
         wire.set_limiter(bandwidth.Limiter(self.bandwidth_rate, lambda _rate: self.jobs.rebase()))
         self.automation = automation.Engine(self.store, self.jobs, self.key, self._nas_root, lambda: self.cfg,
                                             lambda dev_id: GLib.idle_add(self._on_automation_change, dev_id),
@@ -2206,6 +2207,14 @@ class MainWindow(Gtk.ApplicationWindow):
         return box
 
     # ---------- Geräte: Anzeige ----------
+
+    def _protected_guard(self, device_id: str, disk: str) -> str:
+        """Harte Prüfung vor jedem schreibenden Auftrag (JobManager.guard): Disks laut letztem Beacon des Agents."""
+        dev = self.store.devices.get(device_id)
+        if dev is None:
+            return ""
+        agent = self.online_agent(dev)
+        return jobs.protected_reason(dev, agent, disk)
 
     def online_agent(self, dev: devices.Device) -> discovery.AgentInfo | None:
         aid = self.online.get(dev.id)

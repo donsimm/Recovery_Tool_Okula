@@ -14,7 +14,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
-from okula_recovery import fmt, isostick, oslib, stick, win11, winsetup, winunattend  # noqa: E402
+from okula_recovery import devices, fmt, isostick, oslib, stick, win11, winsetup, winunattend  # noqa: E402
 from okula_recovery.stick_dialog import (UsbJobMixin, ident_args, iso_stick_command, result_status,  # noqa: E402
                                          show_stick_result)
 from okula_recovery.uikit import append_log, confirm, confirm_error, run_async, scrolled  # noqa: E402
@@ -751,14 +751,16 @@ class InstallDialog(Gtk.Dialog):
         if isinstance(result, Exception):
             self.status.set_text(f"Agent nicht erreichbar: {result}")
             return False
-        self.disks = {d["path"]: d for d in result.get("disks", [])}
+        allowed, locked = devices.target_disks(self.device, result.get("disks", []))
+        self.disks = {d["path"]: d for d in allowed}
         for path, d in self.disks.items():
             self.disk_combo.append(path, f"{d['name']} – {d['model'] or 'Disk'} ({fmt.size(d['size'])})")
+        hidden = (" Geschützt (nicht wählbar): " + ", ".join(f"🔒 {d['name']}" for d in locked) + ".") if locked else ""
         if self.disks:
             self.disk_combo.set_active(0)
-            self.status.set_text("")
+            self.status.set_text(hidden.strip())
         else:
-            self.status.set_text("Der Agent meldet keine interne Disk.")
+            self.status.set_text(("Keine Zieldisk frei." if locked else "Der Agent meldet keine interne Disk.") + hidden)
         return False
 
     def _on_iso(self) -> None:

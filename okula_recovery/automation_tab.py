@@ -320,9 +320,13 @@ class AutomationTab(Gtk.Box):
             self._fill_images(s)
             self.adapt.set_active(s.adapt_smaller)
             self.disk.remove_all()
-            for d in self.dev.inventory.get("disks") or []:
+            allowed, locked = devices.target_disks(self.dev, self.dev.inventory.get("disks") or [])
+            for d in allowed:
                 self.disk.append(automation.disk_key(d), automation.disk_label(d))
-            if s.disk_key and not self.disk.set_active_id(s.disk_key):
+            if s.disk_key and any(automation.disk_key(d) == s.disk_key for d in locked):
+                self.disk.append(s.disk_key, f"🔒 {s.disk_label or s.disk_key} (geschützt – andere wählen)")
+                self.disk.set_active_id(s.disk_key)
+            elif s.disk_key and not self.disk.set_active_id(s.disk_key):
                 self.disk.append(s.disk_key, f"{s.disk_label or s.disk_key} (zuletzt nicht gemeldet)")
                 self.disk.set_active_id(s.disk_key)
             self.swiss.set_active(s.swiss)

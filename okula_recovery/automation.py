@@ -107,15 +107,8 @@ def settings(dev) -> Settings:
     return Settings.from_dict(getattr(dev, "automation", None))
 
 
-def disk_key(disk: dict) -> str:
-    serial = (disk.get("serial") or "").strip()
-    return serial or f"{(disk.get('model') or '').strip()}|{int(disk.get('size') or 0)}"
-
-
-def disk_label(disk: dict) -> str:
-    size = int(disk.get("size") or 0) / 1000**3
-    serial = (disk.get("serial") or "").strip()
-    return f"{disk.get('model') or disk.get('name') or 'Disk'} {size:.0f} GB" + (f" ({serial})" if serial else "")
+disk_key = devices.disk_key
+disk_label = devices.disk_label
 
 
 def find_disk(disks: list[dict], key: str) -> dict | None:
@@ -164,9 +157,10 @@ def nas_problems(s: Settings, nas_root: str | Path | None) -> list[str]:
     return []
 
 
-def problems(s: Settings, nas_root: str | Path | None, found: list[str] | None = None) -> list[str]:
+def problems(s: Settings, nas_root: str | Path | None, found: list[str] | None = None, dev=None) -> list[str]:
     """Was fehlt, damit die Automatisierung laufen kann (leer = bereit). found: schon ermitteltes Ergebnis von
-    nas_problems (z. B. zwischengespeichert) – dann liest problems nichts vom NAS; None = selbst lesen."""
+    nas_problems (z. B. zwischengespeichert) – dann liest problems nichts vom NAS; None = selbst lesen.
+    dev: Gerät – prüft zusätzlich, ob die Zieldisk geschützt ist."""
     out = []
     if not s.image:
         out.append("Kein Image gewählt")
@@ -180,6 +174,8 @@ def problems(s: Settings, nas_root: str | Path | None, found: list[str] | None =
         out.append("NAS nicht verbunden")
     if not s.disk_key:
         out.append("Keine Zieldisk gewählt")
+    elif dev is not None and s.disk_key in devices.protected_keys(dev):
+        out.append("Zieldisk ist geschützt – andere Zieldisk wählen")
     return out
 
 
@@ -420,11 +416,11 @@ class Engine:
     def problems(self, dev, s: Settings | None = None) -> list[str]:
         """Wie problems(), aber mit dem zwischengespeicherten NAS-Ergebnis – für die Oberfläche."""
         s = s or settings(dev)
-        return problems(s, self._root(dev), self.nas_check(dev, s) or [])
+        return problems(s, self._root(dev), self.nas_check(dev, s) or [], dev)
 
     def text(self, dev, now: datetime | None = None) -> str:
         s = settings(dev)
-        ready = not problems(s, self._root(dev), []) and not (self.nas_check(dev, s) if s.enabled else None)
+        ready = not problems(s, self._root(dev), [], dev) and not (self.nas_check(dev, s) if s.enabled else None)
         return run_text(self.runs.get(dev.id), s, self.cfg().automation_paused, ready, now)
 
     # --- Ereignisse ---
@@ -436,7 +432,7 @@ class Engine:
         s = settings(dev)
         if not s.enabled or self.cfg().automation_paused or not getattr(agent, "control_port", 0):
             return False
-        if dev.id in self.runs or self.jobs.summary(dev.id) or problems(s, self._root(dev), []):
+        if dev.id in self.runs or self.jobs.summary(dev.id) or problems(s, self._root(dev), [], dev):
             return False  # läuft schon, ist erledigt/abgebrochen (bis neu angeschlossen) oder unvollständig
         if self.nas_check(dev, s, refresh=False):
             self.nas_check(dev, s)  # ist das Ergebnis alt: im Hintergrund neu prüfen (nächster Aufruf startet)
@@ -718,6 +714,9 @@ def automation_work(ip: str, key: bytes, port: int, dev, s: Settings, nas_root: 
                                       "Disks ohne Seriennummer im Gerät, nichts gelöscht. Von Hand zurückspielen")
             disk = hits[0]
             target = disk["path"]
+            refused = devices.protected_check(dev, [disk], target)
+            if refused:
+                raise AutomationError(refused)
             jm.log(job, f"Zieldisk {disk_label(disk)} = {target}")
 
             # 1 Backup

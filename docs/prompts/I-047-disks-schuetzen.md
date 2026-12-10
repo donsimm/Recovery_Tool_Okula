@@ -1,6 +1,6 @@
 # I-047 – Disks schützen (nie als Ziel)
 
-Status: freigegeben 10.12.2026 (Dominik: „ja, beides gleich bauen“)
+Status: umgesetzt (Commit „I-047: Disks schützen (nie als Ziel)“, Branch agent/I-047)
 
 ## Rolle und Einstieg
 
