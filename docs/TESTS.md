@@ -1176,3 +1176,25 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stic
 Nach `git pull && sudo ./install.sh` das Tool neu starten und **Agent-Stick bzw. Netzwerkstart neu vorbereiten**.
 - [ ] Image eines Geräts erstellen (am besten mit grosser Partition, z. B. BitLocker): Prozent steigt laufend, nicht 0 % bis zum Ende
 - [ ] Image zurückspielen: Prozent steigt laufend
+
+### Ä-057 Lokales Konto deutlicher
+Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick).
+- [ ] OS installieren (Windows): Häkchen heisst „Lokales Konto anlegen (kein Microsoft-/Firmenkonto)“, darunter grauer
+      Hinweis zum Firmenkonto (Entra ID); unten steht „Konto: lokal „Okula““, nach Häkchen aus „Konto: bei der
+      Einrichtung wählen“; Einrichtung fragt dann am Gerät nach dem Konto
+- [ ] Boot-Stick (Windows-Anpassung): gleiche Beschriftung und Hinweis; Protokoll nennt die Konto-Zeile
+- [ ] Image zurückspielen mit „Danach anpassen“: Beschriftung, Hinweis „leer lassen“, daneben „Konto: …“ passend zum Feld
+- [ ] Reiter Automatisierung: Beschriftung und Hinweis; Rückfrage beim Einschalten nennt „Konto: …“
+
+### Ä-055 / Ä-058 Datei-Backup: OneDrive und gespeicherte Kennwörter
+Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick).
+- [ ] Backup erstellen an einem Gerät mit OneDrive-Umleitung (z. B. HP ProBook, „Daniel Jost“): kurz nach dem
+      Einlesen rote Zeile „⚠ Daniel Jost: Desktop, Dokumente, Bilder liegen vermutlich in OneDrive …“ mit Knopf
+      „OneDrive mitsichern“; Knopf hakt „OneDrive (lokale Kopie)“ an, die Zeile verschwindet
+- [ ] Gerät ohne OneDrive-Umleitung: keine rote Zeile; fester grauer Hinweis „Gesichert werden nur lokal vorhandene …“
+- [ ] Hinweis „Gespeicherte Kennwörter … vorher notieren.“ im Backup-Dialog, darunter je Benutzer gefundene
+      Anmeldedaten bzw. .rdp-Dateien (Desktop, Dokumente)
+- [ ] Gleicher Hinweis unter „Wird vollständig gelöscht“ (OS installieren) und „Wird vollständig überschrieben“
+      (Image zurückspielen)
+- [ ] Backup zurückspielen: Auftragsprotokoll endet mit „Hinweis: Gespeicherte Kennwörter … am Gerät neu eingeben.“
+- [ ] Einlesen dauert mit der Prüfung nicht spürbar länger; Dialog bleibt bedienbar

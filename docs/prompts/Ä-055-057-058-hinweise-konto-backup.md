@@ -1,6 +1,6 @@
 # Ä-055 / Ä-057 / Ä-058 – Hinweise: OneDrive im Datei-Backup, lokales Konto, gespeicherte Kennwörter
 
-Status: freigegeben 10.12.2026 (Dominik: „Go für Ä-055/57/58 nach I-047/I-048“)
+Status: umgesetzt (Commits cefdcc5 Ä-057, 4cabbac Ä-055/Ä-058) – freigegeben 10.12.2026 (Dominik: „Go für Ä-055/57/58 nach I-047/I-048“)
 
 ## Rolle und Einstieg
 
