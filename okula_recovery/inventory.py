@@ -103,6 +103,12 @@ GPU_VENDORS = {"10de": "NVIDIA", "1002": "AMD", "1022": "AMD", "8086": "Intel", 
                "1a03": "ASPEED", "15ad": "VMware", "1234": "QEMU", "1b36": "Red Hat", "1af4": "Red Hat",
                "80ee": "VirtualBox", "1414": "Microsoft"}
 _NAME_ID = re.compile(r"^(.*?)\s*\[([0-9a-fA-F]{4})\]$")
+GPU_CLASS, STORAGE_CLASS = "03", "01"
+# Unterklassen, deren Laufwerke erst nach Einrichtung im Controller-BIOS erscheinen
+RAID_CLASSES = {"0104": "RAID", "0107": "SAS"}
+STORAGE_NO_DISKS = "keine Laufwerke erkannt – Konfiguration im Controller prüfen (z. B. Ctrl+R)"
+STORAGE_NO_DRIVER = "kein Treiber geladen"
+_PCI_ADDR = re.compile(r"[0-9a-fA-F]{4}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\.[0-7]")
 
 
 def _name_id(value: str) -> tuple[str, str]:
@@ -122,8 +128,9 @@ def _gpu(slot: str, cls: str, vendor: str, device: str, sub_vendor: str = "", su
             "subsystem_vendor_name": sub_vendor_name, "subsystem_name": sub_name, "driver": driver}
 
 
-def parse_lspci(text: str) -> list[dict]:
-    """Grafikgeräte (PCI-Klasse 03xx: VGA, 3D, Display) aus `lspci -vmm -nn -D -k`; HDMI-Audio (04xx) nicht."""
+def parse_lspci(text: str, prefix: str = GPU_CLASS) -> list[dict]:
+    """PCI-Geräte einer Klasse aus `lspci -vmm -nn -D -k`; Standard Grafik (03xx: VGA, 3D, Display),
+    HDMI-Audio (04xx) gehört nicht dazu."""
     found = []
     for block in re.split(r"\n\s*\n", text or ""):
         fields = {}
@@ -132,7 +139,7 @@ def parse_lspci(text: str) -> list[dict]:
             if sep and key.strip() not in fields:
                 fields[key.strip()] = value.strip()
         _cls_name, cls = _name_id(fields.get("Class", ""))
-        if not cls.startswith("03") or not fields.get("Slot"):
+        if not cls.startswith(prefix) or not fields.get("Slot"):
             continue
         vendor_name, vendor = _name_id(fields.get("Vendor", ""))
         device_name, device = _name_id(fields.get("Device", ""))
@@ -185,12 +192,12 @@ def _driver(dev: Path) -> str:
     return Path(os.path.realpath(link)).name if link.exists() else ""
 
 
-def gpus_sysfs(base: Path = SYS_PCI, ids_files=PCI_IDS) -> list[dict]:
+def gpus_sysfs(base: Path = SYS_PCI, ids_files=PCI_IDS, prefix: str = GPU_CLASS) -> list[dict]:
     """Ohne lspci: IDs aus /sys/bus/pci/devices, Namen aus pci.ids (falls vorhanden), sonst nur die IDs."""
     found = []
     for dev in sorted(base.iterdir()) if base.is_dir() else []:
         cls = _hex(dev / "class")
-        if not cls.startswith("03"):
+        if not cls.startswith(prefix):
             continue
         found.append(_gpu(dev.name, cls[:4], _hex(dev / "vendor"), _hex(dev / "device"),
                           _hex(dev / "subsystem_vendor"), _hex(dev / "subsystem_device"), driver=_driver(dev)))
@@ -216,14 +223,31 @@ def _lspci() -> str:
     return r.stdout if r.returncode == 0 else ""
 
 
-def gpus(lspci_out: str | None = None, base: Path = SYS_PCI, ids_files=PCI_IDS) -> list[dict]:
+def gpus(lspci_out: str | None = None, base: Path = SYS_PCI, ids_files=PCI_IDS,
+         prefix: str = GPU_CLASS) -> list[dict]:
     """Grafikkarten nach PCI-Adresse: Namen über lspci, ohne lspci aus /sys (+ pci.ids); fehlt alles → []."""
     text = _lspci() if lspci_out is None else lspci_out
-    found = parse_lspci(text) if text.strip() else gpus_sysfs(base, ids_files)
+    found = parse_lspci(text, prefix) if text.strip() else gpus_sysfs(base, ids_files, prefix)
     for g in found:
         if not g["driver"]:
             g["driver"] = _driver(base / g["slot"])
     return sorted(found, key=lambda g: g["slot"])
+
+
+def storage(lspci_out: str | None = None, base: Path = SYS_PCI, ids_files=PCI_IDS) -> list[dict]:
+    """Speicher-Controller (PCI-Klasse 01xx: SATA/AHCI, RAID, SAS, NVMe), gleiche Felder wie die Grafikkarten."""
+    return gpus(lspci_out, base, ids_files, STORAGE_CLASS)
+
+
+def disk_controller(name: str, sys_block: Path = Path("/sys/block")) -> str:
+    """PCI-Adresse des Controllers einer Disk: letzte PCI-Adresse im aufgelösten /sys/block/<disk>/device;
+    USB-Datenträger landen so beim USB-Controller (keine Klasse 01xx) und zählen nicht."""
+    try:
+        path = os.path.realpath(sys_block / name / "device")
+    except (OSError, ValueError):
+        return ""
+    found = _PCI_ADDR.findall(path)
+    return found[-1].lower() if found else ""
 
 
 def gpu_model(name: str) -> str:
@@ -238,33 +262,71 @@ def _company(name: str) -> str:
     return re.sub(r"[ ,]+(Corporation|Corp\.?|Inc\.?|Co\.?,? Ltd\.?|Ltd\.?|GmbH|AG|Limited)$", "", name or "").strip()
 
 
-def gpu_text(g: dict) -> str:
+def gpu_text(g: dict, model_of=gpu_model) -> str:
     """Anzeige „NVIDIA GeForce GT 740 (GK107)“; ohne Namen „PCI 10de:0fc8“."""
     vendor = GPU_VENDORS.get(g.get("vendor", "")) or _company(g.get("vendor_name", ""))
-    model = gpu_model(g.get("device_name", ""))
+    model = model_of(g.get("device_name", ""))
     if not model:
         ids = f"PCI {g.get('vendor', '?')}:{g.get('device', '?')}"
         return f"{vendor} ({ids})" if vendor else ids
     return model if not vendor or model.lower().startswith(vendor.lower()) else f"{vendor} {model}"
 
 
+def storage_text(c: dict) -> str:
+    """Wie gpu_text, aber Name unverändert: bei Controllern steht in [] meist ein Codename („[Invader]“)."""
+    return gpu_text(c, lambda name: (name or "").strip())
+
+
+def _pci_tip(g: dict) -> str:
+    card = _company(g.get("subsystem_vendor_name", ""))
+    return " · ".join(p for p in (f"PCI-Adresse {g.get('slot', '')}",
+                                  f"IDs {g.get('vendor', '')}:{g.get('device', '')}",
+                                  f"Karte von {card}" if card else "",
+                                  f"Treiber {g['driver']}" if g.get("driver") else "Kein Treiber geladen") if p)
+
+
+def _pci_rows(inv: dict, key: str, title: str, text) -> list[tuple[str, str, str]]:
+    """(„<title>“ bzw. „<title> 1“ …, Text, Tooltip) je Gerät; altes Inventar ohne <key> → keine Zeilen."""
+    if key not in (inv or {}):
+        return []
+    items = sorted(inv.get(key) or [], key=lambda g: g.get("slot", ""))
+    if not items:
+        return [(title, "", "")]
+    return [(title if len(items) == 1 else f"{title} {i}", text(g), _pci_tip(g)) for i, g in enumerate(items, 1)]
+
+
 def gpu_rows(inv: dict) -> list[tuple[str, str, str]]:
     """Zeilen für die Übersicht: („Grafikkarte“ bzw. „Grafikkarte 1“ …, Text, Tooltip). Altes Inventar → keine."""
-    if "gpus" not in (inv or {}):
-        return []
-    cards = sorted(inv.get("gpus") or [], key=lambda g: g.get("slot", ""))
-    if not cards:
-        return [("Grafikkarte", "", "")]
-    rows = []
-    for i, g in enumerate(cards, 1):
-        label = "Grafikkarte" if len(cards) == 1 else f"Grafikkarte {i}"
-        card = _company(g.get("subsystem_vendor_name", ""))
-        tip = " · ".join(p for p in (f"PCI-Adresse {g.get('slot', '')}",
-                                     f"IDs {g.get('vendor', '')}:{g.get('device', '')}",
-                                     f"Karte von {card}" if card else "",
-                                     f"Treiber {g['driver']}" if g.get("driver") else "Kein Treiber geladen") if p)
-        rows.append((label, f"{gpu_text(g)}  ({g.get('slot', '')})", tip))
-    return rows
+    return _pci_rows(inv, "gpus", "Grafikkarte", lambda g: f"{gpu_text(g)}  ({g.get('slot', '')})")
+
+
+def storage_hint(c: dict, disks: list[dict]) -> str:
+    """Hinweis zu einem Controller: ohne Treiber, oder RAID/SAS ohne angeschlossene Laufwerke; sonst leer."""
+    if not c.get("driver"):
+        return STORAGE_NO_DRIVER
+    if c.get("class", "")[:4] in RAID_CLASSES and not storage_disks(c, disks):
+        return STORAGE_NO_DISKS
+    return ""
+
+
+def storage_disks(c: dict, disks: list[dict]) -> list[str]:
+    slot = (c.get("slot") or "").lower()
+    return [d.get("name", "") for d in disks or [] if slot and (d.get("controller") or "").lower() == slot]
+
+
+def storage_rows(inv: dict) -> list[tuple[str, str, str]]:
+    """Zeilen „Speicher-Controller“ bzw. „Speicher-Controller 1“ …: Name, Treiber, Laufwerke, ggf. Hinweis."""
+    disks = (inv or {}).get("disks") or []
+
+    def text(c: dict) -> str:
+        names = storage_disks(c, disks)
+        line = " · ".join(p for p in (f"{storage_text(c)}  ({c.get('slot', '')})",
+                                      f"Treiber {c['driver']}" if c.get("driver") else "",
+                                      f"Laufwerke {', '.join(names)}" if names else "") if p)
+        hint = storage_hint(c, disks)
+        return f"{line}\n⚠ {hint}" if hint else line
+
+    return _pci_rows(inv, "storage", "Speicher-Controller", text)
 
 
 def smart(path: str) -> dict:
@@ -454,8 +516,10 @@ def collect(with_os: bool = True, skip: set[str] = frozenset()) -> dict:
     disks = imaging.list_disks()
     for d in disks:
         d["smart"] = smart(d["path"])
+        d["controller"] = disk_controller(d.get("name", ""))
     systems = operating_systems(disks, skip) if with_os else []
+    pci = _lspci()                  # einmal lspci für Grafik und Speicher
     return {"collected": time.strftime("%Y-%m-%dT%H:%M:%S"), "dmi": dmi(), "cpu": cpu(), "memory": memory(),
-            "batteries": batteries(), "network": network(), "gpus": gpus(), "disks": disks, "systems": systems,
-            "platform": platform(),
+            "batteries": batteries(), "network": network(), "gpus": gpus(pci), "storage": storage(pci),
+            "disks": disks, "systems": systems, "platform": platform(),
             "oem_key": oem_key()}

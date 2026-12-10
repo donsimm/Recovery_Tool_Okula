@@ -121,7 +121,8 @@ Sicherheitsfunktionen im Gerät. Windows 11 verlangt TPM 2.0 und Secure Boot.
 Der Selbsttest einer Disk. Er zeigt, ob die Disk gesund ist.
 
 <b>Inventar</b>
-Alle Angaben zu einem Gerät: Hersteller, Modell, Seriennummer, Prozessor, Arbeitsspeicher, Grafikkarte, Disks.
+Alle Angaben zu einem Gerät: Hersteller, Modell, Seriennummer, Prozessor, Arbeitsspeicher, Grafikkarte,
+Speicher-Controller, Disks.
 
 <b>CSV</b>
 Eine einfache Tabellendatei, lässt sich mit Excel öffnen.
@@ -250,6 +251,12 @@ Doppelklick auf ein Gerät öffnet sein Fenster:
     nach PCI-Adresse – so lassen sich gleiche Modelle unterscheiden. Der Tooltip zeigt IDs, Hersteller der Karte
     und Treiber. Fehlt die Zeile, stammt das Inventar von einem älteren Agent-Stick: Stick neu erstellen und
     <i>Inventar neu einlesen</i>.
+    <i>Speicher-Controller</i>: SATA/AHCI, Intel RST/VROC, RAID-Karten (z. B. MegaRAID), SAS und NVMe – mit
+    PCI-Adresse, Treiber und den angeschlossenen Laufwerken, mehrere als <i>Speicher-Controller 1</i> …
+    So ist sofort sichtbar, ob Linux einen RAID-Controller erkennt. <i>kein Treiber geladen</i> heisst: Linux
+    kennt den Controller nicht. <i>keine Laufwerke erkannt</i> bei RAID oder SAS heisst meist: kein Laufwerk
+    eingerichtet – Konfiguration im Controller-BIOS prüfen (z. B. Ctrl+R beim Start). Nur lesend, am Controller
+    wird nichts geändert.
 •  <i>Disks</i>: die Disks und ihr Zustand (SMART).
 •  <i>Images</i> und <i>Backups</i>: alle Sicherungen dieses Geräts.
 •  <i>Netzwerk</i>: Netzwerkstart, Einschalten aus der Ferne (Wake-on-LAN).

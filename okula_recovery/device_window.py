@@ -464,8 +464,9 @@ class DeviceWindow(Gtk.Window):
         d, cpu = inv.get("dmi") or {}, inv.get("cpu") or {}
         systems = inv.get("systems") or []
         original = None             # VM als Zwilling: Originalgerät (Zeile „Zwilling von“)
-        gpus = inventory.gpu_rows(inv)                  # „Grafikkarte“ bzw. „Grafikkarte 1“ …
-        gpu_tips = {k: tip for k, _v, tip in gpus if tip}
+        # „Grafikkarte“ bzw. „Grafikkarte 1“ …, dann „Speicher-Controller“ …
+        pci_rows = inventory.gpu_rows(inv) + inventory.storage_rows(inv)
+        pci_tips = {k: tip for k, _v, tip in pci_rows if tip}
         rows = [("Betriebssystem", "\n".join(f"{s['name']}  ({s.get('disk', '')}/{s.get('partition', '')})"
                                               for s in systems) or "nicht erkannt"),
                 ("Computername", ", ".join(s["hostname"] for s in systems if s.get("hostname")) or "–"),
@@ -480,7 +481,7 @@ class DeviceWindow(Gtk.Window):
                 ("Prozessor", f"{cpu.get('model', '')}  ({cpu.get('cores', '?')} Kerne / {cpu.get('threads', '?')} "
                               "Threads)" if cpu else ""),
                 ("Arbeitsspeicher", f"{inv['memory'] / 1024**3:.0f} GB" if inv.get("memory") else ""),
-                *[(k, v) for k, v, _tip in gpus],
+                *[(k, v) for k, v, _tip in pci_rows],
                 ("Windows 11", win11.check(inv).text() + win11.unsupported_note(dev.win11_unsupported)),
                 ("TPM / Start", platform_text(inv.get("platform")))]
         for b in inv.get("batteries") or []:
@@ -506,8 +507,8 @@ class DeviceWindow(Gtk.Window):
             key = Gtk.Label(label=k, xalign=0, yalign=0)
             key.get_style_context().add_class("status-idle")
             val = Gtk.Label(label=v or "–", xalign=0, selectable=True, wrap=True)
-            if k in gpu_tips:
-                val.set_tooltip_text(gpu_tips[k])
+            if k in pci_tips:
+                val.set_tooltip_text(pci_tips[k])
             if k == "Zwilling von" and dev.is_vm and original is not None:     # anklickbar → Gerät öffnen
                 val = Gtk.Label(xalign=0)
                 val.set_markup(f'<a href="geraet">{GLib.markup_escape_text(original.name)}</a>')
