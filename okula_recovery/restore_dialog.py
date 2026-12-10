@@ -12,7 +12,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from okula_recovery import (agentclient, archive, clonezilla, demostore, devices, discovery, imagecheck,  # noqa: E402
+from okula_recovery import (agentclient, archive, backups, clonezilla, demostore, devices, discovery, imagecheck,  # noqa: E402
                             fmt, vm, winunattend)
 from okula_recovery.uikit import append_log, hint  # noqa: E402
 
@@ -74,6 +74,8 @@ class RestoreDialog(Gtk.Dialog):
         warn.set_markup("<b>Wird vollständig überschrieben:</b>")
         warn.get_style_context().add_class("status-fail")
         grid.attach(warn, 0, row, 2, 1)
+        row += 1
+        grid.attach(hint(backups.CREDENTIALS_HINT), 0, row, 2, 1)
         row += 1
         self.target_store = Gtk.ListStore(str, str, str, str)
         view = Gtk.TreeView(model=self.target_store)

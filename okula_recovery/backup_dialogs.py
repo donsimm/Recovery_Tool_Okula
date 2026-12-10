@@ -16,6 +16,7 @@ from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
 from okula_recovery import agentclient, backups, bitlocker_keys, fmt  # noqa: E402
 from okula_recovery.uikit import run_async, scrolled  # noqa: E402
+from okula_recovery.uikit import hint as _hint  # noqa: E402
 
 PLACEHOLDER = "…"
 
@@ -92,6 +93,10 @@ class BackupDialog(Gtk.Dialog):
                         "Caches. Partitionen werden nur lesend eingehängt – am Gerät ändert sich nichts.</small>")
         hint.get_style_context().add_class("status-idle")
         box.pack_start(hint, False, False, 0)
+        self.cred_text = Gtk.Label(label=backups.CREDENTIALS_HINT, xalign=0, wrap=True)
+        box.pack_start(self.cred_text, False, False, 0)
+        self.scans: dict[tuple[str, str], dict] = {}   # (Partition, Benutzerpfad) → Ergebnis von scan_user
+        self.scan_round = 0
         self.status = Gtk.Label(label="Partitionen und Benutzer werden vom Agent gelesen …", xalign=0, wrap=True)
         self.status.get_style_context().add_class("status-idle")
         box.pack_start(self.status, False, False, 0)
@@ -204,6 +209,19 @@ class BackupDialog(Gtk.Dialog):
         frame = Gtk.Frame(label="Bei Windows-Benutzern sichern")
         frame.add(cats)
         box.pack_start(frame, False, False, 0)
+        self.categories["onedrive"].set_tooltip_text(backups.ONEDRIVE_HINT)
+        box.pack_start(_hint(f"{backups.WINDOWS_CATEGORIES['onedrive'][0]}: {backups.ONEDRIVE_HINT}"), False, False, 0)
+        # Ordner per OneDrive umgeleitet, Kategorie aus: deutlich warnen, mit Knopf zum Anhaken
+        self.od_box = Gtk.Box(spacing=8, no_show_all=True)
+        self.od_text = Gtk.Label(xalign=0, wrap=True)
+        self.od_text.get_style_context().add_class("status-fail")
+        self.od_box.pack_start(self.od_text, True, True, 0)
+        od_button = Gtk.Button(label=backups.ONEDRIVE_BUTTON, valign=Gtk.Align.CENTER)
+        od_button.connect("clicked", lambda _b: self.categories["onedrive"].set_active(True))
+        self.od_box.pack_start(od_button, False, False, 0)
+        self.od_text.show()
+        od_button.show()
+        box.pack_start(self.od_box, False, False, 0)
         note = Gtk.Label(xalign=0, wrap=True)
         note.set_markup("<small>Linux-Benutzer: ganzer persönlicher Ordner (ohne Caches).</small>")
         note.get_style_context().add_class("status-idle")
@@ -278,8 +296,55 @@ class BackupDialog(Gtk.Dialog):
             self.tabs.set_current_page(1)
         else:
             self.tabs.set_current_page(0)
+        self._scan_users(result)
         self._update()
         return False
+
+    def _scan_users(self, result: list[dict]) -> None:
+        """OneDrive-Umleitung und Anmeldedaten im Hintergrund prüfen; ein neues Einlesen (Entsperren) gewinnt."""
+        self.scan_round += 1
+        self.scans = {}
+        users = [(p["part"], u["path"]) for p in result if p.get("kind") == "windows" for u in p.get("users") or []]
+        if not users:
+            return
+        current, agent = self.scan_round, self.agent
+
+        def work() -> dict:
+            out = {}
+            for part, path in users:
+                try:
+                    out[(part, path)] = backups.scan_user(agent.ip, self.key, agent.control_port, part, path,
+                                                          self._keys_for([part]))
+                except Exception:   # Prüfung ist nur ein Hinweis – fester Hinweistext bleibt
+                    logging.getLogger(__name__).warning("Benutzer %s nicht geprüft", path, exc_info=True)
+            return out
+
+        def done(scans) -> bool:
+            if current == self.scan_round and not isinstance(scans, Exception):
+                self.scans = scans
+                self._update()
+            return False
+
+        run_async(work, done)
+
+    def _checked_scans(self) -> dict[str, dict]:
+        """Prüfergebnisse der angehakten Windows-Benutzer, nach Anzeigename."""
+        out = {}
+        for row in self.p_store:
+            for u in row.iterchildren():
+                if u[0] and (u[2], u[3]) in self.scans:
+                    out[u[1]] = self.scans[(u[2], u[3])]
+        return out
+
+    def _show_scan_notes(self) -> None:
+        scans = self._checked_scans()
+        cats = [k for k, cb in self.categories.items() if cb.get_active()]
+        warnings = backups.onedrive_warnings(scans, cats) if self.mode() == "profiles" else []
+        self.od_text.set_text("\n".join(warnings))
+        self.od_box.set_visible(bool(warnings))
+        notes = backups.credential_notes(scans)
+        self.cred_text.set_markup("<b>" + GLib.markup_escape_text(backups.CREDENTIALS_HINT) + "</b>" + "".join(
+            "\n" + GLib.markup_escape_text(n) for n in notes))
 
     def _show_bitlocker(self, result: list[dict]) -> None:
         """Feld für den Wiederherstellungsschlüssel, solange eine BitLocker-Partition gesperrt ist."""
@@ -397,6 +462,7 @@ class BackupDialog(Gtk.Dialog):
         self.btn_start.set_sensitive(bool(sources))
         self.btn_estimate.set_sensitive(bool(sources))
         self.estimate_label.set_text("")
+        self._show_scan_notes()
         return False
 
     def _estimate(self) -> None:

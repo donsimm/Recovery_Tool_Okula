@@ -916,6 +916,7 @@ def filerestore_work(ip: str, key: bytes, port: int, disk: str, backup: str, pla
         except Exception as e:
             after(job, None, e)
             raise
+        jm.log(job, backups.CREDENTIALS_RESTORE_NOTE)
         after(job, backup, None)
         return f"{result.get('files', 0)} Dateien zurückgeschrieben"
 

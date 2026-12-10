@@ -14,7 +14,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
-from okula_recovery import devices, fmt, isostick, oslib, stick, win11, winsetup, winunattend  # noqa: E402
+from okula_recovery import backups, devices, fmt, isostick, oslib, stick, win11, winsetup, winunattend  # noqa: E402
 from okula_recovery.stick_dialog import (UsbJobMixin, ident_args, iso_stick_command, result_status,  # noqa: E402
                                          show_stick_result)
 from okula_recovery.uikit import append_log, confirm, confirm_error, hint, run_async, scrolled  # noqa: E402
@@ -584,6 +584,8 @@ class InstallDialog(Gtk.Dialog):
         warn.set_markup("<b>Wird vollständig gelöscht:</b>")
         warn.get_style_context().add_class("status-fail")
         grid.attach(warn, 0, r, 2, 1)
+        r += 1
+        grid.attach(hint(backups.CREDENTIALS_HINT), 0, r, 2, 1)
         r += 1
         self.part_store = Gtk.ListStore(str, str, str, str)
         view = Gtk.TreeView(model=self.part_store)

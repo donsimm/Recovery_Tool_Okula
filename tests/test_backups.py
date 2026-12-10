@@ -47,6 +47,70 @@ class RulesTest(unittest.TestCase):
             self.assertFalse(list(b.glob("*.tmp")))
 
 
+def _entries(*names, dirs=True):
+    return [{"name": n, "dir": dirs, "size": 0, "mtime": 0} for n in names]
+
+
+class OneDriveCredentialsTest(unittest.TestCase):
+    """Hinweise vor dem Start: OneDrive-Umleitung (Known Folder Move) und gespeicherte Anmeldedaten."""
+
+    def test_redirected_folders(self):
+        home = _entries("Desktop", "Documents", "Downloads", "OneDrive - Okula AG", "AppData")
+        folders = {"desktop": _entries("desktop.ini", dirs=False), "documents": [], "pictures": None}
+        # Bilder fehlt ganz, Desktop nur mit desktop.ini, Dokumente leer
+        self.assertEqual(backups.redirected_folders(home, folders), ["Desktop", "Dokumente", "Bilder"])
+        # nicht lesbar zählt nicht als leer
+        home_pics = home + _entries("Pictures")
+        self.assertEqual(backups.redirected_folders(home_pics, folders), ["Desktop", "Dokumente"])
+        # ohne OneDrive-Ordner: normale (auch leere) Ordner → kein Hinweis
+        plain = _entries("Desktop", "Documents", "Pictures")
+        self.assertEqual(backups.redirected_folders(plain, {"desktop": [], "documents": [], "pictures": []}), [])
+        full = {"desktop": _entries("a.txt", dirs=False), "documents": _entries("b.docx", dirs=False),
+                "pictures": _entries("c.jpg", dirs=False)}
+        self.assertEqual(backups.redirected_folders(home_pics, full), [])
+
+    def test_onedrive_warning_only_without_category(self):
+        scans = {"Daniel Jost": {"redirected": ["Desktop", "Dokumente"]}, "Anna": {"redirected": []}}
+        warnings = backups.onedrive_warnings(scans, ["desktop", "documents"])
+        self.assertEqual(len(warnings), 1)
+        self.assertTrue(warnings[0].startswith("⚠ Daniel Jost: Desktop, Dokumente"))
+        self.assertIn("OneDrive (lokale Kopie)", warnings[0])
+        self.assertEqual(backups.onedrive_warnings(scans, ["desktop", "onedrive"]), [])
+        self.assertEqual(backups.onedrive_warnings({"Anna": {"redirected": []}}, []), [])
+
+    def test_credential_notes_and_rdp(self):
+        folders = {"desktop": _entries("SRV-021-RDS.rdp", "Notiz.txt", dirs=False) + _entries("Ordner.rdp"),
+                   "documents": None}
+        self.assertEqual(backups.rdp_files(folders), ["SRV-021-RDS.rdp"])
+        notes = backups.credential_notes({"Daniel": {"credentials": 2, "rdp": ["SRV-021-RDS.rdp"]},
+                                          "Anna": {"credentials": 0, "rdp": []}})
+        self.assertEqual(notes, ["Daniel: 2 Datei(en) in der Anmeldeinformationsverwaltung; "
+                                 "Remote Desktop: SRV-021-RDS.rdp"])
+
+    def test_scan_user_uses_browse_and_estimate(self):
+        listing = {"Users/Daniel": _entries("Desktop", "Documents", "OneDrive - Okula AG", "AppData"),
+                   "Users/Daniel/Desktop": _entries("desktop.ini", "Server.rdp", dirs=False),
+                   "Users/Daniel/Documents": []}
+        asked = []
+
+        def estimate(ip, key, port, sources, bitlocker=None):
+            asked.extend(s["path"] for s in sources)
+            return {"files": 3}
+
+        with mock.patch.object(backups, "browse", lambda ip, key, port, part, path, bitlocker=None: listing[path]), \
+                mock.patch.object(backups, "estimate", estimate):
+            result = backups.scan_user("ip", b"k", 1, "/dev/sda3", "Users/Daniel")
+        self.assertEqual(result, {"redirected": ["Dokumente", "Bilder"], "credentials": 3, "rdp": ["Server.rdp"]})
+        self.assertIn("Users/Daniel/AppData/Roaming/Microsoft/Credentials", asked)
+
+    def test_texts(self):
+        self.assertEqual(backups.CREDENTIALS_HINT, "Gespeicherte Kennwörter (Remote Desktop, Netzlaufwerke, WLAN) "
+                                                   "werden nicht übernommen – vorher notieren.")
+        self.assertIn("„Alles aktuell“", backups.ONEDRIVE_HINT)
+        self.assertIn("nur online", backups.ONEDRIVE_HINT)
+        self.assertIn("Gespeicherte Kennwörter", backups.CREDENTIALS_RESTORE_NOTE)
+
+
 @unittest.skipUnless(can_run(), "braucht root und Loop-Devices")
 class BackupE2ETest(unittest.TestCase):
     def setUp(self):

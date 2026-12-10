@@ -470,6 +470,17 @@ Ideal vor einer Neuinstallation: Dateien sichern, neu installieren, Dateien zur�
 5.  Auf Wunsch eine Notiz eingeben (zum Beispiel „vor Neuinstallation“).
 6.  Auf <i>Backup erstellen</i> klicken.
 
+<b>OneDrive:</b> Leitet OneDrive Desktop, Dokumente oder Bilder in den Ordner „OneDrive - …“ um, fehlen diese
+Dateien ohne die Kategorie <i>OneDrive (lokale Kopie)</i>. Der Dialog prüft die Windows-Benutzer nach dem
+Einlesen: Ordner fehlt oder leer und ein OneDrive-Ordner vorhanden → rote Zeile ⚠ mit dem Benutzernamen und
+der Knopf <i>OneDrive mitsichern</i> (hakt die Kategorie an). Gesichert werden nur lokal vorhandene Dateien
+(nicht „nur online“) – OneDrive vorher auf „Alles aktuell“ bringen.
+
+<b>Gespeicherte Kennwörter</b> (Remote Desktop, Netzlaufwerke, WLAN) sind pro Benutzer und Gerät verschlüsselt
+und werden nicht übernommen – vorher notieren. Der Dialog nennt je Benutzer, ob in der
+Anmeldeinformationsverwaltung Einträge liegen, und Remote-Desktop-Dateien (.rdp) auf Desktop und in Dokumente.
+Nach dem Zurückspielen eines Backups steht der Hinweis auch im Auftragsprotokoll.
+
 <b>Zurückspielen oder herunterladen:</b>
 1.  Rechts im Reiter <i>Backups</i> (oder im Gerätefenster) das Backup doppelklicken
     oder Rechtsklick → <i>Zurückspielen / herunterladen …</i>
@@ -1332,7 +1343,8 @@ Netzwerkstart mit dem aktuellen Tool). Geprüft wird nur lesend: Daten, Windows 
 <b>2. Direkt auf ein Gerät installieren</b>
 1.  Gerät mit dem Agent starten.
 2.  Auf <i>OS installieren …</i> klicken.
-3.  ISO und Zieldisk wählen.
+3.  ISO und Zieldisk wählen. Unter der Lösch-Warnung steht: Gespeicherte Kennwörter (Remote Desktop,
+    Netzlaufwerke, WLAN) werden nicht übernommen – vorher notieren (Kapitel <i>Datei-Backup</i>).
 4.  Einstellungen wählen: Benutzer, Passwort, bei Windows die Edition.
     Bei Linux auch die Software: zum Beispiel Desktop, SSH-Server (Fernzugriff) oder weitere Pakete.
     Bei Debian gibt es die ganze Auswahl wie im Debian-Installer.

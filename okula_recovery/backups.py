@@ -56,6 +56,19 @@ WINDOWS_CATEGORIES = {
 DEFAULT_CATEGORIES = ("desktop", "documents", "pictures", "music", "videos", "downloads", "favorites", "outlook",
                       "browser")
 
+# OneDrive (Known Folder Move) leitet diese Ordner um – das Backup mit Standard-Kategorien verpasst sie dann
+KNOWN_FOLDERS = ("desktop", "documents", "pictures")
+ONEDRIVE_HINT = ("Gesichert werden nur lokal vorhandene Dateien (nicht „nur online“) – OneDrive vorher auf "
+                 "„Alles aktuell“ bringen.")
+ONEDRIVE_BUTTON = "OneDrive mitsichern"
+# Anmeldedaten sind pro Benutzer und Gerät verschlüsselt – ein Datei-Backup kann sie nicht übernehmen
+CREDENTIALS_HINT = ("Gespeicherte Kennwörter (Remote Desktop, Netzlaufwerke, WLAN) werden nicht übernommen – "
+                    "vorher notieren.")
+CREDENTIALS_RESTORE_NOTE = ("Hinweis: Gespeicherte Kennwörter (Remote Desktop, Netzlaufwerke, WLAN) sind nicht im "
+                            "Backup – am Gerät neu eingeben.")
+# Vault fehlt bewusst: dort liegt auf jedem Windows eine Policy-Datei, das gäbe immer einen Treffer
+CREDENTIAL_DIRS = ("AppData/Local/Microsoft/Credentials", "AppData/Roaming/Microsoft/Credentials")
+
 Progress = Callable[[dict], None]
 
 
@@ -76,6 +89,62 @@ def profile_sources(part: str, user_path: str, kind: str, categories: list[str])
 def describe_selection(mode: str, items: list[str], storage: str) -> list[str]:
     what = {"profiles": "Benutzerdaten", "partitions": "Ganze Partitionen", "folders": "Eigene Ordner"}[mode]
     return [f"{what}: {', '.join(items)}", "Ablage: " + ("normale Dateien" if storage == "files" else "Archiv tar.zst")]
+
+
+# ---------- Vor dem Start: OneDrive-Umleitung und gespeicherte Anmeldedaten ----------
+
+def _is_onedrive(name: str) -> bool:
+    low = name.lower()
+    return low == "onedrive" or low.startswith("onedrive - ")
+
+
+def redirected_folders(home: list[dict], folders: dict[str, list[dict] | None]) -> list[str]:
+    """Desktop/Dokumente/Bilder, die vermutlich nach OneDrive umgeleitet sind: Ordner fehlt oder ist leer
+    (desktop.ini zählt nicht) und im Benutzerordner liegt ein OneDrive-Ordner.
+
+    home: Einträge des Benutzerordners; folders: Ordnername (klein) → Einträge, None = nicht lesbar (zählt nicht)."""
+    names = {e["name"].lower() for e in home if e.get("dir")}
+    if not any(_is_onedrive(n) for n in names):
+        return []
+    out = []
+    for key in KNOWN_FOLDERS:
+        label, (folder, *_rest) = WINDOWS_CATEGORIES[key]
+        if folder.lower() not in names:
+            out.append(label)
+            continue
+        content = folders.get(folder.lower())
+        if content is not None and not [e for e in content if e["name"].lower() != "desktop.ini"]:
+            out.append(label)
+    return out
+
+
+def rdp_files(folders: dict[str, list[dict] | None]) -> list[str]:
+    """Namen der Remote-Desktop-Verbindungen (.rdp) in den gelesenen Ordnern."""
+    return sorted({e["name"] for content in folders.values() for e in content or []
+                   if not e.get("dir") and e["name"].lower().endswith(".rdp")}, key=str.lower)
+
+
+def onedrive_warnings(scans: dict[str, dict], categories) -> list[str]:
+    """⚠-Zeilen je Benutzer, solange „OneDrive (lokale Kopie)“ nicht angehakt ist."""
+    if "onedrive" in categories:
+        return []
+    return [f"⚠ {user}: {', '.join(s['redirected'])} liegen vermutlich in OneDrive (umgeleitet) – ohne "
+            f"„{WINDOWS_CATEGORIES['onedrive'][0]}“ fehlen diese Dateien im Backup."
+            for user, s in scans.items() if s.get("redirected")]
+
+
+def credential_notes(scans: dict[str, dict]) -> list[str]:
+    """Gefundene Anmeldedaten und .rdp-Dateien je Benutzer – zum Notieren vor dem Löschen."""
+    out = []
+    for user, s in scans.items():
+        parts = []
+        if s.get("credentials"):
+            parts.append(f"{s['credentials']} Datei(en) in der Anmeldeinformationsverwaltung")
+        if s.get("rdp"):
+            parts.append("Remote Desktop: " + ", ".join(s["rdp"]))
+        if parts:
+            out.append(f"{user}: " + "; ".join(parts))
+    return out
 
 
 # ---------- Ablage ----------
@@ -486,3 +555,26 @@ def browse(ip: str, key: bytes, port: int, part: str, path: str, bitlocker: dict
 
 def estimate(ip: str, key: bytes, port: int, sources: list[dict], bitlocker: dict | None = None) -> dict:
     return _ask(ip, key, port, _with_keys({"cmd": "estimate", "sources": sources}, bitlocker), "estimate", TIMEOUT_TRANSFER)
+
+
+def scan_user(ip: str, key: bytes, port: int, part: str, user_path: str, bitlocker: dict | None = None) -> dict:
+    """Windows-Benutzer vor dem Backup prüfen – nur mit „browse“ und „estimate“ (kein neuer Agent-Stick nötig).
+
+    {"redirected": [Anzeigenamen], "credentials": Anzahl Dateien, "rdp": [Dateinamen]}"""
+    home = browse(ip, key, port, part, user_path, bitlocker)
+    present = {e["name"].lower(): e["name"] for e in home if e.get("dir")}
+    wanted = KNOWN_FOLDERS if any(_is_onedrive(n) for n in present) else ("desktop", "documents")
+    folders: dict[str, list[dict] | None] = {}
+    for cat in wanted:
+        folder = WINDOWS_CATEGORIES[cat][1][0].lower()
+        if folder in present:
+            try:
+                folders[folder] = browse(ip, key, port, part, f"{user_path}/{present[folder]}", bitlocker)
+            except Exception:   # nicht lesbar: weder als leer werten noch abbrechen
+                folders[folder] = None
+    try:
+        credentials = estimate(ip, key, port, [{"part": part, "path": f"{user_path}/{d}"} for d in CREDENTIAL_DIRS],
+                               bitlocker).get("files", 0)
+    except Exception:
+        credentials = 0
+    return {"redirected": redirected_folders(home, folders), "credentials": credentials, "rdp": rdp_files(folders)}
