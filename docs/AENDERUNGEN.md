@@ -17,7 +17,7 @@ Kategorie ein (mit ID), leert den Eingang und hält die Kurzübersicht aktuell.
 |---|---|---|---|
 | 🐞 Bugs | 3 | 0 | 0 |
 | 🔧 Änderungen | 11 | 0 | 0 |
-| 💡 Ideen | 21 | 0 | 1 |
+| 💡 Ideen | 22 | 0 | 1 |
 | 🧪 Tests am realen System | siehe [TESTS.md](TESTS.md) | | |
 
 **Stand 25.11.2026 – Version 0.2.0 (Tag `v0.2.0`):** letzter VM-Durchgang grün (VM-Win11-clean: Direktinstallation
@@ -69,6 +69,7 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung |
 |---|---|---|---|---|
+| I-046 | 🟡 | offen | Dominik | **Speicher-/RAID-Controller im Inventar.** XI-M2 Master 1 (10.12.): AVAGO MegaRAID SAS eingebaut, Disk-LEDs rot, weder BIOS noch Agent zeigen Laufwerke – ob Linux den Controller überhaupt erkennt, war nicht sichtbar (Inventar speichert aus `lspci` nur Grafikkarten). Vorschlag: PCI-Klasse 01xx (SATA/AHCI, RAID, SAS, NVMe) mit Name, Treiber und Steckplatz ins Inventar, im Gerätefenster neben den Grafikkarten; Hinweis „RAID-Controller erkannt, aber keine Laufwerke daran“ bzw. „Treiber fehlt“. Prompt [I-046](prompts/I-046-speichercontroller.md). | 10.12.2026 |
 | I-045 | 🟡 | offen | Dominik | **Test-Fernsteuerung für Okuli** (Abschnitt 1 und 1b erledigt 09.12., offen: `job start image|backup|filerestore`, `backups`; Abschnitt 2 erledigt 09.12.): Das laufende Tool nimmt lokal Befehle an (Unix-Socket nur für den Benutzer, Befehlszeile `python3 -m okula_recovery.ctl`), damit Okuli Tests an VMs und am Demo-Gerät ohne Klicks prüfen kann – auch über Nacht und für die geplante Überarbeitung der Oberfläche. Abschnitt 1: Status, Verlauf, Automatisierung ein/aus, VM einschalten mit Agent/ausschalten/Snapshot, Aufträge starten/abbrechen über dieselben Wege wie die Oberfläche; echte Geräte standardmässig gesperrt. Abschnitt 2: offene Fenster/Dialoge lesen und Knöpfe auslösen (Klicktests). Prompt [I-045-1](prompts/I-045-1-fernsteuerung.md). | 09.12.2026 |
 | I-003 | ⚪ | offen | früher | **Nicht generalisierte 1:1-Images anpassen:** Gerätename per Registry (Offline-Hive `SYSTEM`: ComputerName/Hostname), Windows-Key per Skript beim ersten Start (`slmgr /ipk`). Achtung: gleiche SID und Gerätekennung auf mehreren Geräten → nur für Einzelplätze ohne Domäne geeignet. Wieder aufgenommen 31.10.2026 |
 | I-004 | 🟡 | offen | Dominik | **Webinterface für den Fernzugriff:** Geräteübersicht und Gerätereiter im Browser (HTTPS, Anmeldung, über VPN); pro Gerät „Im Webinterface sichtbar“ (Reiter Netzwerk). Offen: nur anschauen oder auch Aktionen, Benutzer/Rechte, LAN oder VPN. Details: [WEBINTERFACE.md](WEBINTERFACE.md) |
