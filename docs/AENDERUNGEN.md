@@ -17,7 +17,7 @@ Kategorie ein (mit ID), leert den Eingang und hält die Kurzübersicht aktuell.
 |---|---|---|---|
 | 🐞 Bugs | 3 | 0 | 0 |
 | 🔧 Änderungen | 11 | 0 | 0 |
-| 💡 Ideen | 21 | 0 | 1 |
+| 💡 Ideen | 21 | 2 | 1 |
 | 🧪 Tests am realen System | siehe [TESTS.md](TESTS.md) | | |
 
 **Stand 25.11.2026 – Version 0.2.0 (Tag `v0.2.0`):** letzter VM-Durchgang grün (VM-Win11-clean: Direktinstallation
@@ -69,6 +69,8 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung |
 |---|---|---|---|---|
+| I-047 | 🟡 | in Arbeit | Dominik | **Disks schützen.** XI-M2 Master 1 (10.12.): System auf Micron 480 GB, Video-RAID 24 TB (AVAGO MegaRAID) daneben – das Tool soll das RAID nie als Ziel anbieten. Pro Gerät Disks als „geschützt“ markieren (Seriennummer/Modell/Grösse), dann kein Ziel bei Zurückspielen, Direktinstallation, Automatisierung, Disk-Image-Ziel, Wipe/Rescue; lesen (Image, Backup) bleibt erlaubt. Prompt [I-047](prompts/I-047-disks-schuetzen.md). | 10.12.2026 |
+| I-048 | 🟡 | in Arbeit | Dominik | **Windows anpassen: Laufwerksbuchstabe nach Volume-Bezeichnung.** XI-M2 Master 1 (10.12.): RAID neu angelegt, Volume „Content“ soll D: sein; im Hersteller-Image ist D: noch der alten RAID-Partition zugeordnet → Windows vergibt E: o. ä. Option „Laufwerksbuchstaben zuordnen“ mit Liste `Bezeichnung=Buchstabe` (z. B. `Content=D`) in „Windows anpassen“ (Vorlage, Automatisierung, Direktinstallation). Prompt [I-048](prompts/I-048-laufwerksbuchstaben.md). | 10.12.2026 |
 | I-045 | 🟡 | offen | Dominik | **Test-Fernsteuerung für Okuli** (Abschnitt 1 und 1b erledigt 09.12., offen: `job start image|backup|filerestore`, `backups`; Abschnitt 2 erledigt 09.12.): Das laufende Tool nimmt lokal Befehle an (Unix-Socket nur für den Benutzer, Befehlszeile `python3 -m okula_recovery.ctl`), damit Okuli Tests an VMs und am Demo-Gerät ohne Klicks prüfen kann – auch über Nacht und für die geplante Überarbeitung der Oberfläche. Abschnitt 1: Status, Verlauf, Automatisierung ein/aus, VM einschalten mit Agent/ausschalten/Snapshot, Aufträge starten/abbrechen über dieselben Wege wie die Oberfläche; echte Geräte standardmässig gesperrt. Abschnitt 2: offene Fenster/Dialoge lesen und Knöpfe auslösen (Klicktests). Prompt [I-045-1](prompts/I-045-1-fernsteuerung.md). | 09.12.2026 |
 | I-003 | ⚪ | offen | früher | **Nicht generalisierte 1:1-Images anpassen:** Gerätename per Registry (Offline-Hive `SYSTEM`: ComputerName/Hostname), Windows-Key per Skript beim ersten Start (`slmgr /ipk`). Achtung: gleiche SID und Gerätekennung auf mehreren Geräten → nur für Einzelplätze ohne Domäne geeignet. Wieder aufgenommen 31.10.2026 |
 | I-004 | 🟡 | offen | Dominik | **Webinterface für den Fernzugriff:** Geräteübersicht und Gerätereiter im Browser (HTTPS, Anmeldung, über VPN); pro Gerät „Im Webinterface sichtbar“ (Reiter Netzwerk). Offen: nur anschauen oder auch Aktionen, Benutzer/Rechte, LAN oder VPN. Details: [WEBINTERFACE.md](WEBINTERFACE.md) |
