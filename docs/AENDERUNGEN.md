@@ -16,7 +16,7 @@ Kategorie ein (mit ID), leert den Eingang und hält die Kurzübersicht aktuell.
 | Kategorie | Offen | In Arbeit | Zurückgestellt |
 |---|---|---|---|
 | 🐞 Bugs | 3 | 0 | 0 |
-| 🔧 Änderungen | 8 | 1 | 0 |
+| 🔧 Änderungen | 8 | 0 | 0 |
 | 💡 Ideen | 21 | 0 | 1 |
 | 🧪 Tests am realen System | siehe [TESTS.md](TESTS.md) | | |
 
@@ -61,7 +61,6 @@ steht im jeweiligen Protokoll-Eintrag.
 | Ä-010 | 🟡 | offen | Claude | **Vorabprüfung mit Ampel statt Fehler mitten im Lauf:** Image passt auf die Disk, UEFI/BIOS-Modus passt zum Master, BitLocker auf der Zieldisk (dann ist kein Datei-Backup möglich), Agent-Stick aktuell, Windows-Edition des Masters passt zum Key (Pro/Home). Befund 10.11.: BIOS/MBR-Image (CompactPlayer) liess sich ohne Warnung auf eine UEFI-VM spielen und startet dort nicht. Anzeige: „✔ Bereit“ bzw. „⚠ Achtung: …“. Befund 25.11. (HP ZBook Fury G1i): Agent-Stick „Selected boot image did not authenticate“ bei Secure Boot → Hinweis aufnehmen: BIOS F10 → Security → Secure Boot Configuration → „Enable MS UEFI CA key“ = Yes (hat geholfen); auch in Hilfe (F1) | 31.10. (Laien-Test) |
 | Ä-012 | 🟡 | offen | Claude | **Einfache Sprache im Reiter Automatisierung:** „Zieldisk“ → „Festplatte, die gelöscht wird“; Sysprep, Master und Content-Projekte mit einem „?“ pro Abschnitt erklären. Gerätenamen wie „DESKTOP-8F3K2LQ“ markieren und zum Umbenennen auffordern; optional Namensschema pro Vorlage (z. B. `KUNDE-001` fortlaufend) | 31.10. (Laien-Test) |
 | Ä-054 | 🟡 | offen | Dominik | **Prüfung auf sauberen Code** (Dominik 08.12.), nach der Stabilisierung: toter Code (ungenutzte Funktionen, Importe, Konstanten, Zweige), zu lange Funktionen und Module, unnötige oder zu lange Kommentare/Docstrings, Doppelungen, unklare Namen, zu breite `except`, Magische Zahlen, Testlücken. Ergebnis als Bericht `docs/REVIEW-<Datum>.md` mit Fundstellen und Vorschlägen; Aufräumen danach in kleinen Abschnitten (je 2–3 Commits), Verhalten unverändert, Tests grün. Ä-049 (`ui.py` aufteilen) ist ein Teil davon. Paket 1 (toter Code) erledigt 08.12. (Protokoll) | 08.12.2026 |
-| Ä-059 | 🟡 | in Arbeit | Dominik | **Automatisierung: OneDrive im Datei-Backup mitsichern.** Rückfrage zu Ä-055 (10.12., Dominik: „ja mitsichern“): Die Automatisierung sichert Benutzerdaten mit `backups.DEFAULT_CATEGORIES` (ohne „OneDrive (lokale Kopie)“, `automation.py` ~770) und warnt nicht – bei umgeleiteten Ordnern (Known Folder Move) fehlen Desktop/Dokumente/Bilder im Backup. Vorschlag: in der Automatisierung OneDrive immer mitsichern (Kategorie `onedrive` ergänzen), Hinweis „nur lokal vorhandene Dateien“ in Zusammenfassung/Hilfe. | 10.12.2026 |
 
 ## 💡 Ideen
 
@@ -315,6 +314,11 @@ Gerätename = Name im Tool.
 Neueste zuoberst.
 
 ### 10.12.2026
+- **Ä-059 – Automatisierung sichert OneDrive mit** (Von: Dominik, Rückfrage zu Ä-055; Prompt
+  [Ä-059](prompts/Ä-059-automatisierung-onedrive.md); Agent opus, $0.65). Backup „Benutzerdaten“ der Automatisierung
+  immer inkl. „OneDrive (lokale Kopie)“ (`automation.BACKUP_CATEGORIES`), damit bei Known Folder Move Desktop/Dokumente/
+  Bilder nicht fehlen; Datei-Backup-Dialog (`DEFAULT_CATEGORIES`) unverändert. Beschriftung, Tooltip, Rückfrage, Hilfe,
+  Test. Okuli: Diff, 1282 Tests mit Bildschirm. Am Gerät ungeprüft.
 - **Ä-055 / Ä-057 / Ä-058 – Hinweise OneDrive, lokales Konto, gespeicherte Kennwörter** (Von: Dominik, HP ProBook
   Daniel; Prompt [Ä-055-057-058](prompts/Ä-055-057-058-hinweise-konto-backup.md); Agent opus, $3.43).
   **Ä-057:** „Lokales Konto anlegen (kein Microsoft-/Firmenkonto)“ in OS installieren, Boot-Stick, Image zurückspielen
