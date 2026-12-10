@@ -1,6 +1,6 @@
 # I-048 – Windows anpassen: Laufwerksbuchstaben nach Volume-Bezeichnung
 
-Status: freigegeben 10.12.2026 (Dominik: „ja, beides gleich bauen“)
+Status: umgesetzt (Commits cf29d59 + Prompt-Status)
 
 ## Rolle und Einstieg
 
