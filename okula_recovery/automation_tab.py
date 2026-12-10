@@ -611,7 +611,7 @@ class WindowsTweakDialog(Gtk.Dialog):
     automatische Anmeldung (kein Passwort beim Aufsetzen)."""
 
     def __init__(self, parent: Gtk.Window, device_name: str, choose: bool = False, selected=None,
-                 template: str = wintweaks.NO_TEMPLATE):
+                 template: str = wintweaks.NO_TEMPLATE, letters: str = ""):
         super().__init__(title="Windows anpassen", transient_for=parent, modal=True)
         self.choose = choose
         self.set_default_size(700, 760)
@@ -661,6 +661,8 @@ class WindowsTweakDialog(Gtk.Dialog):
                     fbox.pack_start(self._check(o), False, False, 0)
             if group == "Anmeldung":
                 fbox.pack_start(self._build_logon(), False, False, 0)
+            if any(o.key == wintweaks.DRIVE_LETTERS for o in opts):
+                fbox.pack_start(self._build_letters(letters), False, False, 0)
             frame.add(fbox)
             inner.pack_start(frame, False, False, 0)
         sw = scrolled(inner)
@@ -716,6 +718,25 @@ class WindowsTweakDialog(Gtk.Dialog):
                     0, 2, 2, 1)
         return grid
 
+    def _build_letters(self, letters: str) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_start=24)
+        self.letters_view = Gtk.TextView(accepts_tab=False, monospace=True)
+        self.letters_view.set_tooltip_text("Je Zeile Bezeichnung=Buchstabe, z. B. Content=D (Buchstaben D–Z)")
+        self.letters_view.get_buffer().set_text(letters)
+        self.letters_view.get_buffer().connect("changed", lambda _b: self._update())
+        frame = Gtk.Frame()
+        frame.add(self.letters_view)
+        frame.set_size_request(-1, 60)
+        box.pack_start(frame, False, False, 0)
+        box.pack_start(_hint_wrapped("Je Zeile Bezeichnung=Buchstabe (z. B. Content=D). Das Volume mit genau dieser "
+                                     "Bezeichnung erhält den Buchstaben; belegt ihn ein anderes Volume (USB-Stick, "
+                                     "DVD), erhält dieses den nächsten freien Buchstaben.", 70), False, False, 0)
+        return box
+
+    def letters(self) -> str:
+        buf = self.letters_view.get_buffer()
+        return buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False)
+
     def _apply_template(self, name: str | None) -> None:
         self.template = name or wintweaks.NO_TEMPLATE
         keys = wintweaks.embed_template_keys(self.template) if self.choose else wintweaks.template_keys(self.template)
@@ -735,13 +756,14 @@ class WindowsTweakDialog(Gtk.Dialog):
         if self._applying:
             return
         sel = self.selected()
-        label = wintweaks.choice_label(wintweaks.choice(self.template, sel)) or "keine" if self.choose else \
-            wintweaks.template_label(self.template, sel)
+        label = wintweaks.choice_label(wintweaks.choice(self.template, sel, self.letters())) or "keine" \
+            if self.choose else wintweaks.template_label(self.template, sel)
         self.state.set_text(f"Vorlage: {label}")
         on = wintweaks.AUTOLOGON in sel
         self.user.set_sensitive(on)
         self.password.set_sensitive(on)
-        problem = wintweaks.check(sel, *self.credentials())
+        self.letters_view.set_sensitive(wintweaks.DRIVE_LETTERS in sel)
+        problem = wintweaks.check(sel, *self.credentials(), self.letters())
         self.btn.set_sensitive(problem is None)
         self.why.set_text(problem if problem and sel else "")
         self.why.set_visible(bool(problem and sel))
@@ -762,6 +784,7 @@ class TweakChooser(Gtk.Box):
         self.on_change = on_change
         self.device_name = device_name
         self.keys: list[str] = []
+        self.letters = ""
         self._loading = False
         row = Gtk.Box(spacing=8)
         self.check = Gtk.CheckButton(label="Windows anpassen")
@@ -798,6 +821,7 @@ class TweakChooser(Gtk.Box):
         try:
             self.check.set_active(c is not None)
             self.keys = list(c["keys"]) if c else []
+            self.letters = c.get("letters", "") if c else ""
             self.combo.set_active_id(c["template"] if c else wintweaks.EMBED_DEFAULT)
         finally:
             self._loading = False
@@ -806,7 +830,7 @@ class TweakChooser(Gtk.Box):
     def selection(self) -> dict | None:
         if not self.check.get_active() or self.blocked:
             return None
-        return wintweaks.choice(self.combo.get_active_id() or wintweaks.NO_TEMPLATE, self.keys)
+        return wintweaks.choice(self.combo.get_active_id() or wintweaks.NO_TEMPLATE, self.keys, self.letters)
 
     def set_blocked(self, why: str) -> None:
         """Nicht wählbar (z. B. Master-Image im Audit-Modus) – Grund als Tooltip und Hinweis."""
@@ -833,15 +857,17 @@ class TweakChooser(Gtk.Box):
 
     def _edit(self) -> None:
         dlg = WindowsTweakDialog(self.get_toplevel(), self.device_name or "das Gerät", choose=True,
-                                 selected=self.keys, template=self.combo.get_active_id() or wintweaks.NO_TEMPLATE)
+                                 selected=self.keys, template=self.combo.get_active_id() or wintweaks.NO_TEMPLATE,
+                                 letters=self.letters)
         ok = dlg.run() == Gtk.ResponseType.OK
-        c = wintweaks.choice(dlg.template, dlg.selected())
+        c = wintweaks.choice(dlg.template, dlg.selected(), dlg.letters())
         dlg.destroy()
         if not ok or c is None:
             return
         self._loading = True
         try:
             self.keys = list(c["keys"])
+            self.letters = c.get("letters", "")
             self.combo.set_active_id(c["template"])
             self.check.set_active(True)
         finally:

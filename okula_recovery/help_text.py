@@ -882,6 +882,11 @@ beim <b>nächsten Start selbst</b> um. Geht nach einer Installation oder jederze
     Anschlagverzögerung aus. <i>Sperrbildschirm aus</i> setzt die Richtlinie „Sperrbildschirm nicht anzeigen“
     schon beim Senden (wirkt ab dem ersten Start); laut Microsoft bei Pro, Enterprise und Education, nicht bei
     Home (dann Hinweis im Log des Auftrags und im Protokoll).
+    <i>Laufwerksbuchstaben zuordnen</i>: im Feld darunter je Zeile Bezeichnung=Buchstabe, z. B. Content=D
+    (Buchstaben D–Z, jeder nur einmal). Das Volume mit genau dieser Bezeichnung erhält den Buchstaben – nützlich
+    nach einem Image mit älterer Partitionierung. Belegt ein anderes Volume (USB-Stick, DVD) den Buchstaben, erhält
+    es den nächsten freien; eine verwaiste Reservierung in der Registrierung wird entfernt. Kein oder mehrere
+    Volumes mit der Bezeichnung → Hinweis im Protokoll, nichts geändert.
 •  <b>Datenschutz</b>: Telemetrie minimal (bei Windows Pro wirkt das wie „Erforderliche Diagnosedaten“),
     Werbe-ID aus, Standort aus, Fehlerberichte aus, Bing-Suche im Startmenü aus.
 •  <b>Explorer und Desktop</b>: Dateiendungen anzeigen, versteckte Dateien anzeigen, Explorer öffnet

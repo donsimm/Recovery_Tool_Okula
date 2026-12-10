@@ -798,7 +798,7 @@ def install_work(ip: str, key: bytes, port: int, iso: str, index: int, opts, dis
                 if getattr(opts, "audit_mode", False) else SOFTWARE_LATER))
         if plan.tweak:
             jm.log(job, f"Windows anpassen ({wintweaks.choice_summary(plan.tweak)}):")
-            for line in wintweaks.describe_lines(plan.tweak["keys"]):
+            for line in wintweaks.describe_lines(plan.tweak["keys"], letters=plan.tweak.get("letters", "")):
                 jm.log(job, line)
             jm.log(job, TWEAK_SETUP_LATER)
             if plan.software:
@@ -1020,7 +1020,7 @@ def send_tweak_choice(ip: str, key: bytes, port: int, disk: str, tweak: dict, lo
     if choice is None:
         return ""
     log(f"Windows anpassen ({wintweaks.choice_summary(choice)}):")
-    for line in wintweaks.describe_lines(choice["keys"]):
+    for line in wintweaks.describe_lines(choice["keys"], letters=choice.get("letters", "")):
         log(line)
     try:
         script = wintweaks.choice_script(choice, str(tweak.get("device") or ""))

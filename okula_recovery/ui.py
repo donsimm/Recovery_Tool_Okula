@@ -3613,11 +3613,12 @@ class MainWindow(Gtk.ApplicationWindow):
         ok = dlg.run() == Gtk.ResponseType.OK
         selected, template = dlg.selected(), dlg.template
         user, password = dlg.credentials()
+        letters = dlg.letters()
         dlg.destroy()
         if not ok:
             return
         try:
-            script = wintweaks.build_script(selected, user, password, dev.name, template)
+            script = wintweaks.build_script(selected, user, password, dev.name, template, letters=letters)
         except wintweaks.TweakError as e:
             confirm_error(parent, str(e))
             return
@@ -3629,7 +3630,7 @@ class MainWindow(Gtk.ApplicationWindow):
         try:
             self.jobs.start(dev.id, "tweak", disk, what,
                             jobs.tweak_work(agent.ip, self.key, agent.control_port, disk, script,
-                                            wintweaks.describe_lines(selected, user), after,
+                                            wintweaks.describe_lines(selected, user, letters), after,
                                             wintweaks.offline_request(selected)))
         except agentclient.AgentError as e:
             confirm_error(parent, str(e))

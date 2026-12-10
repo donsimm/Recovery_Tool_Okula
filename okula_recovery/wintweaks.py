@@ -39,6 +39,9 @@ LATER = "later_cleanup"           # Nachlauf – Baustein entsteht in build_scri
 START_CLEAN = "start_clean"
 LOCKSCREEN = "lockscreen_off"
 NO_REINSTALL = "no_reinstall"
+DRIVE_LETTERS = "drive_letters"
+DRIVE_LABEL_MAX = 32              # Zeichen: Grenze von NTFS für die Volume-Bezeichnung
+DRIVE_LETTERS_FIRST = "D"         # A–C bleiben Diskette und Systemlaufwerk
 APPS_HEADING = "Store-Apps entfernen:"
 SERVICES_HEADING = "Abschalten (stoppen, Starttyp „Deaktiviert“):"
 PASSWORD_HINT = ("Das Passwort liegt nach dem Umsetzen im Klartext in der Registrierung (Winlogon) – wie bei der "
@@ -417,6 +420,10 @@ Invoke-OkulaAllUsers {
     Set-OkulaReg "$Root\\Control Panel\\Accessibility\\StickyKeys" 'Flags' '506' 'String'
     Set-OkulaReg "$Root\\Control Panel\\Accessibility\\Keyboard Response" 'Flags' '122' 'String'
 }"""),
+    # Schritte je Eintrag entstehen in build_script (drive_letter_steps)
+    Option(DRIVE_LETTERS, "Betrieb", "Laufwerksbuchstaben zuordnen",
+           tooltip="Je Zeile Bezeichnung=Buchstabe (z. B. Content=D): Das Volume mit genau dieser Bezeichnung "
+                   "erhält den Buchstaben; ein anderes Volume auf dem Buchstaben weicht auf den nächsten freien aus."),
     # Datenschutz
     Option("telemetry", "Datenschutz", "Telemetrie minimal", f"""
 Set-OkulaReg '{POL}\\Windows\\DataCollection' 'AllowTelemetry' 0
@@ -633,7 +640,7 @@ WIN_KEYS = tuple(o.key for o in OPTIONS if o.group == WIN_GROUP)      # Standard
 
 # Vorlagen fest im Code (keine eigenen Vorlagen); „Keine“ = nichts gewählt
 TEMPLATES: dict[str, frozenset[str]] = {
-    "Player": frozenset(KEYS) - {"apps_camera", "svc_spooler"} - set(WIN_KEYS),
+    "Player": frozenset(KEYS) - {"apps_camera", "svc_spooler", DRIVE_LETTERS} - set(WIN_KEYS),
     "Laptop": frozenset(set(APP_KEYS) - {"apps_camera", "apps_store"}
                         | {"no_reinstall", "cortana",
                            "fastboot_off", "tips_off", "sticky_off",
@@ -653,6 +660,7 @@ TEMPLATES_BEFORE: dict[str, tuple[frozenset[str], ...]] = {
     "Clean": (TEMPLATES["Clean"] - {LOCKSCREEN},),
 }
 assert not any(set(WIN_KEYS) & keys for keys in TEMPLATES.values()), "Windows-Programme nie in Vorlagen"
+assert not any(DRIVE_LETTERS in keys for keys in TEMPLATES.values()), "Laufwerksbuchstaben brauchen eine Liste"
 NO_TEMPLATE = "Keine"
 TEMPLATE_NAMES = (*TEMPLATES, NO_TEMPLATE)
 
@@ -681,13 +689,52 @@ def by_group(selected=None) -> dict[str, list[Option]]:
     return out
 
 
-def check(selected, user: str = "", password: str = "") -> str | None:
+def parse_letters(text) -> list[tuple[str, str]]:
+    """Zeilen „Bezeichnung=Buchstabe“ (z. B. „Content=D“) → [(Bezeichnung, Buchstabe)]; Fehler als TweakError.
+    Getrennt wird am letzten „=“, damit die Bezeichnung selbst eines enthalten darf."""
+    entries: list[tuple[str, str]] = []
+    for line in str(text or "").splitlines():
+        if not line.strip():
+            continue
+        if "=" not in line:
+            raise TweakError(f"Laufwerksbuchstaben: „{line.strip()}“ – Form Bezeichnung=Buchstabe, z. B. Content=D.")
+        name, letter = line.rsplit("=", 1)
+        name, letter = name.strip(), letter.strip().rstrip(":").upper()
+        if not name:
+            raise TweakError(f"Laufwerksbuchstaben: Bezeichnung fehlt in „{line.strip()}“.")
+        if len(name) > DRIVE_LABEL_MAX or any(ord(c) < 32 for c in name):
+            raise TweakError(f"Laufwerksbuchstaben: Bezeichnung „{name}“ zu lang (höchstens {DRIVE_LABEL_MAX} "
+                             "Zeichen) oder mit Steuerzeichen.")
+        if len(letter) != 1 or not DRIVE_LETTERS_FIRST <= letter <= "Z":
+            raise TweakError(f"Laufwerksbuchstaben: „{letter or '–'}“ bei „{name}“ ist kein Buchstabe D–Z.")
+        if any(letter == old for _n, old in entries):
+            raise TweakError(f"Laufwerksbuchstaben: {letter} ist mehrfach vergeben.")
+        if any(name.casefold() == old.casefold() for old, _l in entries):
+            raise TweakError(f"Laufwerksbuchstaben: Bezeichnung „{name}“ steht mehrfach.")
+        entries.append((name, letter))
+    if not entries:
+        raise TweakError("Für „Laufwerksbuchstaben zuordnen“ mindestens eine Zeile Bezeichnung=Buchstabe eintragen "
+                         "(z. B. Content=D).")
+    return entries
+
+
+def letters_text(entries) -> str:
+    """Einheitliche Schreibweise zum Speichern: eine Zeile je Eintrag."""
+    return "\n".join(f"{name}={letter}" for name, letter in entries)
+
+
+def check(selected, user: str = "", password: str = "", letters: str = "") -> str | None:
     """Meldung, warum sich (noch) nicht senden lässt – oder None."""
     unknown = set(selected) - set(KEYS)
     if unknown:
         return f"Unbekannte Einstellung: {', '.join(sorted(unknown))}"
     if not selected:
         return "Keine Einstellung gewählt."
+    if DRIVE_LETTERS in selected:
+        try:
+            parse_letters(letters)
+        except TweakError as e:
+            return str(e)
     if AUTOLOGON in selected:
         if not user.strip() or not password:
             return "Für die automatische Anmeldung Benutzername und Passwort eintragen."
@@ -710,7 +757,7 @@ def summary(selected, template: str = NO_TEMPLATE, user: str = "") -> str:
     return f"Vorlage {template_label(template, selected)}: " + ", ".join(parts)
 
 
-def describe_lines(selected, user: str = "") -> list[str]:
+def describe_lines(selected, user: str = "", letters: str = "") -> list[str]:
     """Gewählte Optionen je Gruppe fürs Log des Auftrags (ohne Passwort)."""
     lines = []
     for group, opts in by_group(selected).items():
@@ -719,7 +766,8 @@ def describe_lines(selected, user: str = "") -> list[str]:
         if group == "Anmeldung":
             lines.append(f"  Anmeldung: automatisch als „{user.strip()}“ (Passwort wird nicht protokolliert)")
             continue
-        names = [o.label for o in opts]
+        shown = ", ".join(line.strip() for line in letters.splitlines() if line.strip())
+        names = [f"{o.label} ({shown})" if o.key == DRIVE_LETTERS and shown else o.label for o in opts]
         heading = {"Apps": "Store-Apps entfernen: ", WIN_GROUP: "entfernen: ", "Dienste": "abschalten: "}.get(group, "")
         apps = [n for o, n in zip(opts, names) if o.sub]
         rest = [n for o, n in zip(opts, names) if not o.sub]
@@ -736,6 +784,48 @@ def ps_quote(text: str) -> str:
 
 def _b64(text: str) -> str:
     return base64.b64encode(text.encode("utf-8")).decode("ascii")
+
+
+# Exakter Vergleich statt Get-Volume -FileSystemLabel: dort gelten [ ] * ? als Platzhalter. Andere Volumes
+# (USB-Stick, DVD) über Win32_Volume verschieben – Set-Partition kennt Laufwerke ohne Partition nicht.
+DRIVE_LETTER_FUNCTION = r"""function Set-OkulaDriveLetter([string]$Name, [string]$Letter) {
+    $vols = @(Get-Volume | Where-Object { $_.FileSystemLabel -eq $Name })
+    if ($vols.Count -eq 0) { return ('Hinweis: kein Volume mit der Bezeichnung „{0}“ – nichts geändert' -f $Name) }
+    if ($vols.Count -gt 1) {
+        return ('Hinweis: {0} Volumes mit der Bezeichnung „{1}“ – nichts geändert' -f $vols.Count, $Name)
+    }
+    if ("$($vols[0].DriveLetter)" -eq $Letter) { return "hat bereits ${Letter}:" }
+    $key = 'HKLM:\SYSTEM\MountedDevices'
+    $dos = "\DosDevices\${Letter}:"
+    $notes = @()
+    $other = @(Get-CimInstance Win32_Volume -Filter "DriveLetter='${Letter}:'")
+    if ($other.Count) {
+        $used = @(Get-CimInstance Win32_Volume | ForEach-Object { "$($_.DriveLetter)" }) +
+                @(Get-PSDrive -PSProvider FileSystem | ForEach-Object { "$($_.Name):" }) +
+                @((Get-Item -LiteralPath $key).Property | Where-Object { $_ -like '\DosDevices\?:' } |
+                  ForEach-Object { $_.Substring(12) })
+        $free = @(__FREE__ | ForEach-Object { "$([char]$_):" } | Where-Object { $used -notcontains $_ })
+        if (-not $free.Count) { throw "kein freier Buchstabe für das Volume auf ${Letter}: – nichts geändert" }
+        $was = if ($other[0].Label) { 'Volume „{0}“' -f $other[0].Label } else { 'Volume' }
+        $other[0] | Set-CimInstance -Property @{ DriveLetter = $free[0] }
+        $notes += ('{0} von {1}: auf {2} verschoben' -f $was, $Letter, $free[0])
+    } elseif ((Get-Item -LiteralPath $key).Property -contains $dos) {
+        Remove-ItemProperty -LiteralPath $key -Name $dos
+        $notes += "verwaisten Eintrag $dos entfernt"
+    }
+    $vols[0] | Get-Partition | Set-Partition -NewDriveLetter $Letter
+    $notes += "${Letter}: gesetzt"
+    return ($notes -join '; ')
+}""".replace("__FREE__", f"{ord(DRIVE_LETTERS_FIRST)}..{ord('Z')}")
+
+
+def drive_letter_steps(o: Option, letters: str) -> list[str]:
+    """Je Eintrag ein eigener Schritt (eigene Protokollzeile); Werte als PowerShell-Literal maskiert."""
+    steps = [DRIVE_LETTER_FUNCTION]
+    for name, letter in parse_letters(letters):
+        steps.append(f"Invoke-OkulaStep {ps_quote(f'{o.label}: {name} → {letter}:')} {{\n"
+                     f"    Set-OkulaDriveLetter {ps_quote(name)} {ps_quote(letter)}\n}}")
+    return steps
 
 
 def autologon_body(user: str, password: str) -> str:
@@ -1425,11 +1515,12 @@ def offline_request(selected) -> dict:
 
 
 def build_script(selected, user: str = "", password: str = "", device: str = "", template: str = NO_TEMPLATE,
-                 created: float | None = None, template_text: str | None = None) -> str:
+                 created: float | None = None, template_text: str | None = None, letters: str = "") -> str:
     """PowerShell-Skript für die gewählten Optionen. Reihenfolge: wie im Dialog, Store-Apps zuletzt, danach der
-    Nachlauf (geplante Aufgabe). template_text: Vorlage fürs Protokoll statt template_label."""
+    Nachlauf (geplante Aufgabe). template_text: Vorlage fürs Protokoll statt template_label.
+    letters: Zeilen „Bezeichnung=Buchstabe“ für DRIVE_LETTERS."""
     selected = set(selected)
-    problem = check(selected, user, password)
+    problem = check(selected, user, password, letters)
     if problem:
         raise TweakError(problem)
     stamp = time.strftime("%d.%m.%Y %H:%M", time.localtime(created if created is not None else time.time()))
@@ -1446,6 +1537,9 @@ def build_script(selected, user: str = "", password: str = "", device: str = "",
     steps = []
     ppkg = start_pins_ppkg() if START_CLEAN in selected else None
     for o in order:
+        if o.key == DRIVE_LETTERS:
+            steps.extend(drive_letter_steps(o, letters))
+            continue
         body = autologon_body(user, password) if o.key == AUTOLOGON else \
             later_body(selected, device, created) if o.key == LATER else \
             start_clean_body(ppkg or b"") if o.key == START_CLEAN else \
@@ -1456,7 +1550,7 @@ def build_script(selected, user: str = "", password: str = "", device: str = "",
 
 # ---------- Beim Aufsetzen mitgeben (OS installieren, Danach anpassen, Automatisierung) ----------
 #
-# Auswahl als {"template": "Clean", "keys": [...]} – so steht sie auch in den Einstellungen und Vorlagen der
+# Auswahl als {"template": "Clean", "keys": [...]} (mit Laufwerksbuchstaben zusätzlich "letters") – so steht sie auch in den Einstellungen und Vorlagen der
 # Automatisierung. Ohne automatische Anmeldung: Beim Aufsetzen wird kein Passwort mitgegeben oder gespeichert
 # (Entscheid „Passwörter werden nicht gespeichert“); dafür bleibt „Windows anpassen …“ am Gerät.
 
@@ -1475,13 +1569,23 @@ def embed_template_keys(name: str) -> frozenset[str]:
     return template_keys(name) - EMBED_EXCLUDED
 
 
-def choice(template: str, keys) -> dict | None:
-    """Auswahl zum Mitgeben – unbekannte Optionen und die automatische Anmeldung fallen weg; nichts gewählt → None."""
+def choice(template: str, keys, letters: str = "") -> dict | None:
+    """Auswahl zum Mitgeben – unbekannte Optionen und die automatische Anmeldung fallen weg; nichts gewählt → None.
+    Laufwerksbuchstaben ohne gültige Liste (z. B. ältere Vorlage) gelten als nicht gewählt."""
     wanted = {str(k) for k in keys}
+    text = ""
+    if DRIVE_LETTERS in wanted:
+        try:
+            text = letters_text(parse_letters(letters))
+        except TweakError:
+            wanted.discard(DRIVE_LETTERS)
     ordered = [k for k in KEYS if k in wanted and k not in EMBED_EXCLUDED]
     if not ordered:
         return None
-    return {"template": template if template in TEMPLATES else NO_TEMPLATE, "keys": ordered, "stand": CHOICE_STAND}
+    out = {"template": template if template in TEMPLATES else NO_TEMPLATE, "keys": ordered, "stand": CHOICE_STAND}
+    if text:
+        out["letters"] = text
+    return out
 
 
 def clean_choice(data) -> dict | None:
@@ -1498,7 +1602,8 @@ def clean_choice(data) -> dict | None:
         wanted = frozenset(str(k) for k in keys) - EMBED_EXCLUDED
         if any(wanted == old - EMBED_EXCLUDED for old in TEMPLATES_BEFORE[template]):
             keys = embed_template_keys(template)
-    return choice(template, keys)
+    letters = data.get("letters")
+    return choice(template, keys, letters if isinstance(letters, str) else "")
 
 
 def choice_label(data) -> str:
@@ -1527,7 +1632,7 @@ def choice_script(data, device: str = "", created: float | None = None) -> str:
     if c is None:
         raise TweakError("Keine Einstellung gewählt.")
     return build_script(c["keys"], device=device, template=c["template"], created=created,
-                        template_text=choice_label(c))
+                        template_text=choice_label(c), letters=c.get("letters", ""))
 
 
 def choice_offline(data) -> dict:

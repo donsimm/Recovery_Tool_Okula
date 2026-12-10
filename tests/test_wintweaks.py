@@ -85,6 +85,7 @@ EXPECTED = {
     "tips_off": ["'SubscribedContent-338388Enabled'", "'SystemPaneSuggestionsEnabled' 0", "'SoftLandingEnabled' 0",
                  "PushNotifications\" 'ToastEnabled' 0"],
     "sticky_off": ["StickyKeys\" 'Flags' '506' 'String'", "Keyboard Response\" 'Flags' '122' 'String'"],
+    "drive_letters": ["Set-OkulaDriveLetter 'Content' 'D'"],
     "telemetry": ["'AllowTelemetry' 0", "'DiagTrack'"],
     "adid_off": ["'DisabledByGroupPolicy' 1"],
     "location_off": ["'DisableLocation' 1"],
@@ -124,7 +125,8 @@ class OptionsTemplatesTest(unittest.TestCase):
 
     def test_templates(self):
         player = wintweaks.template_keys("Player")
-        self.assertEqual(set(wintweaks.KEYS) - player, {"apps_camera", "svc_spooler"} | set(wintweaks.WIN_KEYS))
+        self.assertEqual(set(wintweaks.KEYS) - player,
+                         {"apps_camera", "svc_spooler", wintweaks.DRIVE_LETTERS} | set(wintweaks.WIN_KEYS))
         self.assertIn(wintweaks.AUTOLOGON, player)
         laptop = wintweaks.template_keys("Laptop")
         self.assertEqual({k for k in laptop if k.startswith("apps_")}, set(wintweaks.APP_KEYS) - {"apps_camera",
@@ -289,7 +291,8 @@ class OptionsTemplatesTest(unittest.TestCase):
         # vor 24H2 (MDM-Bridge) unverändert, ohne Umbenennen
         self.assertNotIn("start2.bin", body[body.index("MDM_Policy_Config01_Start02"):])
         # nur bei START_CLEAN; im Nachlauf nur mit -StartSids
-        self.assertNotIn("start2.bin", wintweaks.build_script(set(wintweaks.KEYS) - {"start_clean", "autologon"}))
+        self.assertNotIn("start2.bin", wintweaks.build_script(set(wintweaks.KEYS) - {"start_clean", "autologon"},
+                                                              letters="Content=D"))
         self.assertNotIn("start2.bin", wintweaks.build_later_script(set(wintweaks.KEYS) - {"start_clean"}))
         later = wintweaks.build_later_script(set(wintweaks.KEYS))
         self.assertLess(later.index("if ($StartSids) {"), later.index("start2.bin"))
@@ -338,13 +341,15 @@ class OptionsTemplatesTest(unittest.TestCase):
 class ScriptTest(unittest.TestCase):
     def setUp(self):
         self.all = set(wintweaks.KEYS)
-        self.script = wintweaks.build_script(self.all, "Okula", PASSWORD, "PC-1 „Test“", "Player", created=0)
+        self.script = wintweaks.build_script(self.all, "Okula", PASSWORD, "PC-1 „Test“", "Player", created=0,
+                                             letters="Content=D")
         self.steps = steps(self.script)
 
     def test_each_option_its_own_step(self):
         self.assertEqual(len(self.steps), len(wintweaks.KEYS) + 1)        # + Aufräumen
         for key, needles in EXPECTED.items():
-            label = next(lbl for lbl in self.steps if lbl.endswith(wintweaks.BY_KEY[key].label))
+            name = wintweaks.BY_KEY[key].label           # Laufwerksbuchstaben: „<Option>: <Eintrag>“
+            label = next(lbl for lbl in self.steps if lbl.endswith(name) or lbl.startswith(name + ": "))
             for needle in needles:
                 self.assertIn(needle, self.steps[label], f"{key}: {needle}")
         # einzeln: nur der gewählte Baustein

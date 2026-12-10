@@ -11,6 +11,9 @@ from pathlib import Path
 
 from okula_recovery import agentclient, archive, demostore, devices, fmt, oslib, vm, winunattend, wintweaks
 
+LETTERS_PARAM = (f"Laufwerksbuchstaben zur Option {wintweaks.DRIVE_LETTERS}: Bezeichnung=Buchstabe, mit Komma "
+                 "getrennt (z. B. Content=D)")
+
 # Art → (Feld, Pflicht, erlaubte Werte); Reihenfolge = Anzeige in Fehlermeldungen
 FIELDS: dict[str, list[tuple[str, bool, str]]] = {
     "restore": [
@@ -28,6 +31,7 @@ FIELDS: dict[str, list[tuple[str, bool, str]]] = {
         ("software", False, "Namen aus der Software-Bibliothek, mit Komma getrennt – Liste: software"),
         ("tweak", False, "Vorlage „Windows anpassen“ – Liste: templates"),
         ("options", False, "Optionsschlüssel statt bzw. zusätzlich zur Vorlage, mit Komma getrennt"),
+        ("letters", False, LETTERS_PARAM),
     ],
     "install": [
         ("iso", True, "ISO-Pfad wie unter „Betriebssysteme“ (relativ zum NAS, absolut oder Dateiname) – Liste: isos"),
@@ -47,6 +51,7 @@ FIELDS: dict[str, list[tuple[str, bool, str]]] = {
         ("software", False, "Windows: Namen aus der Software-Bibliothek, mit Komma getrennt – Liste: software"),
         ("tweak", False, "Windows: Vorlage „Windows anpassen“ – Liste: templates"),
         ("options", False, "Windows: Optionsschlüssel statt bzw. zusätzlich zur Vorlage, mit Komma getrennt"),
+        ("letters", False, "Windows: " + LETTERS_PARAM),
         ("desktop", False, "Linux: ja|nein (Desktop, Standard ja)"),
         ("desktop_env", False, "Debian: " + ", ".join(("gnome", "kde", "xfce", "cinnamon", "mate", "lxde", "lxqt"))),
         ("ssh", False, "Linux: ja|nein (SSH-Server)"),
@@ -180,7 +185,13 @@ def tweak_choice(params: dict, allowed: bool = True, why: str = "") -> dict | No
     if bad:
         raise ParamError(f"Unbekannte Optionsschlüssel: {', '.join(bad)} – Liste: templates")
     chosen = set(wintweaks.embed_template_keys(template)) | set(keys)
-    return wintweaks.choice(template or wintweaks.NO_TEMPLATE, chosen)
+    letters = "\n".join(names(params, "letters"))
+    if wintweaks.DRIVE_LETTERS in chosen:
+        try:
+            wintweaks.parse_letters(letters)
+        except wintweaks.TweakError as e:
+            raise ParamError(str(e)) from None
+    return wintweaks.choice(template or wintweaks.NO_TEMPLATE, chosen, letters)
 
 
 def software_names(params: dict, root: str | None) -> list[str]:
@@ -270,7 +281,7 @@ def plan_restore(ctx: Context, params: dict) -> dict:
         custom = {"swiss": flag(params, "swiss", True), "account": str(params.get("account") or "").strip(),
                   "copy_profile": flag(params, "copy_profile", True),
                   "software": software_names(params, ctx.root), "tweak": tweak_choice(params)}
-    elif any(params.get(k) not in (None, "") for k in ("account", "software", "tweak", "options")):
+    elif any(params.get(k) not in (None, "") for k in ("account", "software", "tweak", "options", "letters")):
         raise ParamError("Danach-anpassen-Felder nur mit \"customize\": ja")
     plan = {"image": str(img.path), "source_disk": source_disk, "target": target["path"],
             "verify": flag(params, "verify", True), "shutdown": flag(params, "shutdown", False),
