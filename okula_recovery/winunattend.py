@@ -53,6 +53,12 @@ class WinOptions:
 
 
 # Text für Dialog, Log und Verlauf
+# „Lokales Konto“ wurde mit dem Firmenkonto verwechselt – Beschriftung und Hinweis sagen, was nicht entsteht
+LOCAL_ACCOUNT_LABEL = "Lokales Konto anlegen (kein Microsoft-/Firmenkonto)"
+LOCAL_ACCOUNT_HINT = ("Für ein Firmenkonto (Entra ID) bzw. Microsoft-Konto Häkchen aus – Windows fragt bei der "
+                      "Einrichtung nach dem Konto.")
+LOCAL_ACCOUNT_HINT_EMPTY = ("Für ein Firmenkonto (Entra ID) bzw. Microsoft-Konto leer lassen – Windows fragt bei der "
+                            "Einrichtung nach dem Konto.")
 AUDIT_SUMMARY = "Startet im Audit-Modus für ein Master-Image (kein Konto, kein Computername, kein Schlüssel)"
 AUDIT_NEXT_STEPS = ("Windows startet im Audit-Modus. Einrichten, dann Sysprep: "
                     "C:\\Windows\\System32\\Sysprep\\sysprep.exe /generalize /oobe /shutdown – danach Windows nicht "
@@ -287,6 +293,11 @@ def build(opts: WinOptions, pe: bool = True, system: bool = True, launch: str | 
     return b.xml()
 
 
+def account_summary(account: str) -> str:
+    """Zeile für die Zusammenfassung vor dem Start: lokales Konto oder Wahl bei der Einrichtung."""
+    return f"Konto: lokal „{account}“" if account else "Konto: bei der Einrichtung wählen"
+
+
 def summary(opts: WinOptions) -> list[str]:
     """Was die Anpassung bewirkt – für Dialog und Log."""
     lines = [AUDIT_SUMMARY] if opts.audit_mode else []
@@ -297,8 +308,10 @@ def summary(opts: WinOptions) -> list[str]:
     if opts.unsupported_hardware:
         lines.append("Windows 11 auf nicht unterstützter Hardware – Updates nicht garantiert")
     if opts.local_account:
-        lines.append(f"Lokales Konto „{opts.local_account}“"
+        lines.append(account_summary(opts.local_account)
                      + (" mit Passwort" if opts.password else " – Passwort beim ersten Anmelden setzen"))
+    elif not opts.audit_mode:
+        lines.append(account_summary(""))
     if opts.skip_privacy:
         lines.append("Datenschutz-Fragen übersprungen")
     if opts.no_bitlocker:

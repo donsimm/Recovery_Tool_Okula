@@ -84,7 +84,8 @@ class UnattendTest(unittest.TestCase):
         self.assertEqual(list(component(root, "windowsPE", "Microsoft-Windows-Setup").iter(f"{{{wu.NS}}}Path")), [])
         oobe = component(root, "oobeSystem", "Microsoft-Windows-Shell-Setup")
         self.assertIsNone(oobe.find("u:UserAccounts", N))
-        self.assertEqual(wu.summary(opts), ["Region Schweiz: Formate de-CH, Tastatur Schweiz, Zeitzone Zürich"])
+        self.assertEqual(wu.summary(opts), ["Konto: bei der Einrichtung wählen",
+                                            "Region Schweiz: Formate de-CH, Tastatur Schweiz, Zeitzone Zürich"])
 
 
 class KontonameTest(unittest.TestCase):
@@ -266,6 +267,23 @@ class AuditModeTest(unittest.TestCase):
         self.assertIn("Keine automatische BitLocker-Verschlüsselung", text)
         self.assertIn("Region Schweiz", text)
         self.assertIn("sysprep.exe /generalize /oobe /shutdown", wu.AUDIT_NEXT_STEPS)
+        self.assertFalse(any(line.startswith("Konto:") for line in lines))
+
+
+class AccountTextTest(unittest.TestCase):
+    """Lokales Konto darf nicht mit dem Firmenkonto verwechselt werden: Beschriftung und Zusammenfassung."""
+
+    def test_label_and_hint(self):
+        self.assertEqual(wu.LOCAL_ACCOUNT_LABEL, "Lokales Konto anlegen (kein Microsoft-/Firmenkonto)")
+        for text in (wu.LOCAL_ACCOUNT_HINT, wu.LOCAL_ACCOUNT_HINT_EMPTY):
+            self.assertIn("Firmenkonto (Entra ID)", text)
+            self.assertIn("Windows fragt bei der Einrichtung nach dem Konto", text)
+
+    def test_summary_local_or_setup(self):
+        self.assertEqual(wu.account_summary("Daniel"), "Konto: lokal „Daniel“")
+        self.assertEqual(wu.account_summary(""), "Konto: bei der Einrichtung wählen")
+        self.assertIn("Konto: lokal „Okula“ – Passwort beim ersten Anmelden setzen", wu.summary(wu.WinOptions()))
+        self.assertIn("Konto: bei der Einrichtung wählen", wu.summary(wu.WinOptions(local_account="")))
 
     def test_master_unattend_unchanged(self):
         # Zurückspielen eines Master-Images startet nie im Audit-Modus

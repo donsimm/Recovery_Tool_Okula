@@ -17,7 +17,7 @@ from gi.repository import GLib, Gtk, Pango  # noqa: E402
 from okula_recovery import devices, fmt, isostick, oslib, stick, win11, winsetup, winunattend  # noqa: E402
 from okula_recovery.stick_dialog import (UsbJobMixin, ident_args, iso_stick_command, result_status,  # noqa: E402
                                          show_stick_result)
-from okula_recovery.uikit import append_log, confirm, confirm_error, run_async, scrolled  # noqa: E402
+from okula_recovery.uikit import append_log, confirm, confirm_error, hint, run_async, scrolled  # noqa: E402
 
 MODE_LABELS = {
     "windows": "Windows-Installation (FAT32, UEFI mit Secure Boot und BIOS)",
@@ -332,7 +332,7 @@ class BootStickDialog(UsbJobMixin, Gtk.Dialog):
                                               "nicht prüfen) – nicht empfohlen", active=False)
         self.w_bypass.set_tooltip_text(winunattend.UNSUPPORTED_WARNING)
         self.w_bypass.connect("toggled", self._on_bypass)
-        self.w_account = Gtk.CheckButton(label="Lokales Konto statt Microsoft-Konto", active=True)
+        self.w_account = Gtk.CheckButton(label=winunattend.LOCAL_ACCOUNT_LABEL, active=True)
         self.w_user = Gtk.Entry(text=winunattend.WinOptions.local_account, width_chars=16)
         self.w_pass = Gtk.Entry(visibility=False, placeholder_text="leer = beim ersten Anmelden setzen", width_chars=26)
         self.w_privacy = Gtk.CheckButton(label="Datenschutz-Fragen überspringen (alles aus)", active=True)
@@ -341,7 +341,7 @@ class BootStickDialog(UsbJobMixin, Gtk.Dialog):
                                        active=True)
         self.w_name = Gtk.Entry(placeholder_text="leer = Windows wählt (max. 15 Zeichen)", width_chars=26)
         wr = 0
-        for w in (self.w_bypass, self.w_account):
+        for w in (self.w_bypass, self.w_account, hint(winunattend.LOCAL_ACCOUNT_HINT, 70)):
             wbox.attach(w, 0, wr, 3, 1)
             wr += 1
         wbox.attach(Gtk.Label(label="Benutzername", xalign=0, margin_start=24), 0, wr, 1, 1)
@@ -605,7 +605,9 @@ class InstallDialog(Gtk.Dialog):
                              else "Kein Windows-Schlüssel bekannt (im Gerätefenster hinterlegen)")
         self.w_key.set_sensitive(bool(self.key))
         self.w_key.connect("toggled", lambda _c: self._update())
-        self.w_account = Gtk.CheckButton(label="Lokales Konto statt Microsoft-Konto", active=True)
+        self.w_account = Gtk.CheckButton(label=winunattend.LOCAL_ACCOUNT_LABEL, active=True)
+        self.w_account_hint = hint(winunattend.LOCAL_ACCOUNT_HINT, 70)
+        self.w_account_hint.set_margin_start(24)
         self.w_user = Gtk.Entry(text=winunattend.WinOptions.local_account, width_chars=16)
         self.w_user.connect("changed", lambda _e: self._update())
         self.w_pass = Gtk.Entry(visibility=False, placeholder_text="leer = beim ersten Anmelden setzen", width_chars=26)
@@ -617,7 +619,8 @@ class InstallDialog(Gtk.Dialog):
         self.w_audit.set_tooltip_text("Kein Konto, kein Computername, kein Schlüssel – Windows startet im "
                                       "Audit-Modus zum Einrichten und für Sysprep.")
         self.w_audit.connect("toggled", lambda _c: self._update())
-        rows = [(self.w_audit, None), (self.w_key, None), (self.w_account, None), ("Benutzername", self.w_user),
+        rows = [(self.w_audit, None), (self.w_key, None), (self.w_account, None), (self.w_account_hint, None),
+                ("Benutzername", self.w_user),
                 ("Passwort", self.w_pass), (self.w_privacy, None), (self.w_bitlocker, None)]
         for i, (a, b) in enumerate(rows):
             if b is None:
@@ -902,6 +905,9 @@ class InstallDialog(Gtk.Dialog):
                 problems.append(str(e))
                 ok = False
         lines = problems or ([f"Disk passt: {fmt.size(disk['size'])}"] if disk else [])
+        if windows and not audit:
+            account = self.w_user.get_text().strip() if self.w_account.get_active() else ""
+            lines.append(winunattend.account_summary(account))
         if audit:
             lines.append(winunattend.AUDIT_SUMMARY + ". Danach Sysprep am Gerät, dann „Disk-Image erstellen …“.")
         self.check.set_markup("\n".join(GLib.markup_escape_text(p) for p in lines))

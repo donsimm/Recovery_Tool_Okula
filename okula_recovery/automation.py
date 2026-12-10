@@ -199,6 +199,7 @@ def confirm_summary(dev, s: Settings, connected: bool, image_name: str = "") -> 
     lines = [f"Disk, die gelöscht wird: {label}",
              f"Image: {'Master-Image' if s.image_mode == 'master' else 'Eigenes Image'} „{image}“",
              f"Gerätename danach: „{dev.name}“ (Windows: {win})",
+             winunattend.account_summary(s.account.strip()),
              "Backup vorher: " + (BACKUP_TEXT[s.backup_mode] if s.backup else "nein")]
     if getattr(dev, "is_vm", False):
         lines.append("Snapshot vorher: " + ("ja" if s.snapshot else "nein"))

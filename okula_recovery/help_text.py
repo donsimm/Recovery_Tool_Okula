@@ -730,7 +730,10 @@ Mit der Automatisierung setzt das Tool ein Gerät selbst neu auf, sobald es mit 
 3.  <b>Image zurückspielen</b>: Master-Image oder ein eigenes Image wählen, dazu die Zieldisk.
     Ist die Zieldisk kleiner: <i>Image dafür anpassen</i> anhaken (Kapitel <i>Image zurückspielen</i>).
 4.  <b>Anpassen</b> (läuft immer, nur bei Master-Images): Gerätename und Windows-Schlüssel,
-    auf Wunsch <i>Region Schweiz</i> und ein <i>Lokales Konto</i> (Passwort beim ersten Anmelden setzen).
+    auf Wunsch <i>Region Schweiz</i> und <i>Lokales Konto anlegen (kein Microsoft-/Firmenkonto)</i> (Passwort beim
+    ersten Anmelden setzen). Für ein Firmenkonto (Entra ID) bzw. Microsoft-Konto das Feld leer lassen – Windows
+    fragt bei der Einrichtung nach dem Konto. Die Rückfrage beim Einschalten nennt „Konto: lokal …“ bzw.
+    „Konto: bei der Einrichtung wählen“.
     <i>Einstellungen des Administrators übernehmen (Master)</i> (Standard an): Desktop, Explorer-Ansicht und
     Taskleiste aus dem Audit-Modus für alle Benutzer (Kapitel <i>Master-Image</i>).
     Liste <i>Software installieren</i>: angekreuzte Programme werden beim ersten Start still installiert
@@ -1349,7 +1352,11 @@ Netzwerkstart mit dem aktuellen Tool). Geprüft wird nur lesend: Daten, Windows 
 Der <b>Computername</b> ist immer der Gerätename im Tool. Für einen anderen Namen das Gerät umbenennen.
 Windows erlaubt nur 15 Zeichen ohne Sonderzeichen. Der Dialog zeigt, wie der Name ankommt.
 
-<b>Windows-Konto</b> (<i>Lokales Konto statt Microsoft-Konto</i>, Feld <i>Benutzername</i>, vorbelegt mit „Okula“)
+<b>Windows-Konto</b> (<i>Lokales Konto anlegen (kein Microsoft-/Firmenkonto)</i>, Feld <i>Benutzername</i>,
+vorbelegt mit „Okula“)
+•  Das Häkchen legt ein lokales Konto an und blendet die Konto-Seiten der Einrichtung aus. Für ein Firmenkonto
+    (Entra ID) bzw. Microsoft-Konto Häkchen aus – Windows fragt bei der Einrichtung nach dem Konto.
+•  Vor dem Start steht im Dialog „Konto: lokal „Name““ bzw. „Konto: bei der Einrichtung wählen“.
 •  Namen, die Windows schon für Gruppen oder eingebaute Konten verwendet, gehen nicht – zum Beispiel
     „Benutzer“, „Administrator“, „Gast“, „Jeder“, „Users“ oder „System“. Das Tool zeigt dann eine Meldung
     und startet nicht. Ebenso: mehr als 20 Zeichen, Punkt am Ende, Zeichen wie / \\ [ ] : ; | = , + * ? &lt; &gt; "

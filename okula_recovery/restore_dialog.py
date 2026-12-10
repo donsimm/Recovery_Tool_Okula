@@ -14,7 +14,7 @@ from gi.repository import GLib, Gtk  # noqa: E402
 
 from okula_recovery import (agentclient, archive, clonezilla, demostore, devices, discovery, imagecheck,  # noqa: E402
                             fmt, vm, winunattend)
-from okula_recovery.uikit import append_log  # noqa: E402
+from okula_recovery.uikit import append_log, hint  # noqa: E402
 
 
 class RestoreDialog(Gtk.Dialog):
@@ -120,11 +120,18 @@ class RestoreDialog(Gtk.Dialog):
         custom_box = Gtk.Box(spacing=8, margin_start=24)
         self.custom_swiss = Gtk.CheckButton(label="Region Schweiz", active=True)
         custom_box.pack_start(self.custom_swiss, False, False, 0)
-        custom_box.pack_start(Gtk.Label(label="Lokales Konto"), False, False, 0)
+        custom_box.pack_start(Gtk.Label(label=winunattend.LOCAL_ACCOUNT_LABEL), False, False, 0)
         self.custom_account = Gtk.Entry(placeholder_text="leer = Windows fragt", width_chars=18)
         custom_box.pack_start(self.custom_account, False, False, 0)
+        self.custom_account_summary = Gtk.Label(xalign=0)
+        custom_box.pack_start(self.custom_account_summary, False, False, 0)
+        self.custom_account.connect("changed", lambda _e: self._update())
         self.custom_box = custom_box
         grid.attach(custom_box, 0, row, 2, 1)
+        row += 1
+        self.custom_account_hint = hint(winunattend.LOCAL_ACCOUNT_HINT_EMPTY, 90)
+        self.custom_account_hint.set_margin_start(24)
+        grid.attach(self.custom_account_hint, 0, row, 2, 1)
         row += 1
         # Einstellungen des Administrators aus dem Audit-Modus (CopyProfile, Taskleiste) – Standard an
         self.custom_copy = Gtk.CheckButton(label=winunattend.COPY_PROFILE_LABEL, active=True, margin_start=24)
@@ -278,6 +285,8 @@ class RestoreDialog(Gtk.Dialog):
             self._custom_for = image_id
             self.custom.set_active(bool(meta.get("master")))
         self.custom_box.set_sensitive(self.custom.get_active())
+        self.custom_account_hint.set_sensitive(self.custom.get_active())
+        self.custom_account_summary.set_text(winunattend.account_summary(self.custom_account.get_text().strip()))
         self.custom_copy.set_sensitive(self.custom.get_active())
         self.custom_software.set_sensitive(self.custom.get_active())
         self.custom_tweak.set_sensitive(self.custom.get_active())
