@@ -89,9 +89,9 @@ ohne Fehler). Noch nicht geprüft daraus: Zurückspielen mit *Danach anpassen*, 
       „Ruhezustand bzw. Schnellstart“ oder „nur lesend eingehängt“ statt `[Errno 30]`; nichts bleibt eingehängt.
 - [ ] **B-038:** Datei-Backup an einem Gerät/VM mit BitLocker und Wiederherstellungsschlüssel → läuft durch, sonst
       zeigt die Meldung Signatur/Kopf, Grösse, blkid, mount (Meldung an Okuli).
-- [ ] **I-045:** `"remote_control": true` in `config.json`, Tool neu starten → `python3 -m okula_recovery.ctl status` zeigt
+- [x] **I-045:** `"remote_control": true` in `config.json`, Tool neu starten → `python3 -m okula_recovery.ctl status` zeigt
       Geräte und Aufträge; `ctl vm VM-Win11-clean snapshot list`; `ctl vm VM-Win11-clean start-agent` → VM startet mit
-      Agent, Verlauf „… (Fernsteuerung)“; echtes Gerät ändern → abgelehnt; Tool ohne Einstellung → kein Socket.
+      Agent, Verlauf „… (Fernsteuerung)“; echtes Gerät ändern → abgelehnt; Tool ohne Einstellung → kein Socket. – ✔ 10.12. 10:45 (Okuli am Server: Socket 0600, `ctl status` 16 Geräte, `vm VM-Win11-clean snapshot list`, `device` mit Verlauf; `automation` an echtem Gerät abgelehnt, `ui windows` ohne `remote_ui` abgelehnt; `start-agent` noch nicht)
 - [ ] **Ä-056:** Direktinstallation an VM-Win11-clean einmal ohne und einmal mit „Windows anpassen“ + „Bildschirm und
       Standby nie“: Bildschirm geht während der Einrichtung nicht aus; danach `powercfg /q SCHEME_CURRENT SUB_VIDEO
       VIDEOIDLE` bzw. `SUB_SLEEP STANDBYIDLE` = Werte von vorher bzw. 0; `okula-aufraeumen.log` mit „gemerkt“, „aus“,
