@@ -16,7 +16,7 @@ Kategorie ein (mit ID), leert den Eingang und hält die Kurzübersicht aktuell.
 | Kategorie | Offen | In Arbeit | Zurückgestellt |
 |---|---|---|---|
 | 🐞 Bugs | 3 | 0 | 0 |
-| 🔧 Änderungen | 8 | 3 | 0 |
+| 🔧 Änderungen | 8 | 0 | 0 |
 | 💡 Ideen | 21 | 0 | 1 |
 | 🧪 Tests am realen System | siehe [TESTS.md](TESTS.md) | | |
 
@@ -53,9 +53,6 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung | Gemeldet |
 |---|---|---|---|---|---|
-| Ä-057 | 🟡 | in Arbeit | Dominik | **Dialog OS installieren: „Lokales Konto“ deutlicher.** HP ProBook 09.12.: Dominik gab Daniels Namen ein in der Annahme, Windows werde mit Daniels Firmenkonto eingerichtet – das standardmässig angehakte „Lokales Konto statt Microsoft-Konto“ legte ein lokales Konto an und blendete die Konto-Seiten aus (`winunattend`: HideOnlineAccountScreens). Vorschlag: Beschriftung „Lokales Konto anlegen (kein Microsoft-/Firmenkonto)“, Hinweis darunter „Für ein Firmenkonto (Entra ID) bzw. Microsoft-Konto Häkchen aus – Windows fragt bei der Einrichtung nach dem Konto.“; Zusammenfassung vor dem Start nennt „Konto: lokal „<Name>““ bzw. „Konto: bei der Einrichtung wählen“; Hilfe (F1) ergänzen. | 10.12.2026 |
-| Ä-058 | 🟡 | in Arbeit | Dominik | **Hinweis vor dem Löschen: gespeicherte Anmeldedaten gehen verloren.** HP ProBook 10.12.: Nach Neuinstallation und Datei-Backup kam Daniel nicht mehr per Remote Desktop auf SRV-021-RDS – das Server-Passwort war auf dem alten System gespeichert (Anmeldeinformationsverwaltung) und nicht mehr bekannt; Datei-Backup sichert das nicht (verschlüsselt pro Benutzer/Gerät). Vorschlag: Vor Direktinstallation/Zurückspielen und im Datei-Backup-Dialog der Hinweis „Gespeicherte Kennwörter (Remote Desktop, Netzlaufwerke, WLAN) werden nicht übernommen – vorher notieren“; wenn möglich erkennen und nennen (Agent liest nur, ob unter `Users\*\AppData\{Local,Roaming}\Microsoft\Credentials` bzw. `Vault` Dateien liegen, und listet `.rdp`-Dateien), dazu eine Zeile im Abschluss-Hinweis nach dem Zurückspielen. | 10.12.2026 |
-| Ä-055 | 🟡 | in Arbeit | Dominik | **Datei-Backup: Warnung bei Ordnern im OneDrive.** HP ProBook 09.12.: Desktop, Dokumente und Bilder von „Daniel Jost“ waren per OneDrive (Known Folder Move) nach `OneDrive - Okula AG` umgeleitet; das Backup mit Standard-Kategorien sicherte nur 11 Dateien. Vorschlag: Ist Desktop/Dokumente/Bilder umgeleitet (Ordner fehlt oder leer, `OneDrive - *` vorhanden) und „OneDrive (lokale Kopie)“ nicht angehakt → deutlicher Hinweis im Dialog vor dem Start; dazu Hinweis, dass nur lokal vorhandene Dateien gesichert werden (nur-Cloud-Dateien nicht) und OneDrive vorher „Alles aktuell“ sein sollte. | 09.12.2026 |
 | Ä-049 | ⚪ | offen | Okuli (Review) | **`ui.py` (4457 Zeilen) aufteilen** – erster Schritt als Mixins (`ui_const`, `ui_storage`, `ui_devices`, `ui_vm`, `ui_actions`), `win.xxx` bleibt stabil; Vorschlag [REVIEW-2026-11-25.md](REVIEW-2026-11-25.md) R-ui. Teil von Ä-005 (dort Version 0.1.0 überholt: steht auf 0.2.0, Tag v0.2.0 gesetzt 25.11.) | 25.11. |
 | Ä-003 | 🟡 | offen | Claude | **Images und Backups auf dem NAS verschlüsseln:** Sie enthalten Personendaten (revDSG Art. 8, Datensicherheit). Minimum: SMB3-Verschlüsselung (`mount.cifs … seal`). Besser: Verschlüsselung im Datenstrom (z. B. `age` nach `zstd`), Schlüssel root-lesbar und zusätzlich auf Papier | 31.10. (Analyse) |
 | Ä-004 | 🟡 | offen | Claude | **Zentrales Protokoll:** `/var/log/okula-recovery/` mit logrotate. Festhalten, wer wann was auf welches Gerät gespielt hat. Dazu Menü → „Diagnosepaket exportieren“ (Logs, Version, Konfiguration ohne Geheimnisse), um Fehler an Claude Code zu melden | 31.10. (Analyse) |
@@ -317,6 +314,17 @@ Gerätename = Name im Tool.
 Neueste zuoberst.
 
 ### 10.12.2026
+- **Ä-055 / Ä-057 / Ä-058 – Hinweise OneDrive, lokales Konto, gespeicherte Kennwörter** (Von: Dominik, HP ProBook
+  Daniel; Prompt [Ä-055-057-058](prompts/Ä-055-057-058-hinweise-konto-backup.md); Agent opus, $3.43).
+  **Ä-057:** „Lokales Konto anlegen (kein Microsoft-/Firmenkonto)“ in OS installieren, Boot-Stick, Image zurückspielen
+  (Anpassen) und Automatisierung, grauer Hinweis Firmenkonto (Entra ID); Zusammenfassung „Konto: lokal „Name““ bzw.
+  „Konto: bei der Einrichtung wählen“; `winunattend`-Logik unverändert. **Ä-055:** Datei-Backup prüft Windows-Benutzer
+  (vorhandene Agent-Befehle `browse`/`estimate`): Desktop/Dokumente/Bilder fehlt oder leer und `OneDrive - *` vorhanden,
+  „OneDrive (lokale Kopie)“ nicht angehakt → rote ⚠-Zeile mit Knopf „OneDrive mitsichern“; fester Hinweis „nur lokal
+  vorhandene Dateien“. **Ä-058:** Hinweis „Gespeicherte Kennwörter … werden nicht übernommen – vorher notieren“ im
+  Datei-Backup, bei OS installieren und Image zurückspielen, Zeile im Protokoll nach dem Zurückspielen eines
+  Datei-Backups; Backup-Dialog nennt je Benutzer Dateien unter `Credentials` und `.rdp`-Dateien (Desktop/Dokumente).
+  Kein neuer Agent-Stick. Okuli: Diff, 1281 Tests mit Bildschirm, GTK-Import. Am Gerät ungeprüft.
 - **I-047 – Disks schützen (nie als Ziel)** (Von: Dominik, XI-M2 Master 1 mit Video-RAID; Prompt
   [I-047](prompts/I-047-disks-schuetzen.md); Agent opus, $2.71). Gerätefenster, Reiter Disks: Rechtsklick „Geschützt
   (nie als Ziel)“, Spalte 🔒; Aufheben mit Rückfrage, beides im Verlauf. Gespeichert als `protected_disks` (Kennung wie
