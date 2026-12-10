@@ -6,8 +6,8 @@ Sitzung „Okuli“ (Projektleitung). Nächste Sitzung: `CLAUDE.md` → `docs/PR
 
 ## Stand (alles gepusht bis `ef439f40a`, Branch `claude/blissful-goldberg-mo3xda`, kein Agent läuft)
 
-- **Installiert** (Dominik 10.12. 10:39): bis I-046 inkl. Fernsteuerung. `config.json`: `remote_control`, `remote_ui` = true.
-- **Seit der Installation abgenommen, noch nicht installiert** (alle ohne neuen Agent-Stick; Okuli: Diff, ganze
+- **Installiert** (Dominik 10.12. ~12:00): bis Ä-059 (alles unten), **Agent-Stick und Netzwerkstart neu** (I-046). `config.json`: `remote_control`, `remote_ui` = true.
+- **Heute abgenommen, installiert, am Gerät noch ungeprüft** (alle ohne neuen Agent-Stick; Okuli: Diff, ganze
   Suite mit `DISPLAY=:0`, zuletzt 1282 grün; am Gerät alles ungeprüft, Prüfschritte in TESTS.md):
   - **I-047** Disks schützen (nie als Ziel) – Gerätefenster, Reiter Disks, Rechtsklick; harte Prüfung im `JobManager`.
   - **I-048** Windows anpassen: Laufwerksbuchstaben nach Volume-Bezeichnung (`Content=D`).
@@ -15,8 +15,7 @@ Sitzung „Okuli“ (Projektleitung). Nächste Sitzung: `CLAUDE.md` → `docs/PR
   - **Ä-055** Datei-Backup warnt bei OneDrive-Umleitung (Knopf „OneDrive mitsichern“).
   - **Ä-058** Hinweis gespeicherte Kennwörter; Backup-Dialog nennt Credentials/.rdp je Benutzer.
   - **Ä-059** Automatisierung sichert OneDrive immer mit (Rückfrage zu Ä-055, Dominik „ja mitsichern“).
-- **I-046** (Speicher-Controller im Inventar) installiert; **neuer Agent-Stick/Netzwerkstart nötig** – ob schon
-  gemacht, bei Dominik nachfragen.
+- **I-046** (Speicher-Controller im Inventar) installiert, Stick und Netzwerkstart neu.
 - **Test-Fernsteuerung I-045** fertig (`cd /opt/okula-recovery && python3 -m okula_recovery.ctl …`). Offen: `job start
   image|backup|filerestore`, `backups`, `ui …` am laufenden Tool, VM-Ä-056-Test per `job start install … --wait` an
   VM-Win11-clean (Snapshot vorher!).
@@ -29,7 +28,7 @@ Sitzung „Okuli“ (Projektleitung). Nächste Sitzung: `CLAUDE.md` → `docs/PR
 
 ## Offen und als Nächstes
 
-1. Dominik installiert (`git pull && sudo ./install.sh`, Tool neu starten), dann Klicktests: I-047 (RAID am XI-M2
+1. Klicktests (alles installiert): I-047 (RAID am XI-M2
    schützen, Zielauswahl), I-048, Ä-055/057/058 (Dialoge), Ä-059 (Rückfrage Automatisierung).
 2. Offene Einträge u. a.: **B-038** (🔴 BitLocker entsperren, Diagnose liegt vor, wartet auf Meldung an BitLocker-Gerät),
    Ä-012, Ä-054 (weitere Pakete), I-044 Raspberry Pi (zurückgestellt).
