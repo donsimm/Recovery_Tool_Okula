@@ -1,6 +1,6 @@
 # I-046 – Speicher- und RAID-Controller im Inventar
 
-Status: freigegeben 10.12.2026 (Dominik: „ja, baue es direkt ein“)
+Status: umgesetzt (Commit 2b16a19)
 
 ## Rolle und Einstieg
 
