@@ -1198,3 +1198,11 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stic
       (Image zurückspielen)
 - [ ] Backup zurückspielen: Auftragsprotokoll endet mit „Hinweis: Gespeicherte Kennwörter … am Gerät neu eingeben.“
 - [ ] Einlesen dauert mit der Prüfung nicht spürbar länger; Dialog bleibt bedienbar
+
+### Ä-059 Automatisierung sichert OneDrive mit
+Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick).
+- [ ] Reiter Automatisierung: Radio „Benutzerdaten aller Benutzer …“ nennt „inkl. OneDrive (lokale Kopie)“, Tooltip
+      „Gesichert werden nur lokal vorhandene Dateien …“; Rückfrage beim Einschalten „Backup vorher: Benutzerdaten
+      (inkl. OneDrive (lokale Kopie))“
+- [ ] Automatisierung mit Backup „Benutzerdaten“ an einem Gerät mit OneDrive-Umleitung (z. B. HP ProBook, „Daniel
+      Jost“): Backup auf dem NAS enthält den Ordner „OneDrive …“ mit Desktop, Dokumente, Bilder

@@ -10,7 +10,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from okula_recovery import (automation, bandwidth, config, devices, distribute, fmt, imagecheck, linuxsetup,  # noqa: E402
+from okula_recovery import (automation, backups, bandwidth, config, devices, distribute, fmt, imagecheck, linuxsetup,  # noqa: E402
                             projekt, warranty, wintweaks, winunattend)
 from okula_recovery.uikit import ask_text, confirm, confirm_error, numbered_section, run_async, scrolled  # noqa: E402
 from okula_recovery.uikit import hint as _hint  # noqa: E402
@@ -193,7 +193,9 @@ class AutomationTab(Gtk.Box):
         self._wire("toggled", self.backup)
         s1.pack_start(self.backup, False, False, 0)
         self.backup_files = Gtk.RadioButton(label="Benutzerdaten aller Benutzer auf der Zieldisk (Desktop, Dokumente, "
-                                                  "Bilder … wie „Backup erstellen“) – schnell, klein")
+                                                  "Bilder … wie „Backup erstellen“, "
+                                                  f"{automation.ONEDRIVE_TEXT}) – schnell, klein")
+        self.backup_files.set_tooltip_text(backups.ONEDRIVE_HINT)
         self.backup_image = Gtk.RadioButton(label="Ganze Disk als Disk-Image aufs NAS (wie „Disk-Image erstellen“) – "
                                                   "alles, dauert länger", group=self.backup_files)
         self.backup_choice = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin_start=24)

@@ -733,6 +733,9 @@ Mit der Automatisierung setzt das Tool ein Gerät selbst neu auf, sobald es mit 
 <b>Einrichten (einmal pro Gerät):</b>
 1.  Gerät öffnen → Reiter <i>Automatisierung</i>.
 2.  <b>Backup</b> (Option): vorher sichern – nur Benutzerdaten (schnell) oder die ganze Disk als Disk-Image.
+    <i>Benutzerdaten</i> sichert immer auch <i>OneDrive (lokale Kopie)</i> mit, weil OneDrive Desktop, Dokumente
+    und Bilder oft in den OneDrive-Ordner umleitet. Gesichert werden nur lokal vorhandene Dateien (nicht
+    „nur online“) – OneDrive vorher auf „Alles aktuell“ bringen.
     Ist mit <i>Benutzerdaten</i> eine Partition der Zieldisk nicht lesbar (BitLocker, Windows im Ruhezustand
     oder mit Schnellstart heruntergefahren), bricht die Automatisierung ab und löscht nichts.
     BitLocker: Ist im Gerätefenster ein BitLocker-Schlüssel hinterlegt (<i>Übersicht → BitLocker-Schlüssel

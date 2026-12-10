@@ -13,7 +13,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from okula_recovery import (agent, agentclient, automation, config, deploy, devices, distribute, filebackup,
+from okula_recovery import (agent, agentclient, automation, backups, config, deploy, devices, distribute, filebackup,
                             inventory, jobs, nas, wire)
 from tests.test_restore import can_run, loop_disks, sh
 
@@ -124,7 +124,8 @@ class ConfirmSummaryTest(unittest.TestCase):
         self.assertIn("Abschluss: Herunterfahren", text)
 
     def test_backup_modes(self):
-        for mode, expected in (("files", "Benutzerdaten"), ("image", "ganze Disk (Disk-Image)")):
+        for mode, expected in (("files", "Benutzerdaten (inkl. OneDrive (lokale Kopie))"),
+                               ("image", "ganze Disk (Disk-Image)")):
             _t, text, _o = automation.confirm_summary(self.dev(), self.settings(backup=True, backup_mode=mode), True)
             self.assertIn(f"Backup vorher: {expected}", text)
 
@@ -430,6 +431,16 @@ class BackupBlockerTest(unittest.TestCase):
         self.assertIn("nur lesend geöffnet: nvme0n1p3", log)
         self.assertNotIn(self.KEY, log)
         self.assertNotIn(self.KEY.replace("-", ""), log)
+
+    def test_backup_includes_onedrive(self):
+        self.profiles = [self.part("nvme0n1p3", kind="windows", users=[{"name": "Anna", "path": "Users/Anna"}])]
+        with mock.patch("okula_recovery.backups.profile_sources", wraps=backups.profile_sources) as sources:
+            self.run_work()
+        categories = sources.call_args.args[3]
+        self.assertIn("onedrive", categories)
+        self.assertTrue(set(backups.DEFAULT_CATEGORIES) <= set(categories))
+        self.assertTrue(any("OneDrive" in s["path"] for s in self.backed_up[0]))
+        self.assertNotIn("onedrive", backups.DEFAULT_CATEGORIES)   # Datei-Backup-Dialog bleibt wie er ist
 
     def test_bitlocker_wrong_stored_key_aborts(self):
         self.profiles = self.locked()

@@ -1,6 +1,6 @@
 # Ä-059 – Automatisierung: OneDrive im Datei-Backup mitsichern
 
-Status: freigegeben 10.12.2026 (Dominik: „ja mitsichern“, „ja umsetzen“)
+Status: umgesetzt 10.12.2026 (Commit „Ä-059: Automatisierung sichert OneDrive mit“, lokal auf agent/AE-059)
 
 ## Rolle und Einstieg
 

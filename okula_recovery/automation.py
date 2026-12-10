@@ -22,7 +22,7 @@ from datetime import datetime, timedelta
 from pathlib import Path, PurePosixPath
 from typing import Callable
 
-from okula_recovery import agentclient, bitlocker_keys, config, devices, distribute, jobs, nas
+from okula_recovery import agentclient, backups, bitlocker_keys, config, devices, distribute, jobs, nas
 
 COUNTDOWN = 30
 REARM_HOURS = 72                 # 3 Tage
@@ -179,7 +179,10 @@ def problems(s: Settings, nas_root: str | Path | None, found: list[str] | None =
     return out
 
 
-BACKUP_TEXT = {"files": "Benutzerdaten", "image": "ganze Disk (Disk-Image)"}
+# OneDrive immer mit: bei Known Folder Move liegen Desktop/Dokumente/Bilder im OneDrive-Ordner
+BACKUP_CATEGORIES = backups.DEFAULT_CATEGORIES + ("onedrive",)
+ONEDRIVE_TEXT = f"inkl. {backups.WINDOWS_CATEGORIES['onedrive'][0]}"
+BACKUP_TEXT = {"files": f"Benutzerdaten ({ONEDRIVE_TEXT})", "image": "ganze Disk (Disk-Image)"}
 CONFIRM_ONLINE = "Das Gerät ist verbunden – das Löschen beginnt nach 30 s Countdown."
 CONFIRM_OFFLINE = "Beim nächsten Verbinden wird die Disk gelöscht."
 
@@ -678,7 +681,7 @@ def backup_blocker(profiles: list[dict], keys: dict | None = None) -> str:
 
 def automation_work(ip: str, key: bytes, port: int, dev, s: Settings, nas_root: str | None, error: dict):
     """Die fünf Schritte als Auftrag (läuft im Auftrags-Thread). error bekommt Schritt und Meldung."""
-    from okula_recovery import backups, linuxsetup, winunattend
+    from okula_recovery import linuxsetup, winunattend
 
     def work(job: jobs.Job, jm: jobs.JobManager) -> str:
         done_weight = 0.0
@@ -767,7 +770,7 @@ def automation_work(ip: str, key: bytes, port: int, dev, s: Settings, nas_root: 
                 for p in profiles:
                     for u in p.get("users") or []:
                         sources += backups.profile_sources(p["part"], u["path"], p.get("kind", ""),
-                                                           list(backups.DEFAULT_CATEGORIES))
+                                                           list(BACKUP_CATEGORIES))
                         users.append(u["name"])
                 if sources:
                     description = backups.describe_selection("profiles", users, "files")
