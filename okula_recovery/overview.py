@@ -1,0 +1,168 @@
+"""Reiter „Übersicht“ im Gerätefenster: Zeilen (eine Quelle für Anzeige und PDF) und PDF-Datenblatt. Kein GTK hier."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+
+from okula_recovery import bootkeys, devices, fmt, inventory, vm, warranty, win11
+
+NO_TWIN = "Gerät gelöscht"
+# Helvetica kennt nur Latin-1/WinAnsi: Symbole aus der Anzeige als Wort, sonst fehlt im PDF Text
+PDF_SYMBOLS = {"⚠": "Achtung:", "✔": "OK", "✓": "OK", "✖": "Fehler", "✗": "nein", "🔒": "geschützt"}
+
+
+def platform_text(p: dict | None) -> str:
+    """„TPM 2.0 · UEFI · Secure Boot an“ aus dem Inventar (älterer Agent: leer)."""
+    if not isinstance(p, dict):
+        return "unbekannt – Agent-Stick neu erstellen und Inventar neu einlesen"
+    tpm = f"TPM {p['tpm']}" if p.get("tpm") else "kein TPM"
+    boot = "UEFI" if p.get("uefi") else "BIOS-Modus (Legacy)"
+    sb = {True: " · Secure Boot an", False: " · Secure Boot aus"}.get(p.get("secure_boot"), "")
+    return f"{tpm} · {boot}{sb if p.get('uefi') else ''}"
+
+
+def overview_rows(dev: devices.Device, guest_agent: bool = False,
+                  twin_name: str | None = None) -> list[tuple[str, str]]:
+    """(Bezeichnung, Text) wie im Reiter Übersicht angezeigt, ohne Schlüssel/Garantie/BitLocker (eigene Zeilen).
+    twin_name: Name des Originals bei einem VM-Zwilling (None = Original nicht mehr vorhanden)."""
+    inv = dev.inventory or {}
+    d, cpu = inv.get("dmi") or {}, inv.get("cpu") or {}
+    systems = inv.get("systems") or []
+    pci_rows = inventory.gpu_rows(inv) + inventory.storage_rows(inv)
+    rows = [("Betriebssystem", "\n".join(f"{s['name']}  ({s.get('disk', '')}/{s.get('partition', '')})"
+                                          for s in systems) or "nicht erkannt"),
+            ("Computername", ", ".join(s["hostname"] for s in systems if s.get("hostname")) or "–"),
+            ("Hersteller", d.get("sys_vendor", "")), ("Modell", " ".join(
+                p for p in (d.get("product_name"), d.get("product_version")) if p)),
+            ("Seriennummer", d.get("product_serial", "")), ("System-UUID", d.get("product_uuid", "")),
+            ("Gehäuse", d.get("chassis", "")),
+            ("Starttasten", bootkeys.short(bootkeys.lookup(d)) or "Hersteller unbekannt – meist F12, F11, F8 "
+                                                                   "oder Esc"),
+            ("Mainboard", " ".join(p for p in (d.get("board_vendor"), d.get("board_name")) if p)),
+            ("BIOS", " ".join(p for p in (d.get("bios_vendor"), d.get("bios_version"), d.get("bios_date")) if p)),
+            ("Prozessor", f"{cpu.get('model', '')}  ({cpu.get('cores', '?')} Kerne / {cpu.get('threads', '?')} "
+                          "Threads)" if cpu else ""),
+            ("Arbeitsspeicher", f"{inv['memory'] / 1024**3:.0f} GB" if inv.get("memory") else ""),
+            *[(k, v) for k, v, _tip in pci_rows],
+            ("Windows 11", win11.check(inv).text() + win11.unsupported_note(dev.win11_unsupported)),
+            ("TPM / Start", platform_text(inv.get("platform")))]
+    for b in inv.get("batteries") or []:
+        rows.append((f"Akku {b.get('name', '')}", f"{b.get('manufacturer', '')} {b.get('model', '')} – Zustand "
+                     f"{b['health_percent']} %" if b.get("health_percent") is not None else b.get("model", "")))
+    rows += [("Netzwerk", "\n".join(f"{n['name']}: {n['mac']}" + (" (WLAN)" if n.get("wireless") else "")
+                                    for n in inv.get("network") or [])),
+             ("Erstmals erfasst", fmt.short_time(dev.first_seen)),
+             ("Zuletzt verbunden", fmt.short_time(dev.last_seen)),
+             ("Letzte IP", dev.last_ip), ("Inventar vom", fmt.short_time(inv.get("collected", ""))),
+             ("Geräte-ID", f"{dev.id}  ({dev.key})")]
+    if dev.is_vm:
+        note = " · Inventar vorläufig aus dem Profil – das echte meldet der Agent beim ersten Start" \
+            if inv.get("provisional") else ""
+        profile = dev.vm.get("profile")
+        guest = f" · {vm.GUEST_AGENT_LABEL}" if guest_agent else ""
+        rows.insert(0, ("Virtuelle Maschine", f"{dev.vm.get('name', '')}" + (f" (Profil {profile})" if profile
+                                                                            else "") + guest + note))
+        if dev.vm.get("twin_of"):
+            rows.insert(1, ("Zwilling von", twin_name or NO_TWIN))
+    return rows
+
+
+def key_text(dev: devices.Device) -> str:
+    """Windows-Schlüssel wie in der Anzeige: immer maskiert."""
+    key, source = dev.windows_key
+    return f"{devices.mask_key(key)}  ({source})" if key else "keiner bekannt"
+
+
+def sheet_rows(dev: devices.Device, guest_agent: bool = False, twin_name: str | None = None) -> list[tuple[str, str]]:
+    """Alle Zeilen fürs PDF: Übersicht plus Windows-Schlüssel (maskiert) und Garantie."""
+    return overview_rows(dev, guest_agent, twin_name) + [("Windows-Schlüssel", key_text(dev)),
+                                                         ("Garantie bis", warranty.describe(dev.warranty))]
+
+
+def disk_rows(dev: devices.Device) -> list[tuple[str, str, str, str, str]]:
+    """(Disk, Modell, Grösse, Seriennummer, Schutz) – wie im Reiter Disks."""
+    return [(disk.get("name", ""), disk.get("model", ""), fmt.size(disk.get("size")), disk.get("serial", ""),
+             "geschützt" if devices.is_protected(dev, disk) else "")
+            for disk in (dev.inventory or {}).get("disks") or []]
+
+
+def pdf_text(text: str) -> str:
+    for symbol, word in PDF_SYMBOLS.items():
+        text = text.replace(symbol, word)
+    return text.encode("cp1252", "ignore").decode("cp1252")
+
+
+def file_name(dev: devices.Device, day: datetime | None = None) -> str:
+    name = "".join(c if c not in '/\\:*?"<>|' else "_" for c in dev.name).strip() or dev.id
+    return f"Übersicht_{name}_{(day or datetime.now()).strftime('%Y-%m-%d')}.pdf"
+
+
+def write_pdf(path: Path, dev: devices.Device, rows: list[tuple[str, str]], now: datetime | None = None) -> Path:
+    """A4 hoch: Kopf, Tabelle Bezeichnung | Wert, Disks, Fusszeile „Seite n/m“."""
+    from xml.sax.saxutils import escape
+
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.lib.units import mm
+    from reportlab.pdfgen.canvas import Canvas
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+    now = now or datetime.now()
+    h1 = ParagraphStyle("h1", fontName="Helvetica-Bold", fontSize=16, leading=20)
+    h2 = ParagraphStyle("h2", fontName="Helvetica-Bold", fontSize=11, leading=14)
+    meta = ParagraphStyle("meta", fontName="Helvetica", fontSize=9, leading=12, textColor=colors.HexColor("#555555"))
+    cell = ParagraphStyle("cell", fontName="Helvetica", fontSize=8.5, leading=10.5, wordWrap="CJK")
+    bold = ParagraphStyle("bold", parent=cell, fontName="Helvetica-Bold")
+    title = pdf_text(f"Geräteübersicht – {dev.name}")
+
+    def para(text, style=cell):
+        # wordWrap CJK: lange Werte ohne Leerzeichen (UUID, Pfade) umbrechen statt über den Rand laufen
+        return Paragraph(escape(pdf_text(text or "–")).replace("\n", "<br/>"), style)
+
+    grid = ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#bbbbbb"))
+    info = Table([[para(k, bold), para(v)] for k, v in rows], colWidths=[42 * mm, None])
+    info.setStyle(TableStyle([grid, ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                              ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#f2f2f2"))]))
+    story = [Paragraph(escape(title), h1),
+             para(" · ".join(p for p in (f"Export {now.strftime('%d.%m.%Y %H:%M')}",
+                                         f"Ordner: {dev.folder}" if dev.folder else "Ordner: nicht einsortiert",
+                                         "Windows-Schlüssel maskiert")), meta),
+             Spacer(1, 4 * mm), info]
+    disks = disk_rows(dev)
+    if disks:
+        head = ["Disk", "Modell", "Grösse", "Seriennummer", "Schutz"]
+        table = Table([[para(h, bold) for h in head]] + [[para(v) for v in r] for r in disks],
+                      colWidths=[22 * mm, None, 22 * mm, 45 * mm, 20 * mm], repeatRows=1)
+        table.setStyle(TableStyle([grid, ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                                   ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eeeeee"))]))
+        story += [Spacer(1, 5 * mm), Paragraph("Disks", h2), Spacer(1, 2 * mm), table]
+
+    class NumberedCanvas(Canvas):
+        """Fusszeile erst am Schluss zeichnen – „Seite n/m“ braucht die Gesamtzahl."""
+
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self._pages = []
+
+        def showPage(self):
+            self._pages.append(dict(self.__dict__))
+            self._startPage()
+
+        def save(self):
+            total = len(self._pages)
+            for state in self._pages:
+                self.__dict__.update(state)
+                self.saveState()
+                self.setFont("Helvetica", 7)
+                self.setFillColor(colors.HexColor("#777777"))
+                self.drawString(15 * mm, 8 * mm, pdf_text(f"Okula Recovery Tool · Seite {self._pageNumber}/{total}"))
+                self.restoreState()
+                super().showPage()
+            super().save()
+
+    doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=15 * mm, rightMargin=15 * mm, topMargin=15 * mm,
+                            bottomMargin=15 * mm, title=title, author="Okula Recovery Tool")
+    doc.build(story, canvasmaker=NumberedCanvas)
+    return path

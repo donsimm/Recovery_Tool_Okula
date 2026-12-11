@@ -1206,3 +1206,12 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stic
       (inkl. OneDrive (lokale Kopie))“
 - [ ] Automatisierung mit Backup „Benutzerdaten“ an einem Gerät mit OneDrive-Umleitung (z. B. HP ProBook, „Daniel
       Jost“): Backup auf dem NAS enthält den Ordner „OneDrive …“ mit Desktop, Dokumente, Bilder
+
+### I-049 Gerätefenster: Übersicht als PDF
+Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick).
+- [ ] Gerätefenster → Reiter Übersicht → „Als PDF …“ (unten rechts): Vorschlag `Übersicht_<Gerätename>_<Datum>.pdf`,
+      Speichern, Statuszeile „Übersicht gespeichert: <Pfad>“; gleicher Name nochmals → Rückfrage Überschreiben
+- [ ] PDF (A4 hoch): Kopf „Geräteübersicht – <Gerätename>“, Export-Zeit, Ordner; alle Zeilen wie im Reiter, lange
+      Werte (System-UUID, Netzwerk) umbrochen; Disks mit Seriennummer und „geschützt“; Fusszeile „Seite n/m“
+- [ ] Windows-Schlüssel im PDF nur maskiert (XXXXX-…), auch wenn im Fenster „Anzeigen“ gedrückt ist
+- [ ] VM-Zwilling: Zeilen „Virtuelle Maschine“ und „Zwilling von“ im PDF

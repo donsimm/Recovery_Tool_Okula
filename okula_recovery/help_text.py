@@ -246,6 +246,8 @@ Doppelklick auf ein Gerät öffnet sein Fenster:
 •  <i>Übersicht</i>: Hersteller, Modell, Seriennummer, Starttasten, Prozessor, Arbeitsspeicher, Grafikkarte,
     Windows 11, Garantie bis, Windows-Schlüssel, bei BitLocker <i>BitLocker-Schlüssel hinterlegt</i>
     (Kapitel <i>Datei-Backup</i>).
+    <i>Als PDF …</i> (unten rechts) speichert die Übersicht samt Disks als PDF-Datenblatt (A4) – z. B. zum Ablegen
+    beim Gerät oder für den Hersteller-Support; der Windows-Schlüssel steht darin nur maskiert.
     <i>Grafikkarte</i>: Hersteller und Modell, z. B. „NVIDIA GeForce GT 740 (GK107)“, dahinter die PCI-Adresse.
     Bei mehreren Karten (z. B. Video-Server) steht jede einzeln als <i>Grafikkarte 1</i>, <i>Grafikkarte 2</i> …
     nach PCI-Adresse – so lassen sich gleiche Modelle unterscheiden. Der Tooltip zeigt IDs, Hersteller der Karte

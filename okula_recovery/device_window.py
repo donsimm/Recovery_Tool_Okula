@@ -13,7 +13,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 from okula_recovery import (archive, bitlocker_keys, bootkeys, demostore, devices, imagecheck,  # noqa: E402
-                            fmt, inventory, jobs, nas, pxelog, vm, warranty, win11)
+                            fmt, inventory, inventory_export, jobs, nas, overview, pxelog, vm, warranty)
 from okula_recovery.bios_tab import BiosTab  # noqa: E402
 from okula_recovery.hw_tab import HwTab  # noqa: E402
 from okula_recovery.automation_tab import AutomationTab  # noqa: E402
@@ -47,15 +47,6 @@ def table(columns: list[str], types: tuple, expand: int = 0) -> tuple[Gtk.TreeVi
     return view, store
 
 
-
-def platform_text(p: dict | None) -> str:
-    """„TPM 2.0 · UEFI · Secure Boot an“ aus dem Inventar (älterer Agent: leer)."""
-    if not isinstance(p, dict):
-        return "unbekannt – Agent-Stick neu erstellen und Inventar neu einlesen"
-    tpm = f"TPM {p['tpm']}" if p.get("tpm") else "kein TPM"
-    boot = "UEFI" if p.get("uefi") else "BIOS-Modus (Legacy)"
-    sb = {True: " · Secure Boot an", False: " · Secure Boot aus"}.get(p.get("secure_boot"), "")
-    return f"{tpm} · {boot}{sb if p.get('uefi') else ''}"
 
 def device_images(root, dev: devices.Device) -> list:
     """Disk-Images eines Geräts auf dem NAS (Metadaten source.device_id bzw. agent_id), neuestes zuerst.
@@ -271,7 +262,17 @@ class DeviceWindow(Gtk.Window):
         sw = scrolled(self.info_grid)
         # Fenstergrösse richtet sich nach der Übersicht (fit_overview); Scrollen nur auf kleinen Bildschirmen
         sw.set_propagate_natural_height(True)
-        return sw
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box.pack_start(sw, True, True, 0)
+        pdf = Gtk.Button(label="Als PDF …", halign=Gtk.Align.END, margin=6)
+        pdf.connect("clicked", lambda _b: self.save_overview_pdf())
+        if inventory_export.pdf_available():
+            pdf.set_tooltip_text("Übersicht als PDF-Datenblatt speichern (A4, Windows-Schlüssel maskiert)")
+        else:
+            pdf.set_sensitive(False)
+            pdf.set_tooltip_text("PDF braucht python3-reportlab – sudo ./install.sh ausführen")
+        box.pack_end(pdf, False, False, 0)
+        return box
 
     def fit_overview(self) -> None:
         """Fenster so hoch öffnen, dass die ganze Übersicht ohne Scrollen sichtbar ist (höchstens Bildschirmhöhe)."""
@@ -467,48 +468,10 @@ class DeviceWindow(Gtk.Window):
         for child in self.info_grid.get_children():
             self.info_grid.remove(child)
         inv, dev = self.dev.inventory, self.dev
-        d, cpu = inv.get("dmi") or {}, inv.get("cpu") or {}
-        systems = inv.get("systems") or []
-        original = None             # VM als Zwilling: Originalgerät (Zeile „Zwilling von“)
-        # „Grafikkarte“ bzw. „Grafikkarte 1“ …, dann „Speicher-Controller“ …
-        pci_rows = inventory.gpu_rows(inv) + inventory.storage_rows(inv)
-        pci_tips = {k: tip for k, _v, tip in pci_rows if tip}
-        rows = [("Betriebssystem", "\n".join(f"{s['name']}  ({s.get('disk', '')}/{s.get('partition', '')})"
-                                              for s in systems) or "nicht erkannt"),
-                ("Computername", ", ".join(s["hostname"] for s in systems if s.get("hostname")) or "–"),
-                ("Hersteller", d.get("sys_vendor", "")), ("Modell", " ".join(
-                    p for p in (d.get("product_name"), d.get("product_version")) if p)),
-                ("Seriennummer", d.get("product_serial", "")), ("System-UUID", d.get("product_uuid", "")),
-                ("Gehäuse", d.get("chassis", "")),
-                ("Starttasten", bootkeys.short(bootkeys.lookup(d)) or "Hersteller unbekannt – meist F12, F11, F8 "
-                                                                       "oder Esc"),
-                ("Mainboard", " ".join(p for p in (d.get("board_vendor"), d.get("board_name")) if p)),
-                ("BIOS", " ".join(p for p in (d.get("bios_vendor"), d.get("bios_version"), d.get("bios_date")) if p)),
-                ("Prozessor", f"{cpu.get('model', '')}  ({cpu.get('cores', '?')} Kerne / {cpu.get('threads', '?')} "
-                              "Threads)" if cpu else ""),
-                ("Arbeitsspeicher", f"{inv['memory'] / 1024**3:.0f} GB" if inv.get("memory") else ""),
-                *[(k, v) for k, v, _tip in pci_rows],
-                ("Windows 11", win11.check(inv).text() + win11.unsupported_note(dev.win11_unsupported)),
-                ("TPM / Start", platform_text(inv.get("platform")))]
-        for b in inv.get("batteries") or []:
-            rows.append((f"Akku {b.get('name', '')}", f"{b.get('manufacturer', '')} {b.get('model', '')} – Zustand "
-                         f"{b['health_percent']} %" if b.get("health_percent") is not None else b.get("model", "")))
-        rows += [("Netzwerk", "\n".join(f"{n['name']}: {n['mac']}" + (" (WLAN)" if n.get("wireless") else "")
-                                        for n in inv.get("network") or [])),
-                 ("Erstmals erfasst", fmt.short_time(dev.first_seen)),
-                 ("Zuletzt verbunden", fmt.short_time(dev.last_seen)),
-                 ("Letzte IP", dev.last_ip), ("Inventar vom", fmt.short_time(inv.get("collected", ""))),
-                 ("Geräte-ID", f"{dev.id}  ({dev.key})")]
-        if dev.is_vm:
-            note = " · Inventar vorläufig aus dem Profil – das echte meldet der Agent beim ersten Start" \
-                if inv.get("provisional") else ""
-            profile = dev.vm.get("profile")
-            guest = f" · {vm.GUEST_AGENT_LABEL}" if self.main.vm_guest_agent(dev) else ""
-            rows.insert(0, ("Virtuelle Maschine", f"{dev.vm.get('name', '')}" + (f" (Profil {profile})" if profile
-                                                                                else "") + guest + note))
-            original = self.main.store.devices.get(dev.vm.get("twin_of", ""))
-            if dev.vm.get("twin_of"):
-                rows.insert(1, ("Zwilling von", original.name if original else "Gerät gelöscht"))
+        # Tooltips zu „Grafikkarte …“ / „Speicher-Controller …“ (Text kommt aus overview_rows)
+        pci_tips = {k: tip for k, _v, tip in inventory.gpu_rows(inv) + inventory.storage_rows(inv) if tip}
+        guest_agent, original = self._overview_context()
+        rows = overview.overview_rows(dev, guest_agent, original.name if original else None)
         for i, (k, v) in enumerate(rows):
             key = Gtk.Label(label=k, xalign=0, yalign=0)
             key.get_style_context().add_class("status-idle")
@@ -526,6 +489,31 @@ class DeviceWindow(Gtk.Window):
         self._warranty_row(len(rows) + 1)
         self._bitlocker_row(len(rows) + 2)
         self.info_grid.show_all()
+
+    def _overview_context(self) -> tuple[bool, devices.Device | None]:
+        """(Gastagent aktiv, Originalgerät bei VM-Zwilling) – für Anzeige und PDF gleich."""
+        if not self.dev.is_vm:
+            return False, None
+        return bool(self.main.vm_guest_agent(self.dev)), self.main.store.devices.get(self.dev.vm.get("twin_of", ""))
+
+    def save_overview_pdf(self) -> None:
+        dlg = Gtk.FileChooserDialog(title="Übersicht als PDF speichern", transient_for=self,
+                                    action=Gtk.FileChooserAction.SAVE)
+        dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Speichern", Gtk.ResponseType.OK)
+        dlg.set_do_overwrite_confirmation(True)
+        dlg.set_current_name(overview.file_name(self.dev))
+        if dlg.run() == Gtk.ResponseType.OK:
+            path = Path(dlg.get_filename())
+            guest_agent, original = self._overview_context()
+            try:
+                overview.write_pdf(path, self.dev, overview.sheet_rows(self.dev, guest_agent,
+                                                                       original.name if original else None))
+                self.main.status(f"Übersicht gespeichert: {path}")
+            except ImportError:
+                confirm_error(self, "PDF braucht python3-reportlab – sudo ./install.sh ausführen")
+            except OSError as e:
+                confirm_error(self, f"Nicht gespeichert: {e}")
+        dlg.destroy()
 
     # ---------- BitLocker-Schlüssel ----------
 
