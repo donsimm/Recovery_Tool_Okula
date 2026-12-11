@@ -16,7 +16,7 @@ Kategorie ein (mit ID), leert den Eingang und hält die Kurzübersicht aktuell.
 | Kategorie | Offen | In Arbeit | Zurückgestellt |
 |---|---|---|---|
 | 🐞 Bugs | 3 | 0 | 0 |
-| 🔧 Änderungen | 8 | 1 | 0 |
+| 🔧 Änderungen | 8 | 0 | 0 |
 | 💡 Ideen | 21 | 0 | 1 |
 | 🧪 Tests am realen System | siehe [TESTS.md](TESTS.md) | | |
 
@@ -61,7 +61,6 @@ steht im jeweiligen Protokoll-Eintrag.
 | Ä-010 | 🟡 | offen | Claude | **Vorabprüfung mit Ampel statt Fehler mitten im Lauf:** Image passt auf die Disk, UEFI/BIOS-Modus passt zum Master, BitLocker auf der Zieldisk (dann ist kein Datei-Backup möglich), Agent-Stick aktuell, Windows-Edition des Masters passt zum Key (Pro/Home). Befund 10.11.: BIOS/MBR-Image (CompactPlayer) liess sich ohne Warnung auf eine UEFI-VM spielen und startet dort nicht. Anzeige: „✔ Bereit“ bzw. „⚠ Achtung: …“. Befund 25.11. (HP ZBook Fury G1i): Agent-Stick „Selected boot image did not authenticate“ bei Secure Boot → Hinweis aufnehmen: BIOS F10 → Security → Secure Boot Configuration → „Enable MS UEFI CA key“ = Yes (hat geholfen); auch in Hilfe (F1) | 31.10. (Laien-Test) |
 | Ä-012 | 🟡 | offen | Claude | **Einfache Sprache im Reiter Automatisierung:** „Zieldisk“ → „Festplatte, die gelöscht wird“; Sysprep, Master und Content-Projekte mit einem „?“ pro Abschnitt erklären. Gerätenamen wie „DESKTOP-8F3K2LQ“ markieren und zum Umbenennen auffordern; optional Namensschema pro Vorlage (z. B. `KUNDE-001` fortlaufend) | 31.10. (Laien-Test) |
 | Ä-054 | 🟡 | offen | Dominik | **Prüfung auf sauberen Code** (Dominik 08.12.), nach der Stabilisierung: toter Code (ungenutzte Funktionen, Importe, Konstanten, Zweige), zu lange Funktionen und Module, unnötige oder zu lange Kommentare/Docstrings, Doppelungen, unklare Namen, zu breite `except`, Magische Zahlen, Testlücken. Ergebnis als Bericht `docs/REVIEW-<Datum>.md` mit Fundstellen und Vorschlägen; Aufräumen danach in kleinen Abschnitten (je 2–3 Commits), Verhalten unverändert, Tests grün. Ä-049 (`ui.py` aufteilen) ist ein Teil davon. Paket 1 (toter Code) erledigt 08.12. (Protokoll) | 08.12.2026 |
-| Ä-060 | 🟡 | in Arbeit | Dominik | **Übersicht-PDF (I-049): Notizen und Hardwaretests ergänzen.** Dominik 11.12.: „kannst du auch noch die Notizen hinzufügen und wenn vorhanden auch die Hardwaretests“. Notizen = Reiter „Notizen“ (`dev.notes`); Hardwaretests aus `dev.hwtests`. Prompt [Ä-060](prompts/Ä-060-pdf-notizen-hwtests.md). | 11.12.2026 |
 
 ## 💡 Ideen
 
@@ -315,6 +314,11 @@ Gerätename = Name im Tool.
 Neueste zuoberst.
 
 ### 11.12.2026
+- **Ä-060 – Übersicht-PDF mit Notizen und Hardwaretests** (Von: Dominik; Prompt
+  [Ä-060](prompts/Ä-060-pdf-notizen-hwtests.md); Agent opus, $0.76). PDF „Geräteübersicht“: nach den Disks Abschnitt
+  „Hardwaretests“ (Liste aller gespeicherten Tests, neuester im Detail mit Gesamturteil und Bereichen in Statusfarbe),
+  dann „Notizen“; leere Abschnitte entfallen. Gemeinsame Bausteine in `hwreport.py`, Prüfprotokoll-PDF unverändert.
+  Okuli: Diff, 1291 Tests mit Bildschirm, Muster-PDF HP ProBook angesehen.
 - **I-049 – Gerätefenster: Übersicht als PDF** (Von: Dominik; Prompt [I-049](prompts/I-049-uebersicht-pdf.md); Agent
   opus, $1.42). Knopf „Als PDF …“ im Reiter Übersicht speichert ein A4-Datenblatt (Kopf mit Gerätename, Zeit, Ordner;
   alle Zeilen der Übersicht; Disks mit Seriennummer/„geschützt“; Fusszeile Seite n/m). Windows-Schlüssel nur maskiert.
