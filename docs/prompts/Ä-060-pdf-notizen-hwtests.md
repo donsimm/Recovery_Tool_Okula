@@ -1,6 +1,6 @@
 # Ä-060 – Übersicht-PDF: Notizen und Hardwaretests ergänzen
 
-Status: freigegeben 11.12.2026 (Dominik: „kannst du auch noch die Notizen hinzufügen und wenn vorhanden auch die Hardwaretests“)
+Status: umgesetzt (Commit „Ä-060: Übersicht-PDF mit Notizen und Hardwaretests“, Branch agent/AE-060)
 
 ## Rolle und Einstieg
 

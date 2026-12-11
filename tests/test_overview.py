@@ -67,17 +67,41 @@ class RowsTest(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec("reportlab"), "braucht python3-reportlab")
 class PdfTest(unittest.TestCase):
-    def test_pdf_written(self):
+    def pdf(self, dev) -> bytes:
         from reportlab import rl_config
         old = rl_config.pageCompression
         rl_config.pageCompression = 0          # Text im PDF lesbar prüfen
         try:
-            dev = sample()
             with tempfile.TemporaryDirectory() as tmp:
-                path = overview.write_pdf(Path(tmp) / "x.pdf", dev, overview.sheet_rows(dev))
-                data = path.read_bytes()
+                return overview.write_pdf(Path(tmp) / "x.pdf", dev, overview.sheet_rows(dev)).read_bytes()
         finally:
             rl_config.pageCompression = old
+
+    def test_notes_and_hwtests(self):
+        new = {"level": "quick", "started": "2026-12-10T09:00:00", "finished": "2026-12-10T09:05:00",
+               "results": [{"title": "Akku", "status": "warn", "summary": "Zustand 61 %",
+                            "details": ["Kapazitaet 30 Wh"]},
+                           {"title": "SMART Disk", "status": "ok", "summary": "bestanden"}]}
+        old = {"level": "thorough", "started": "2026-11-03T14:00:00", "finished": "2026-11-03T15:30:00",
+               "results": [{"title": "Arbeitsspeicher", "status": "fail", "summary": "Fehler gefunden"}]}
+        dev = sample(notes="Kunde Muster\nNetzteil fehlt", hwtests=[new, old])
+        data = self.pdf(dev)
+        for text in (b"Notizen", b"Kunde Muster", b"Netzteil fehlt", b"Hardwaretests", b"10.12.2026",
+                     b"03.11.2026", b"Akku", b"SMART Disk", b"Kapazitaet 30 Wh", b"Hinweise",
+                     b"mit Hardwaretests", b"mit Notizen", b"1 OK, 1 Achtung, 0 Fehler"):
+            self.assertIn(text, data)
+        self.assertNotIn(b"Fehler gefunden", data)          # nur der neueste Test im Detail
+        self.assertLess(data.index(b"Hardwaretests"), data.index(b"Kunde Muster"))
+        for symbol in ("✔", "⚠", "✖"):
+            self.assertNotIn(symbol.encode(), data)
+
+    def test_without_notes_and_hwtests(self):
+        data = self.pdf(sample())
+        for text in (b"Notizen", b"Hardwaretests", b"Neuester Test"):
+            self.assertNotIn(text, data)
+
+    def test_pdf_written(self):
+        data = self.pdf(sample())
         self.assertTrue(data.startswith(b"%PDF"))
         self.assertIn(b"Empfang Notebook", data)
         self.assertIn(b"S64DNX0R123456", data)

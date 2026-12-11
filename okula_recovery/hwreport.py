@@ -14,6 +14,7 @@ OK, WARN, FAIL, SKIP = "ok", "warn", "fail", "skip"
 SYMBOL = {OK: "✔", WARN: "⚠", FAIL: "✖", SKIP: "–"}
 LABEL = {OK: "in Ordnung", WARN: "Achtung", FAIL: "Fehler", SKIP: "nicht geprüft"}
 COLOR = {OK: "#2e7d32", WARN: "#b26a00", FAIL: "#c62828", SKIP: "#757575"}
+OVERALL_LABEL = {OK: "in Ordnung", WARN: "Hinweise", FAIL: "Fehler", SKIP: "nicht geprüft"}
 LEVEL = {"quick": "Schnelltest", "thorough": "Gründlich"}
 DURATION = {"quick": "≈ 5 min", "thorough": "≈ 1–3 h"}
 MAX_KEEP = 10            # so viele Berichte bleiben je Gerät gespeichert
@@ -33,10 +34,36 @@ def overall(report: dict) -> str:
 
 def headline(report: dict) -> str:
     """„Schnelltest 05.11.2026 14:30: 5 ✔, 1 ⚠, 0 ✖“ (+ nicht geprüft)."""
+    return f"{LEVEL.get(report.get('level'), 'Test')} {short_time(report_time(report))}: {count_text(report)}"
+
+
+def report_time(report: dict) -> str:
+    return report.get("finished") or report.get("started", "")
+
+
+def count_text(report: dict) -> str:
+    """„5 ✔, 1 ⚠, 0 ✖“ (+ nicht geprüft)."""
     c = counts(report)
-    text = (f"{LEVEL.get(report.get('level'), 'Test')} {short_time(report.get('finished') or report.get('started', ''))}"
-            f": {c[OK]} ✔, {c[WARN]} ⚠, {c[FAIL]} ✖")
-    return text + (f", {c[SKIP]} nicht geprüft" if c[SKIP] else "")
+    return f"{c[OK]} ✔, {c[WARN]} ⚠, {c[FAIL]} ✖" + (f", {c[SKIP]} nicht geprüft" if c[SKIP] else "")
+
+
+def without_symbols(text: str) -> str:
+    """Für PDFs: Helvetica kennt ✔⚠✖ nicht."""
+    return text.replace("✔", "OK").replace("⚠", "Achtung").replace("✖", "Fehler")
+
+
+def pdf_headline(report: dict) -> str:
+    return without_symbols(headline(report))
+
+
+def result_status(result: dict) -> str:
+    return result.get("status") if result.get("status") in LABEL else SKIP
+
+
+def status_markup(status: str, label: str | None = None) -> str:
+    """Statuswort in der Statusfarbe als reportlab-Markup (beide PDFs gleich)."""
+    from xml.sax.saxutils import escape
+    return f'<font color="{COLOR[status]}">{escape(label or LABEL[status])}</font>'
 
 
 def verdict(report: dict) -> str:
@@ -93,9 +120,7 @@ def write_pdf(path: Path, dev, report: dict) -> None:
     styles = [("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#bbbbbb")),
               ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eeeeee")), ("VALIGN", (0, 0), (-1, -1), "TOP")]
     for r in report.get("results") or []:
-        st = r.get("status") if r.get("status") in LABEL else SKIP
-        rows.append([para(r.get("title", "")),
-                     Paragraph(f'<font color="{COLOR[st]}">{escape(LABEL[st])}</font>', bold),
+        rows.append([para(r.get("title", "")), Paragraph(status_markup(result_status(r)), bold),
                      para("\n".join([r.get("summary", "")] + [f"· {d}" for d in r.get("details") or []]))])
     table = Table(rows, colWidths=[48 * mm, 24 * mm, None], repeatRows=1)
     table.setStyle(TableStyle(styles))
@@ -118,8 +143,8 @@ def write_pdf(path: Path, dev, report: dict) -> None:
              para(f"{LEVEL.get(report.get('level'), 'Test')} · Beginn {short_time(report.get('started', ''))} · "
                   f"Ende {short_time(report.get('finished', ''))} · nur lesend, Daten unverändert", meta),
              Spacer(1, 4 * mm), info, Spacer(1, 4 * mm),
-             Paragraph(f'Gesamtergebnis: <font color="{COLOR[status]}">{escape(verdict(report))}</font>', big),
-             para(headline(report).replace("✔", "OK").replace("⚠", "Achtung").replace("✖", "Fehler"), meta),
+             Paragraph(f"Gesamtergebnis: {status_markup(status, verdict(report))}", big),
+             para(pdf_headline(report), meta),
              Spacer(1, 3 * mm), table, Spacer(1, 4 * mm),
              para("Der Arbeitsspeicher wird im laufenden System teilweise geprüft (freier Bereich). Ein Test ohne "
                   "Befund schliesst spätere Defekte nicht aus.", meta),

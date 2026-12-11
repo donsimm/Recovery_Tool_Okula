@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from okula_recovery import bootkeys, devices, fmt, inventory, vm, warranty, win11
+from okula_recovery import bootkeys, devices, fmt, hwreport, inventory, vm, warranty, win11
 
 NO_TWIN = "Gerät gelöscht"
 # Helvetica kennt nur Latin-1/WinAnsi: Symbole aus der Anzeige als Wort, sonst fehlt im PDF Text
@@ -98,8 +98,46 @@ def file_name(dev: devices.Device, day: datetime | None = None) -> str:
     return f"Übersicht_{name}_{(day or datetime.now()).strftime('%Y-%m-%d')}.pdf"
 
 
+def hwtest_flowables(reports: list[dict], para, cell, bold, grid) -> list:
+    """Kurztabelle aller gespeicherten Tests, darunter der neueste im Detail (Farben wie im Prüfprotokoll)."""
+    from xml.sax.saxutils import escape
+
+    from reportlab.lib import colors
+    from reportlab.lib.units import mm
+    from reportlab.platypus import Paragraph, Spacer, Table, TableStyle
+
+    def markup(text: str) -> str:
+        return escape(pdf_text(hwreport.without_symbols(text)))
+
+    head_bg = ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eeeeee"))
+    rows = [[para(h, bold) for h in ("Datum / Zeit", "Testart", "Ergebnis")]]
+    for r in reports:
+        st = hwreport.overall(r)
+        rows.append([para(fmt.short_time(hwreport.report_time(r))), para(hwreport.LEVEL.get(r.get("level"), "Test")),
+                     Paragraph(f"{hwreport.status_markup(st, hwreport.OVERALL_LABEL[st])} · "
+                               f"{markup(hwreport.count_text(r))}", cell)])
+    summary = Table(rows, colWidths=[35 * mm, 30 * mm, None], repeatRows=1)
+    summary.setStyle(TableStyle([grid, head_bg, ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+
+    latest = reports[0]
+    detail = [[para(h, bold) for h in ("Bereich", "Ergebnis", "Zusammenfassung")]]
+    for r in latest.get("results") or []:
+        text = markup(r.get("summary", "") or "–")
+        if r.get("details"):
+            text += f'<br/><font size="7" color="#555555">{markup(" · ".join(r["details"]))}</font>'
+        detail.append([para(r.get("title", "")), Paragraph(hwreport.status_markup(hwreport.result_status(r)), bold),
+                       Paragraph(text, cell)])
+    table = Table(detail, colWidths=[42 * mm, 24 * mm, None], repeatRows=1)
+    table.setStyle(TableStyle([grid, head_bg, ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+    st = hwreport.overall(latest)
+    when = f"{hwreport.LEVEL.get(latest.get('level'), 'Test')} {fmt.short_time(hwreport.report_time(latest))}"
+    title = (f"Neuester Test ({markup(when)}): "
+             f"{hwreport.status_markup(st, pdf_text(hwreport.verdict(latest)))}")
+    return [summary, Spacer(1, 4 * mm), Paragraph(title, bold), Spacer(1, 2 * mm), table]
+
+
 def write_pdf(path: Path, dev: devices.Device, rows: list[tuple[str, str]], now: datetime | None = None) -> Path:
-    """A4 hoch: Kopf, Tabelle Bezeichnung | Wert, Disks, Fusszeile „Seite n/m“."""
+    """A4 hoch: Kopf, Tabelle Bezeichnung | Wert, Disks, Hardwaretests, Notizen, Fusszeile „Seite n/m“."""
     from xml.sax.saxutils import escape
 
     from reportlab.lib import colors
@@ -128,7 +166,9 @@ def write_pdf(path: Path, dev: devices.Device, rows: list[tuple[str, str]], now:
     story = [Paragraph(escape(title), h1),
              para(" · ".join(p for p in (f"Export {now.strftime('%d.%m.%Y %H:%M')}",
                                          f"Ordner: {dev.folder}" if dev.folder else "Ordner: nicht einsortiert",
-                                         "Windows-Schlüssel maskiert")), meta),
+                                         "Windows-Schlüssel maskiert",
+                                         "mit Hardwaretests" if dev.hwtests else "",
+                                         "mit Notizen" if dev.notes.strip() else "") if p), meta),
              Spacer(1, 4 * mm), info]
     disks = disk_rows(dev)
     if disks:
@@ -138,6 +178,13 @@ def write_pdf(path: Path, dev: devices.Device, rows: list[tuple[str, str]], now:
         table.setStyle(TableStyle([grid, ("VALIGN", (0, 0), (-1, -1), "TOP"),
                                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eeeeee"))]))
         story += [Spacer(1, 5 * mm), Paragraph("Disks", h2), Spacer(1, 2 * mm), table]
+    if dev.hwtests:
+        story += [Spacer(1, 5 * mm), Paragraph("Hardwaretests", h2), Spacer(1, 2 * mm)]
+        story += hwtest_flowables(dev.hwtests, para, cell, bold, grid)
+    if dev.notes.strip():
+        # normaler Umbruch an Wortgrenzen; ein Paragraph darf über Seiten laufen
+        notes = ParagraphStyle("notes", fontName="Helvetica", fontSize=9, leading=12)
+        story += [Spacer(1, 5 * mm), Paragraph("Notizen", h2), Spacer(1, 2 * mm), para(dev.notes.strip(), notes)]
 
     class NumberedCanvas(Canvas):
         """Fusszeile erst am Schluss zeichnen – „Seite n/m“ braucht die Gesamtzahl."""
