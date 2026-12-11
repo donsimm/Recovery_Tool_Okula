@@ -17,7 +17,7 @@ Kategorie ein (mit ID), leert den Eingang und hält die Kurzübersicht aktuell.
 |---|---|---|---|
 | 🐞 Bugs | 3 | 0 | 0 |
 | 🔧 Änderungen | 8 | 0 | 0 |
-| 💡 Ideen | 21 | 0 | 1 |
+| 💡 Ideen | 21 | 1 | 1 |
 | 🧪 Tests am realen System | siehe [TESTS.md](TESTS.md) | | |
 
 **Stand 25.11.2026 – Version 0.2.0 (Tag `v0.2.0`):** letzter VM-Durchgang grün (VM-Win11-clean: Direktinstallation
@@ -89,6 +89,7 @@ steht im jeweiligen Protokoll-Eintrag.
 | I-044 | 🟡 | zurückgestellt | Dominik | **Raspberry Pi** (Extras → „Raspberry Pi …“): SD-Karten sichern und bespielen, Modelle 3B bis 5, Images speichern/wiederverwenden, Pi-OS-Abbilder in der OS-Bibliothek, beim Schreiben alle Anpassungen wie Raspberry Pi Imager (cloud-init ab Trixie, ältere: `userconf.txt`/`ssh`). Netzwerkstart = Schritt 2. Details in `docs/UEBERGABE.md` vom 26.11. (git log). Zurückgestellt 08.12. (Dominik: zuerst Stabilität) |
 | I-036 | ⚪ | offen | Okuli | **Hardware-Fehler (MCE/WHEA) anzeigen:** Der Agent liest Kernel-Meldungen `mce: [Hardware Error]` (bzw. `rasdaemon`) und meldet sie im Tool (Gerätefenster, Verlauf, Hinweis in der Liste). Anlass B-010 (CPU 3 meldet laufend Fehler). Passt zu I-033 Hardware-Test |
 | I-040 | ⚪ | offen | Okuli/Dominik | **Windows-Aktivierung im Blick:** Der Agent liest den OEM-Key aus der Firmware (ACPI-Tabelle MSDM, unter Windows `(Get-CimInstance SoftwareLicensingService).OA3xOriginalProductKey`) und, wenn Windows läuft, den Aktivierungsstatus; das Tool zeigt beides im Gerätefenster bzw. Inventar. Beim Aufsetzen wird der passende allgemeine Setup-Key (RTM-Key) der Edition gesetzt, damit sich ein Gerät mit digitaler Lizenz oder Firmware-Key online von selbst aktiviert. Nur lizenzkonforme Wege (kein KMS-Emulator o. ä.); bei VMs gilt weiter „OEM-Key nie übernehmen“ (I-001). Anlass: Frage Dominik 19.11. zu GVLK/RTM-Keys |
+| I-049 | 🟡 | in Arbeit | Dominik | **Gerätefenster: Übersicht als PDF exportieren.** Dominik 11.12.: „Übersicht als PDF exportieren können“ (Rückfrage: Reiter „Übersicht“ eines Geräts). Knopf „Als PDF …“, A4 hoch, Inhalt wie angezeigt (gleiche Zeilen), Produktschlüssel maskiert; Prompt [I-049](prompts/I-049-uebersicht-pdf.md). | 11.12.2026 |
 
 Umgesetzte Ideen: Windows-Master-Image mit Sysprep ([MASTER-IMAGE.md](MASTER-IMAGE.md)), Ordner an Geräte senden
 ([ORDNER-SENDEN.md](ORDNER-SENDEN.md)), Automatisierung ([AUTOMATISIERUNG.md](AUTOMATISIERUNG.md)),
