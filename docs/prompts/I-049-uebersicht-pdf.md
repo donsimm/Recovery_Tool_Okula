@@ -1,6 +1,6 @@
 # I-049 – Gerätefenster: Übersicht als PDF exportieren
 
-Status: freigegeben 11.12.2026 (Dominik: „Übersicht als PDF exportieren können, bitte einbauen“ – Reiter „Übersicht“ im Gerätefenster)
+Status: umgesetzt (Commit 7cedf29) – freigegeben 11.12.2026 (Dominik: „Übersicht als PDF exportieren können, bitte einbauen“ – Reiter „Übersicht“ im Gerätefenster)
 
 ## Rolle und Einstieg
 
