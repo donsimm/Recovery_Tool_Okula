@@ -1209,13 +1209,13 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stic
 
 ### I-049 Gerätefenster: Übersicht als PDF
 Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick).
-- [ ] Gerätefenster → Reiter Übersicht → „Als PDF …“ (unten rechts): Vorschlag `Übersicht_<Gerätename>_<Datum>.pdf`,
-      Speichern, Statuszeile „Übersicht gespeichert: <Pfad>“; gleicher Name nochmals → Rückfrage Überschreiben
+- [x] Gerätefenster → Reiter Übersicht → „Als PDF …“ (unten rechts): Vorschlag `Übersicht_<Gerätename>_<Datum>.pdf`,
+      Speichern, Statuszeile „Übersicht gespeichert: <Pfad>“; gleicher Name nochmals → Rückfrage Überschreiben – ✔ 15.12. (Dominik: „funktioniert“)
 - [ ] PDF (A4 hoch): Kopf „Geräteübersicht – <Gerätename>“, Export-Zeit, Ordner; alle Zeilen wie im Reiter, lange
       Werte (System-UUID, Netzwerk) umbrochen; Disks mit Seriennummer und „geschützt“; Fusszeile „Seite n/m“
 - [ ] Windows-Schlüssel im PDF nur maskiert (XXXXX-…), auch wenn im Fenster „Anzeigen“ gedrückt ist
 - [ ] VM-Zwilling: Zeilen „Virtuelle Maschine“ und „Zwilling von“ im PDF
-- [ ] Ä-060: Gerät mit Notizen und Hardwaretests → PDF nach den Disks „Hardwaretests“ (alle Tests mit Datum, Testart,
+- [x] Ä-060: Gerät mit Notizen und Hardwaretests → PDF nach den Disks „Hardwaretests“ (alle Tests mit Datum, Testart,
       Ergebnis-Wort und Zähler; neuester im Detail, Hinweise/Fehler farbig, Details klein darunter), dann „Notizen“
       mit Zeilenumbrüchen; Kopf „· mit Hardwaretests · mit Notizen“; Gerät ohne beides → keine solchen Abschnitte;
-      Prüfprotokoll-PDF im Reiter Hardwaretest sieht unverändert aus
+      Prüfprotokoll-PDF im Reiter Hardwaretest sieht unverändert aus – ✔ 15.12. (Dominik: „funktioniert“)
