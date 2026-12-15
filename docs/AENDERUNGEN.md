@@ -17,7 +17,7 @@ Kategorie ein (mit ID), leert den Eingang und hält die Kurzübersicht aktuell.
 |---|---|---|---|
 | 🐞 Bugs | 3 | 0 | 0 |
 | 🔧 Änderungen | 8 | 0 | 0 |
-| 💡 Ideen | 21 | 0 | 1 |
+| 💡 Ideen | 22 | 0 | 1 |
 | 🧪 Tests am realen System | siehe [TESTS.md](TESTS.md) | | |
 
 **Stand 25.11.2026 – Version 0.2.0 (Tag `v0.2.0`):** letzter VM-Durchgang grün (VM-Win11-clean: Direktinstallation

@@ -17,7 +17,8 @@ Sitzung „Okuli“ (Projektleitung). Nächste Sitzung: `CLAUDE.md` → `docs/PR
   - **Ä-059** Automatisierung sichert OneDrive immer mit – am Gerät ungeprüft.
   - **I-049** Gerätefenster → Übersicht → „Als PDF …“ – **bestätigt 15.12.**
   - **Ä-060** Übersicht-PDF mit Hardwaretests und Notizen – **bestätigt 15.12.**
-- **Test-Fernsteuerung I-045** fertig (`cd /opt/okula-recovery && python3 -m okula_recovery.ctl …`). Offen: `job start
+- **Test-Fernsteuerung I-045** (Eintrag bleibt offen): Abschnitte 1, 1b, 2 fertig und am Server geprüft
+  (`cd /opt/okula-recovery && python3 -m okula_recovery.ctl …`). Offen: `job start
   image|backup|filerestore`, `backups`, `ui …` am laufenden Tool, VM-Ä-056-Test per `job start install … --wait` an
   VM-Win11-clean (Snapshot vorher!).
 - **XI-M2 Master 1:** abgeschlossen (15.12.): Hersteller-Image läuft, RAID „Content“ und System-SSD gesperrt.
@@ -30,7 +31,8 @@ Sitzung „Okuli“ (Projektleitung). Nächste Sitzung: `CLAUDE.md` → `docs/PR
 1. Klicktests: I-048, Ä-055/057/058 (Dialoge), Ä-059 (Rückfrage Automatisierung); I-049 Rest (Schlüssel bleibt
    maskiert trotz „Anzeigen“, VM-Zwilling im PDF).
 2. **B-038** (🔴 BitLocker entsperren): Diagnose eingebaut, wartet auf Meldung beim nächsten BitLocker-Gerät.
-3. Weitere offene Einträge: Ä-012, Ä-054 (weitere Pakete), I-044 Raspberry Pi (zurückgestellt).
+3. Weitere offene Einträge (Kurzübersicht 15.12.: 3 Bugs, 8 Änderungen, 22 Ideen offen, 1 zurückgestellt): u. a. Ä-012,
+   Ä-054 (weitere Pakete), I-045 Rest; I-044 Raspberry Pi zurückgestellt.
 4. Am Gerät offen: B-036, B-004, B-013, Ä-048 Teil 1–3 u. a. (TESTS.md).
 5. Möglicher Nachtrag I-049 (nur auf Wunsch): BitLocker-Zeile und PCI-Details (Tooltips) im PDF.
 
