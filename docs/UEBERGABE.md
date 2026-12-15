@@ -19,10 +19,7 @@ Sitzung „Okuli“ (Projektleitung). Nächste Sitzung: `CLAUDE.md` → `docs/PR
 - **Test-Fernsteuerung I-045** fertig (`cd /opt/okula-recovery && python3 -m okula_recovery.ctl …`). Offen: `job start
   image|backup|filerestore`, `backups`, `ui …` am laufenden Tool, VM-Ä-056-Test per `job start install … --wait` an
   VM-Win11-clean (Snapshot vorher!).
-- **XI-M2 Master 1** (Videoserver, Gerät 528b9ba789a2): RAID 5 „Content“ 24.4 TB (AVAGO MegaRAID) neu angelegt, D: Content.
-  Hersteller-Image zurückgespielt, läuft einwandfrei (Dominik 10.12.). Als Nächstes: RAID mit I-047
-  schützen, D: per I-048 (`Content=D`) setzen bzw. prüfen, dann neues Disk-Image als Master „Hersteller + RAID D:“.
-  Prüfschritt I-046: Agent zeigt MegaRAID mit `megaraid_sas` + Disk `sdb`.
+- **XI-M2 Master 1:** abgeschlossen (Dominik 15.12.): Hersteller-Image läuft, RAID und SSD gesperrt (I-047 bestätigt).
 - **HP ProBook (Daniel):** fertig. Totalhänger (WHEA 0x124, Intel Crash Log) → **Garantiefall bei HP, erledigt** (Dominik 15.12.); Diagnose-Skripte `~/okuli/werkzeuge/freeze-diagnose/`. RDP auf `SRV-021-RDS` scheitert für Daniels AD-Konto → Domain-Admin angeschrieben
   (kein Tool-Problem). Lokales Konto „Daniel Jost“ (→ Ä-057). Guter Testkandidat für Ä-055/Ä-058/Ä-059.
 

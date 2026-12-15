@@ -1207,6 +1207,10 @@ Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stic
 - [ ] Automatisierung mit Backup „Benutzerdaten“ an einem Gerät mit OneDrive-Umleitung (z. B. HP ProBook, „Daniel
       Jost“): Backup auf dem NAS enthält den Ordner „OneDrive …“ mit Desktop, Dokumente, Bilder
 
+### I-047 Disks schützen (nie als Ziel)
+- [x] XI-M2 Master 1: RAID „Content“ und System-SSD gesperrt, Sperre wirkt – ✔ 15.12. (Dominik: „Raid und SSD sperren
+      funktioniert“); XI-M2 damit abgeschlossen
+
 ### I-049 Gerätefenster: Übersicht als PDF
 Nach `git pull && sudo ./install.sh` das Tool neu starten (kein neuer Agent-Stick).
 - [x] Gerätefenster → Reiter Übersicht → „Als PDF …“ (unten rechts): Vorschlag `Übersicht_<Gerätename>_<Datum>.pdf`,
