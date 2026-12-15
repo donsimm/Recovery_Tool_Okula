@@ -23,7 +23,7 @@ Sitzung „Okuli“ (Projektleitung). Nächste Sitzung: `CLAUDE.md` → `docs/PR
   Hersteller-Image zurückgespielt, läuft einwandfrei (Dominik 10.12.). Als Nächstes: RAID mit I-047
   schützen, D: per I-048 (`Content=D`) setzen bzw. prüfen, dann neues Disk-Image als Master „Hersteller + RAID D:“.
   Prüfschritt I-046: Agent zeigt MegaRAID mit `megaraid_sas` + Disk `sdb`.
-- **HP ProBook (Daniel):** fertig. RDP auf `SRV-021-RDS` scheitert für Daniels AD-Konto → Domain-Admin angeschrieben
+- **HP ProBook (Daniel):** fertig. Totalhänger (WHEA 0x124, Intel Crash Log) → **Garantiefall bei HP, erledigt** (Dominik 15.12.); Diagnose-Skripte `~/okuli/werkzeuge/freeze-diagnose/`. RDP auf `SRV-021-RDS` scheitert für Daniels AD-Konto → Domain-Admin angeschrieben
   (kein Tool-Problem). Lokales Konto „Daniel Jost“ (→ Ä-057). Guter Testkandidat für Ä-055/Ä-058/Ä-059.
 
 ## Offen und als Nächstes
