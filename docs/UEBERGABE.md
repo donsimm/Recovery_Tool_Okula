@@ -25,8 +25,8 @@ Sitzung „Okuli“ (Projektleitung). Nächste Sitzung: `CLAUDE.md` → `docs/PR
 
 ## Offen und als Nächstes
 
-1. Klicktests (alles installiert): I-047 (RAID am XI-M2
-   schützen, Zielauswahl), I-048, Ä-055/057/058 (Dialoge), Ä-059 (Rückfrage Automatisierung).
+1. Klicktests (alles installiert; I-047, I-049, Ä-060 bestätigt 15.12.): I-048, Ä-055/057/058 (Dialoge),
+   Ä-059 (Rückfrage Automatisierung).
 2. Offene Einträge u. a.: **B-038** (🔴 BitLocker entsperren, Diagnose liegt vor, wartet auf Meldung an BitLocker-Gerät),
    Ä-012, Ä-054 (weitere Pakete), I-044 Raspberry Pi (zurückgestellt).
 3. Am Gerät offen: B-036, B-004, B-013, Ä-048 Teil 1–3 u. a. (TESTS.md).
