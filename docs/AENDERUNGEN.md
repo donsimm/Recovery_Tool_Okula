@@ -16,7 +16,7 @@ Kategorie ein (mit ID), leert den Eingang und hält die Kurzübersicht aktuell.
 | Kategorie | Offen | In Arbeit | Zurückgestellt |
 |---|---|---|---|
 | 🐞 Bugs | 3 | 0 | 0 |
-| 🔧 Änderungen | 8 | 0 | 0 |
+| 🔧 Änderungen | 11 | 0 | 0 |
 | 💡 Ideen | 22 | 0 | 1 |
 | 🧪 Tests am realen System | siehe [TESTS.md](TESTS.md) | | |
 
@@ -53,6 +53,9 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung | Gemeldet |
 |---|---|---|---|---|---|
+| Ä-061 | 🟡 | offen | Dominik | **Aufgeräumte Oberfläche, Etappe 1 – Hauptfenster** (Konzept [UI-UEBERARBEITUNG.md](UI-UEBERARBEITUNG.md)): Hauptreiter statt geteiltem Fenster (Geräte · Images & OS · Backups · NAS-Dateien), bei Geräten nur „Gerät öffnen“ + „Aktionen ▾“ (gruppiert, auch Rechtsklick) und Suche, Statusleiste unten (NAS, CPU/RAM/LAN als Text, Automatisierung pausieren), Menüs neu (Datei · Gerät · Medien · Extras · Hilfe), Knopf Agent-USB-Stick aus der Titelleiste ins Menü. Prompt [Ä-061](prompts/Ä-061-hauptfenster-reiter.md) | 29.12.2026 |
+| Ä-062 | 🟡 | offen | Dominik | **Aufgeräumte Oberfläche, Etappe 2 – Gerätefenster:** 6 statt 11 Reiter (Übersicht mit Disks und Notizen als Karten · Aufträge & Verlauf · Images & Backups · Hardware & BIOS · Netzwerkstart · Automatisierung), Kopf mit Statusplakette und Hinweisbalken statt 12 grauer Knöpfe, „Aktionen ▾“ wie im Hauptfenster; danach entscheiden, ob der Hauptreiter Backups wegfallen kann. Nach Abnahme Ä-061 | 29.12.2026 |
+| Ä-063 | ⚪ | offen | Dominik | **Aufgeräumte Oberfläche, Etappe 3 – Feinschliff:** Hinweiszeilen unter Listen in Tooltips/Hilfe, Legende der Image-Typen als Tooltip, Werkzeugknöpfe überall gleich (Ort, Reihenfolge, Tooltip), „Auf Gerät zurückspielen …“ im Reiter Images & OS falls nicht schon in Ä-061. Nach Ä-062 | 29.12.2026 |
 | Ä-049 | ⚪ | offen | Okuli (Review) | **`ui.py` (4457 Zeilen) aufteilen** – erster Schritt als Mixins (`ui_const`, `ui_storage`, `ui_devices`, `ui_vm`, `ui_actions`), `win.xxx` bleibt stabil; Vorschlag [REVIEW-2026-11-25.md](REVIEW-2026-11-25.md) R-ui. Teil von Ä-005 (dort Version 0.1.0 überholt: steht auf 0.2.0, Tag v0.2.0 gesetzt 25.11.) | 25.11. |
 | Ä-003 | 🟡 | offen | Claude | **Images und Backups auf dem NAS verschlüsseln:** Sie enthalten Personendaten (revDSG Art. 8, Datensicherheit). Minimum: SMB3-Verschlüsselung (`mount.cifs … seal`). Besser: Verschlüsselung im Datenstrom (z. B. `age` nach `zstd`), Schlüssel root-lesbar und zusätzlich auf Papier | 31.10. (Analyse) |
 | Ä-004 | 🟡 | offen | Claude | **Zentrales Protokoll:** `/var/log/okula-recovery/` mit logrotate. Festhalten, wer wann was auf welches Gerät gespielt hat. Dazu Menü → „Diagnosepaket exportieren“ (Logs, Version, Konfiguration ohne Geheimnisse), um Fehler an Claude Code zu melden | 31.10. (Analyse) |
@@ -96,6 +99,7 @@ Gerätename = Name im Tool.
 
 ## 📌 Entscheidungen
 
+- **Oberfläche aufräumen (Dominik 29.12.2026):** Entwurf von Okuli angenommen ([UI-UEBERARBEITUNG.md](UI-UEBERARBEITUNG.md), Bilder in `docs/ui-entwurf/`); Umsetzung in drei Etappen Ä-061 → Ä-062 → Ä-063, jede einzeln abnehmen und installieren, weil das Tool täglich läuft.
 - **Tokens sparen (Dominik 09.12.2026, Limit war nach 1–2 Aufträgen voll):** Agenten ohne Unteragenten, Deckel je Lauf
   (`AGENT_BUDGET`, Standard $6), graphify zuerst; ein Paket = ein Agent, mechanische Arbeit mit sonnet. Agenten ändern
   `AENDERUNGEN.md` nicht (Protokolltext in der Rückmeldung). Erledigt-Protokoll nur zwei Arbeitstage, Rest in
