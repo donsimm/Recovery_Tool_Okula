@@ -97,6 +97,7 @@ Gerätename = Name im Tool.
 
 ## 📌 Entscheidungen
 
+- **Disk-Temperatur in der Übersicht (Dominik 29.12.2026):** gelb ab 55 °C, rot ab 65 °C (`DISK_TEMP_WARN`/`DISK_TEMP_FAIL`, Ä-062c).
 - **Oberfläche aufräumen (Dominik 29.12.2026):** Entwurf von Okuli angenommen ([UI-UEBERARBEITUNG.md](UI-UEBERARBEITUNG.md), Bilder in `docs/ui-entwurf/`); Umsetzung in drei Etappen Ä-061 → Ä-062 → Ä-063, jede einzeln abnehmen und installieren, weil das Tool täglich läuft.
 - **Tokens sparen (Dominik 09.12.2026, Limit war nach 1–2 Aufträgen voll):** Agenten ohne Unteragenten, Deckel je Lauf
   (`AGENT_BUDGET`, Standard $6), graphify zuerst; ein Paket = ein Agent, mechanische Arbeit mit sonnet. Agenten ändern
