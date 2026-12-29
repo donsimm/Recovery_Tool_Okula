@@ -29,11 +29,17 @@ Alles läuft über das Netzwerk. Die Sicherungen liegen auf dem <b>NAS</b>.
 •  Eine <b>Projektübersicht</b> im Browser: offene Tests, Bugs, Änderungen und Ideen mit Rückmeldungen.
 
 <b>Aufbau des Fensters:</b>
-•  <b>Links</b> stehen alle Geräte (Computer). Ein grüner Punkt bedeutet: verbunden.
+•  <b>Oben</b> ist die Menüleiste: <i>Datei</i>, <i>Gerät</i>, <i>Medien</i>, <i>Extras</i> und <i>Hilfe</i>.
+•  Darunter vier <b>Hauptreiter</b> über die ganze Breite: <i>Geräte</i>, <i>Images &amp; OS</i>,
+    <i>Backups</i> und <i>NAS-Dateien</i>. Wechsel auch mit <b>Ctrl+1</b> … <b>Ctrl+4</b>; beim Start öffnet sich
+    der zuletzt gewählte Reiter. Neben dem Namen steht klein ein Zähler, z. B. „Geräte 18 · 2 verbunden“.
+•  Im Reiter <i>Geräte</i> stehen alle Geräte (Computer). Ein grüner Punkt bedeutet: verbunden.
     Das Häkchen <i>Auto</i> schaltet die Automatisierung für ein Gerät ein (mit Rückfrage) oder aus.
-•  <b>Rechts</b> steht das NAS mit den Reitern <i>Images</i>, <i>Dateien</i> und <i>Backups</i>.
-•  <b>Oben rechts</b> steht, wie stark der Server gerade arbeitet (CPU, RAM, LAN).
-•  <b>Oben</b> ist die Menüleiste: <i>Menü</i>, <i>Tools</i>, <i>Extras</i> und <i>Hilfe</i>.
+    Oben die Knöpfe <i>Gerät öffnen …</i> und <i>Aktionen ▾</i>, rechts das Feld <i>Gerät suchen …</i>
+    (filtert nach Name, IP und Betriebssystem) und die Ordnerknöpfe.
+•  <b>Unten</b> die Statusleiste: NAS-Zustand mit freiem Platz (daneben die Knöpfe NAS-Webseite und
+    NAS-Verbindung), die letzte Meldung, die Auslastung des Servers (CPU, RAM, LAN; rot bei hoher Last) und
+    ganz rechts der Schalter <i>Automatisierung pausieren</i>.
 
 Wichtig: Auf den Geräten wird <b>nichts installiert</b>.
 Die Geräte starten nur kurz vom <b>Agent-Stick</b> oder über das Netzwerk (Netzwerkstart).
@@ -139,7 +145,7 @@ Eine Firewall lässt nur erlaubte Verbindungen durch. Ein Port ist die „Türnu
     ("Erste Schritte", """<big><b>Erste Schritte (nur einmal nötig)</b></big>
 
 <b>1. NAS verbinden</b>
-1.  <i>Menü → NAS-Verbindung …</i> öffnen (oder Ctrl+N).
+1.  <i>Datei →NAS-Verbindung …</i> öffnen (oder Ctrl+N).
 2.  Adresse des NAS, Benutzer und Passwort eingeben.
 3.  Auf <i>Freigaben suchen</i> klicken und die Freigabe wählen.
 4.  Auf <i>Einhängen</i> klicken.
@@ -149,7 +155,7 @@ Rechts steht dann „● NAS verbunden“ in Grün.
 
 <b>2. Agent-Stick erstellen</b>
 1.  Einen leeren USB-Stick einstecken (mindestens 4 GB).
-2.  <i>Menü → Agent-USB-Stick erstellen …</i> öffnen.
+2.  <i>Medien → Agent-USB-Stick erstellen …</i> öffnen.
 3.  Den Stick wählen. Fehlt die Debian-Live-ISO, auf <i>Herunterladen</i> klicken.
 4.  Auf <i>Stick vorbereiten</i> klicken. Achtung: Der Stick wird gelöscht.
 5.  Warten, bis das Fenster <i>Agent-Stick fertig</i> erscheint („Der Stick kann jetzt abgezogen werden.“),
@@ -171,7 +177,7 @@ leer bedeutet, dass nichts zu tun ist. Sonst diese Ports für eingehende Verbind
 
 <b>4. Bandbreite begrenzen (bei Bedarf)</b>
 Aufträge nutzen sonst das Netzwerk voll aus. Damit das Netz tagsüber nicht ausgelastet ist:
-1.  <i>Menü → Einstellungen …</i> öffnen. Ganz oben steht der Rahmen <i>Bandbreite</i>.
+1.  <i>Datei →Einstellungen …</i> öffnen. Ganz oben steht der Rahmen <i>Bandbreite</i>.
 2.  <i>Bandbreite begrenzen</i> anhaken und den Höchstwert in Mbit/s wählen (daneben umgerechnet in MB/s).
 3.  Auf Wunsch <i>Nur in diesem Zeitfenster</i> anhaken, von/bis und die Tage wählen (Standard Mo–Fr
     07:00–18:00). Helle Tage sind begrenzt, dunkle unbegrenzt. Ausserhalb gilt keine Grenze,
@@ -179,7 +185,7 @@ Aufträge nutzen sonst das Netzwerk voll aus. Damit das Netz tagsüber nicht aus
 4.  <i>Speichern</i>. Die Grenze wirkt sofort, auch auf laufende Aufträge.
 •  Die Grenze gilt für alle Aufträge zusammen und wird gerecht verteilt: Disk-Image, Zurückspielen,
     Datei-Backup, Ordner senden, OS installieren, Image anpassen auf dem Gerät – auch für das Demo-Gerät.
-•  Zugriffe des Servers auf das NAS (Reiter <i>Dateien</i>, <i>Image prüfen …</i>) bleiben unbegrenzt.
+•  Zugriffe des Servers auf das NAS (Reiter <i>NAS-Dateien</i>, <i>Image prüfen …</i>) bleiben unbegrenzt.
 •  Im Log jedes Auftrags steht zu Beginn „Bandbreite begrenzt auf … Mbit/s“."""),
 
     ("Typischer Ablauf", """<big><b>Typischer Ablauf von A bis Z</b></big>
@@ -188,7 +194,7 @@ Ein neues Gerät erfassen, sichern und später automatisch neu aufsetzen.
 
 <b>1. Gerät erfassen</b>
 Gerät mit dem Agent-Stick starten (Kapitel <i>Gerät verbinden</i>).
-Es erscheint links unter „Neu / nicht einsortiert“.
+Es erscheint im Reiter <i>Geräte</i> unter „Neu / nicht einsortiert“.
 Rechtsklick → <i>Umbenennen …</i>: Der Name wird später der Computername.
 Danach das Gerät in einen Ordner ziehen, zum Beispiel nach Standort oder Abteilung.
 
@@ -196,7 +202,7 @@ Danach das Gerät in einen Ordner ziehen, zum Beispiel nach Standort oder Abteil
 <i>Disk-Image erstellen …</i> – so lässt sich der alte Zustand jederzeit wiederherstellen.
 
 <b>3. Master-Image bereitstellen</b>
-Ein vorbereitetes Windows (Kapitel <i>Master-Image</i>) im Reiter <i>Images</i> mit ★ markieren.
+Ein vorbereitetes Windows (Kapitel <i>Master-Image</i>) im Reiter <i>Images &amp; OS</i> mit ★ markieren.
 
 <b>4. Automatisierung einrichten</b>
 Gerät öffnen → Reiter <i>Automatisierung</i>: Master-Image und Zieldisk wählen,
@@ -209,7 +215,7 @@ Den Stick nie abziehen, solange der Agent läuft – erst wenn das Gerät aus is
 der Bildschirm dunkel wird.
 
 <b>6. Inventar festhalten</b>
-<i>Menü → Inventar exportieren (CSV/PDF) …</i> – zum Beispiel als Liste für die Übergabe."""),
+<i>Datei →Inventar exportieren (CSV/PDF) …</i> – zum Beispiel als Liste für die Übergabe."""),
 
     ("Gerät verbinden", """<big><b>Ein Gerät verbinden</b></big>
 
@@ -225,7 +231,7 @@ der Bildschirm dunkel wird.
     •  Lenovo IdeaPad: Klappt keine Taste, hilft der kleine Novo-Knopf (Büroklammer).
     •  Ist das Gerät schon im Tool, steht seine Taste im Gerätefenster unter <i>Übersicht → Starttasten</i>.
 3.  Den USB-Stick wählen.
-4.  Nach etwa einer Minute erscheint das Gerät links im Tool, mit grünem Punkt.
+4.  Nach etwa einer Minute erscheint das Gerät im Reiter <i>Geräte</i>, mit grünem Punkt.
 
 Neue Geräte stehen zuerst unter <i>„Neu / nicht einsortiert“</i>.
 Einsortieren und umbenennen: Kapitel <i>Geräte verwalten</i>.
@@ -285,7 +291,7 @@ Ein Gerät, das schon einmal mit dem Agent-Stick lief, kann den Agent auch <b>ü
 Der Stick ist dann nicht mehr nötig.
 
 <b>Einmal einrichten:</b>
-1.  <i>Tools → Netzwerkstart (PXE) …</i> öffnen.
+1.  <i>Medien →Netzwerkstart (PXE) …</i> öffnen.
 2.  Server-IP prüfen und die Debian-Live-ISO wählen. Fehlt sie, auf <i>Herunterladen</i> klicken.
 3.  Auf <i>Vorbereiten</i> klicken. Das dauert einige Minuten. Das Tool bleibt währenddessen bedienbar.
     Ob der Netzwerkstart ein- oder ausgeschaltet ist, prüft das Tool alle 5 Sekunden im Hintergrund.
@@ -329,7 +335,18 @@ Läuft auf dem Server eine Firewall: Ports im Kapitel <i>Erste Schritte</i> frei
     ("Geräte verwalten", """<big><b>Geräte verwalten</b></big>
 
 Alle Aktionen über Rechtsklick auf ein Gerät oder einen Ordner in der Geräteliste.
-Die Aufträge für das gewählte Gerät stehen zusätzlich im Menü <i>Tools</i>.
+Die Aufträge für das gewählte Gerät stehen zusätzlich im Knopf <i>Aktionen ▾</i> und im Menü <i>Gerät</i>,
+gleich gegliedert:
+•  <i>Sichern</i>: Disk-Image erstellen …, Backup erstellen …
+•  <i>Wiederherstellen</i>: Image zurückspielen …, Backup zurückspielen …, OS installieren …
+•  <i>Einrichten</i>: Windows anpassen …, Software installieren …, Ordner senden …
+•  <i>Gerät</i>: Neustart in Windows, Neustart in den Agent, Herunterfahren, Inventar neu einlesen
+Ausgegraute Einträge nennen den Grund im Tooltip (z. B. Gerät nicht verbunden). Im Rechtsklick-Menü stehen
+darunter zusätzlich <i>Ordner senden mit Vorlage</i> (Software, Test Files, Content), Netzwerkstart, Umbenennen,
+Zusammenführen und Löschen.
+
+<b>Suchen:</b> Ins Feld <i>Gerät suchen …</i> einen Teil von Name, IP oder Betriebssystem eingeben. Ordner mit
+Treffern bleiben aufgeklappt, Ordner ohne Treffer werden ausgeblendet. Feld leeren zeigt wieder alles.
 
 <b>Gerät</b>
 •  <i>Umbenennen …</i>: Der Gerätename wird bei Neuinstallation, Master-Image und Automatisierung
@@ -349,8 +366,8 @@ Die Aufträge für das gewählte Gerät stehen zusätzlich im Menü <i>Tools</i>
 •  <i>Netzwerkstart → Einschalten</i> bzw. <i>Einschalten und Agent starten</i>: Gerät aus der Ferne
     einschalten (Wake-on-LAN, wie im Reiter <i>Netzwerk</i>). Ausgegraut, wenn es nicht geht – der Grund
     steht im Tooltip (z. B. schon verbunden, keine Kabel-Netzwerkkarte, „Netzwerkstart zuerst“ fehlt).
-•  <i>Neustart in Windows</i> und <i>Neustart in den Agent</i>: Knöpfe rechts unter der Geräteliste, im
-    Gerätefenster und im Rechtsklick-Menü, mit Rückfrage; nur wenn das Gerät verbunden ist und kein Auftrag
+•  <i>Neustart in Windows</i> und <i>Neustart in den Agent</i>: im Knopf <i>Aktionen ▾</i>, im Menü
+    <i>Gerät</i>, im Gerätefenster und im Rechtsklick-Menü, mit Rückfrage; nur wenn das Gerät verbunden ist und kein Auftrag
     läuft. Ausgegraut, wenn es nicht geht – der Grund steht im Tooltip.
     <i>Neustart in Windows</i> startet von der Disk; abgelegte Aufträge (<i>Windows anpassen</i>,
     <i>Software installieren</i>) laufen dort. <i>Neustart in den Agent</i> startet wieder den Agent
@@ -360,7 +377,7 @@ Die Aufträge für das gewählte Gerät stehen zusätzlich im Menü <i>Tools</i>
     eine Rückfrage den Grund und was zu tun ist – z. B. „Stick abziehen, sobald der Bildschirm dunkel wird – dann
     startet Windows“. Virtuelle Maschinen: auch ohne Agent, die Startreihenfolge stellt das Tool je Knopf ein
     (Kapitel <i>Virtuelle Maschinen</i>).
-•  <i>Herunterfahren</i>: Symbol rechts neben den Neustart-Knöpfen, mit Rückfrage.
+•  <i>Herunterfahren</i>: an denselben Stellen wie die Neustarts, mit Rückfrage.
     Der Agent prüft unmittelbar vor dem Ausführen nochmals, ob ein Auftrag läuft: Startet in der Wartezeit ein
     Auftrag, unterbleiben Neustart und Herunterfahren; die Spalte Status nennt kurz den Grund.
 •  <i>Inventar exportieren …</i>: Liste zu diesem Gerät (Kapitel <i>Inventar, Garantie, Windows 11</i>).
@@ -388,14 +405,14 @@ Sinnvoll zum Beispiel vor einer Reparatur oder vor einem Disk-Tausch.
 4.  Auf Wunsch: <i>Maschine danach herunterfahren</i> anhaken.
 5.  Auf <i>Image erstellen</i> klicken.
 
-Der Fortschritt steht links in der Geräteliste und im Gerätefenster.
+Der Fortschritt steht in der Geräteliste und im Gerätefenster.
 In der Zwischenzeit lässt sich mit anderen Geräten weiterarbeiten.
 
 <b>Wichtig bei Windows:</b>
 Windows vorher <b>ganz</b> herunterfahren: Shift-Taste gedrückt halten und auf „Herunterfahren“ klicken.
 Sonst ist die Disk im Zustand „Schnellstart“ und lässt sich nicht sauber sichern.
 
-Das fertige Image steht rechts im Reiter <i>Images</i> unter „Nicht einsortiert“.
+Das fertige Image steht im Reiter <i>Images &amp; OS</i> unter „Nicht einsortiert“.
 Einsortieren: Kapitel <i>Images verwalten</i>."""),
 
     ("Image zurückspielen", """<big><b>Disk wiederherstellen (Image zurückspielen)</b></big>
@@ -485,9 +502,9 @@ Anmeldeinformationsverwaltung Einträge liegen, und Remote-Desktop-Dateien (.rdp
 Nach dem Zurückspielen eines Backups steht der Hinweis auch im Auftragsprotokoll.
 
 <b>Zurückspielen oder herunterladen:</b>
-1.  Rechts im Reiter <i>Backups</i> (oder im Gerätefenster) das Backup doppelklicken
+1.  Im Reiter <i>Backups</i> (oder im Gerätefenster) das Backup doppelklicken
     oder Rechtsklick → <i>Zurückspielen / herunterladen …</i>
-    Für das gewählte Gerät auch: <i>Tools → Backup zurückspielen …</i>
+    Für das gewählte Gerät auch: <i>Gerät → Backup zurückspielen …</i>
 2.  Ziel wählen:
     •  <i>Ins installierte System</i>: Dateien zurück auf das Gerät. Alte Benutzer lassen sich neuen zuordnen.
     •  <i>Herunterladen in einen Ordner</i>: Dateien auf den Server oder einen USB-Stick kopieren.
@@ -550,7 +567,7 @@ Ohne Referenzgerät geht das auch in einer virtuellen Maschine (Profil <i>VM-Win
 Kapitel <i>Virtuelle Maschinen</i>).
 
 <b>Im Tool:</b>
-1.  Rechts im Reiter <i>Images</i>: Rechtsklick auf das Image → <i>Als Master-Image markieren</i>.
+1.  Im Reiter <i>Images &amp; OS</i>: Rechtsklick auf das Image → <i>Als Master-Image markieren</i>.
     Es bekommt einen Stern ★.
 2.  Beim Zurückspielen ist dann <i>Danach anpassen</i> eingeschaltet:
     Das Gerät bekommt seinen Namen aus dem Tool und den Windows-Schlüssel.
@@ -612,7 +629,7 @@ Die Disk ist eine Datei auf der SSD des Servers und wächst mit dem belegten Pla
 •  <i>Einschalten und Agent starten</i>: Agent vormerken und einschalten. Die VM startet den Agent über den
     Netzwerkstart und erscheint mit grünem Punkt. Danach geht alles wie bei echten Geräten: Disk-Image,
     Image zurückspielen, Backup, Automatisierung. Dafür muss der Netzwerkstart eingeschaltet sein
-    (<i>Tools → Netzwerkstart (PXE) …</i>, Kapitel <i>Netzwerkstart</i>).
+    (<i>Medien →Netzwerkstart (PXE) …</i>, Kapitel <i>Netzwerkstart</i>).
 •  <i>Von ISO starten …</i>: einmal von einer ISO aus der ISO-Bibliothek auf dem NAS starten, zum Beispiel
     um Windows 11 zu installieren. Nach dem Ausschalten startet die VM wieder normal.
     Tipp: zuerst <i>Bildschirm</i> öffnen (das Fenster wartet auf die VM) – Windows-ISOs verlangen beim Start
@@ -802,7 +819,7 @@ Ausschalten, das Wieder-Einschalten nach 3 Tagen und der Stopp-Knopf ■ fragen 
     oder Fehler beim Schreiben von Name und Windows-Schlüssel. Dann gibt es keinen Abschluss (kein Neustart),
     und die Automatisierung bleibt eingeschaltet.
 •  Wird nach einem Fehler noch <i>Abbrechen</i> geklickt, bleibt die eigentliche Ursache im Verlauf stehen.
-•  Es laufen höchstens 2 Geräte gleichzeitig (ändern: <i>Menü → Einstellungen …</i>). Die anderen warten.
+•  Es laufen höchstens 2 Geräte gleichzeitig (ändern: <i>Datei →Einstellungen …</i>). Die anderen warten.
 •  Alles anhalten: oben über der Geräteliste der Stopp-Knopf ■. Pausiert ist er rot. Nochmals klicken = weiter."""),
 
     ("Ordner senden", """<big><b>Ordner an ein Gerät senden</b></big>
@@ -814,7 +831,7 @@ Legt Ordner vom NAS auf den Desktop eines Geräts – für alle Benutzer.
     (Ordner zuerst, alphabetisch). Ziel auf dem Desktop: <i>Software\\&lt;Eintrag&gt;</i>.
 •  <i>Test Files</i>: wird immer ganz gesendet.
 •  <i>Content</i>: darin liegen Projekte. Gesendet werden nur die gewählten Projekte.
-Die Inhalte lassen sich rechts im Reiter <i>Dateien</i> ändern. <i>Verteilen\\Software</i> ist ein Werkzeug-Ordner
+Die Inhalte lassen sich im Reiter <i>NAS-Dateien</i> ändern. <i>Verteilen\\Software</i> ist ein Werkzeug-Ordner
 für Geräte unterwegs – Programme zum stillen Installieren kommen aus der Software-Bibliothek
 (Kapitel <i>Software installieren</i>).
 
@@ -854,7 +871,7 @@ beim <b>nächsten Start selbst</b> um. Geht nach einer Installation oder jederze
 
 <b>Ablauf:</b>
 1.  Gerät mit dem Agent starten (Agent-Stick oder Netzwerkstart). Windows muss ganz heruntergefahren sein.
-2.  Rechtsklick auf das Gerät → <i>Windows anpassen …</i> (auch <i>Tools → Windows anpassen …</i> oder
+2.  Rechtsklick auf das Gerät → <i>Windows anpassen …</i> (auch <i>Gerät → Windows anpassen …</i> oder
     der Knopf <i>Windows anpassen …</i> im Gerätefenster).
 3.  Oben eine <b>Vorlage</b> wählen oder die Häkchen einzeln setzen.
 4.  Auf <i>Senden</i> klicken. Der Auftrag steht in der Auftragsliste, der Verlauf des Geräts nennt die Auswahl.
@@ -1039,7 +1056,7 @@ installiert – beim ersten bzw. nächsten Windows-Start, als SYSTEM. Die Liste 
 Suchfeld, Spalten Programm, Version, Grösse, Status, darunter die Gesamtgrösse) zeigt nur die Bibliothek und steht
 an vier Stellen:
 •  <b>An einem Gerät mit Windows</b>: Rechtsklick auf das Gerät → <i>Software installieren …</i> (auch
-    <i>Tools → Software installieren …</i> oder der Knopf <i>Software installieren …</i> im Gerätefenster) –
+    <i>Gerät → Software installieren …</i> oder der Knopf <i>Software installieren …</i> im Gerätefenster) –
     für ein Windows, das schon läuft (Abschnitt <i>An einem Gerät mit Windows</i>).
 •  <i>OS installieren …</i> (Windows) – auch mit <i>Für Master-Image (Audit-Modus)</i>: dann wird im Audit-Modus
     installiert, die Programme landen im Master-Image (Kapitel <i>Windows / Linux installieren</i>).
@@ -1090,7 +1107,7 @@ Hersteller, Installer und Status des markierten Eintrags, bei „Parameter fehlt
 •  <i>Löschen</i> (oder Taste Entf): Eintrag mit allen Dateien nach Rückfrage entfernen.
 •  Während ein Auftrag ein Programm überträgt (Software installieren, Image zurückspielen oder OS installieren mit
     Software, Automatisierung), lässt es sich nicht löschen, neu erkennen oder ändern (Name, Version, Parameter,
-    Installer) – auch nicht im Reiter <i>Dateien</i>. Es erscheint die Meldung „… wird gerade von ‚Auftrag‘ auf
+    Installer) – auch nicht im Reiter <i>NAS-Dateien</i>. Es erscheint die Meldung „… wird gerade von ‚Auftrag‘ auf
     ‚Gerät‘ verwendet – erst nach Ende löschen oder ändern“. Die <i>Info</i> lässt sich trotzdem ändern.
 Läuft das Demo-Gerät, zeigt das Fenster die Bibliothek im Demo-Speicher (Kapitel <i>Demo-Gerät</i>).
 
@@ -1256,7 +1273,7 @@ Die Angaben stehen im Gerätefenster unter <i>Übersicht</i> und <i>Disks</i>.
 •  <span background="#fff3b0" foreground="#6d5200"> gelb </span>: Die Garantie läuft in den nächsten 90 Tagen ab.
 •  <span background="#c62828" foreground="#ffffff"> rot </span>: Die Garantie ist abgelaufen.
 <i>Beim Hersteller abfragen</i> holt das Datum über die Seriennummer. Das geht bei Dell, HP und Lenovo.
-Für Dell und HP braucht es einen Schlüssel vom Hersteller: <i>Menü → Einstellungen … → Garantie-Abfrage</i>.
+Für Dell und HP braucht es einen Schlüssel vom Hersteller: <i>Datei →Einstellungen … → Garantie-Abfrage</i>.
 Ohne Schlüssel, ohne Internet oder bei einem anderen Hersteller: mit <i>Von Hand …</i> das Datum eintragen.
 
 <b>BitLocker</b> (<i>Übersicht → BitLocker-Schlüssel hinterlegt</i>)
@@ -1265,7 +1282,7 @@ Die Zeile erscheint, wenn das Inventar eine BitLocker-Partition zeigt oder ein S
 angezeigt und nie exportiert (Kapitel <i>Datei-Backup</i>).
 
 <b>Inventar exportieren</b>
-<i>Menü → Inventar exportieren (CSV/PDF) …</i> oder Rechtsklick auf einen Ordner bzw. ein Gerät
+<i>Datei →Inventar exportieren (CSV/PDF) …</i> oder Rechtsklick auf einen Ordner bzw. ein Gerät
 → <i>Inventar exportieren …</i>
 1.  Umfang wählen: alle Geräte, einen Ordner (mit Unterordnern) oder einzelne Geräte (Häkchen setzen).
 2.  Format wählen: CSV (für Excel) und/oder PDF.
@@ -1343,7 +1360,7 @@ Netzwerkstart mit dem aktuellen Tool). Geprüft wird nur lesend: Daten, Windows 
     ("Windows / Linux installieren", """<big><b>Betriebssystem installieren</b></big>
 
 <b>1. ISO-Datei hinzufügen (einmal pro Version)</b>
-•  <i>Tools → ISO hinzufügen …</i> oder die Datei rechts in den Reiter <i>Images</i> ziehen.
+•  <i>Medien →ISO hinzufügen …</i> oder die Datei in den Reiter <i>Images &amp; OS</i> ziehen.
 •  Das Tool erkennt, was in der ISO steckt, und sortiert sie unter <i>Betriebssysteme</i> ein.
 
 <b>2. Direkt auf ein Gerät installieren</b>
@@ -1456,7 +1473,7 @@ Der Stick enthält ein Image und stellt ein Gerät auch <b>ohne Netzwerk</b> wie
     Den Stick erst abziehen, wenn das Gerät aus ist (bzw. beim Neustart der Bildschirm dunkel).
 
 <b>Agent-Stick</b>
-•  <i>Menü → Agent-USB-Stick erstellen …</i> (Kapitel <i>Erste Schritte</i>).
+•  <i>Medien → Agent-USB-Stick erstellen …</i> (Kapitel <i>Erste Schritte</i>).
 
 Bei allen Sticks gilt: Der Stick wird dabei gelöscht.
 <b>Stick erst abziehen, wenn „Stick fertig“ erscheint.</b> Am Ende erscheint ein Fenster
@@ -1477,7 +1494,7 @@ Gilt für <i>Agent-USB-Stick erstellen</i>, <i>Boot-Stick aus ISO</i>, <i>USB kl
     das Fenster „… fertig“ bzw. „Stick nicht fertig“.
 •  Ein Datenträger, der gerade gelesen oder beschrieben wird, ist in allen diesen Fenstern ausgegraut
     („wird gerade verwendet“). Mehrere Vorgänge auf verschiedenen Datenträgern laufen gleichzeitig.
-•  <i>Menü → Beenden</i> während eines USB-Vorgangs fragt nach. Wird trotzdem beendet, bricht der Vorgang ab und
+•  <i>Datei →Beenden</i> während eines USB-Vorgangs fragt nach. Wird trotzdem beendet, bricht der Vorgang ab und
     das Ziel bleibt unvollständig.
 
 <b>Abbrechen, Datenträger getrennt, Seriennummer</b>
@@ -1591,7 +1608,7 @@ Es erscheint die Meldung „… wird gerade von ‚Auftrag‘ auf ‚Gerät‘ v
 <i>Alte Demo-Images vom NAS löschen …</i> überspringt solche Images.
 
 <b>Aktualisieren</b>
-<i>Tools → Images aktualisieren</i> (F5) liest die Liste neu vom NAS,
+<i>Medien →Images aktualisieren</i> (F5) liest die Liste neu vom NAS,
 zum Beispiel nachdem Dateien direkt auf das NAS kopiert wurden."""),
 
     ("Anzeigen im Fenster", """<big><b>Was die Anzeigen bedeuten</b></big>
@@ -1663,7 +1680,7 @@ Alles, was das Tool weiss, lässt sich in <b>eine Datei</b> speichern.
 So muss auf einem neuen Rechner nichts von vorne eingerichtet werden.
 
 <b>Auf dem alten Rechner:</b>
-1.  <i>Menü → Einstellungen exportieren …</i> öffnen.
+1.  <i>Datei →Einstellungen exportieren …</i> öffnen.
 2.  Auswählen, was mitkommen soll. Empfohlen: alles.
     •  NAS-Verbindung und Einstellungen
     •  Geräte mit Ordnern, Verlauf, Notizen und Windows-Schlüsseln
@@ -1673,10 +1690,10 @@ So muss auf einem neuen Rechner nichts von vorne eingerichtet werden.
 
 <b>Auf dem neuen Rechner:</b>
 1.  Das Tool installieren (<tt>sudo ./install.sh</tt>).
-2.  <i>Menü → Einstellungen importieren …</i> öffnen und die Datei wählen.
+2.  <i>Datei →Einstellungen importieren …</i> öffnen und die Datei wählen.
 3.  Prüfen, was übernommen wird, und auf <i>Importieren</i> klicken. Das Tool startet neu.
-4.  <i>Menü → NAS-Verbindung …</i>: einmal das <b>Passwort</b> eingeben und auf <i>Einhängen</i> klicken.
-5.  Für die Garantie-Abfrage die Schlüssel neu eingeben (<i>Menü → Einstellungen …</i>).
+4.  <i>Datei →NAS-Verbindung …</i>: einmal das <b>Passwort</b> eingeben und auf <i>Einhängen</i> klicken.
+5.  Für die Garantie-Abfrage die Schlüssel neu eingeben (<i>Datei →Einstellungen …</i>).
 
 <b>Gut zu wissen:</b>
 •  NAS-Passwort und Garantie-Schlüssel sind aus Sicherheitsgründen nicht in der Datei.
@@ -1700,7 +1717,7 @@ Damit kommen nur die NAS-Einstellungen mit (ohne Passwort)."""),
     den Agent-Stick neu erstellen bzw. den Netzwerkstart neu vorbereiten.
 
 <b>Aufträge sind langsam</b>
-•  Bandbreite in <i>Menü → Einstellungen …</i> prüfen: Ist <i>Bandbreite begrenzen</i> angehakt, teilen sich
+•  Bandbreite in <i>Datei →Einstellungen …</i> prüfen: Ist <i>Bandbreite begrenzen</i> angehakt, teilen sich
     alle laufenden Aufträge diesen Wert. Zeigt die LAN-Kurve „begrenzt: …“, gilt die Grenze gerade.
 •  Mehrere Aufträge gleichzeitig teilen sich auch ohne Grenze das Netzwerk und das NAS.
 
@@ -1710,11 +1727,11 @@ Damit kommen nur die NAS-Einstellungen mit (ohne Passwort)."""),
     „Netzwerk“ wählen.
 •  „nicht freigeschaltet“: oben im Reiter den Schalter <i>Netzwerkstart</i> einschalten.
 •  „Übertragung abgebrochen“: oft lehnt Secure Boot die Datei ab – Netzwerkstart neu vorbereiten
-    (<i>Tools → Netzwerkstart (PXE) …</i>), sonst Secure Boot im BIOS prüfen.
+    (<i>Medien →Netzwerkstart (PXE) …</i>), sonst Secure Boot im BIOS prüfen.
 
 <b>Das NAS ist rot</b>
 •  Ist das NAS eingeschaltet?
-•  Stimmen Benutzer und Passwort? <i>Menü → NAS-Verbindung … → Verbindung testen</i>.
+•  Stimmen Benutzer und Passwort? <i>Datei →NAS-Verbindung … → Verbindung testen</i>.
 •  „NAS antwortet nicht“: Das NAS ist eingehängt, reagiert aber seit über einer Minute nicht (Kabel, Switch,
     NAS hängt). Das Fenster bleibt bedienbar, Listen und Knöpfe für das NAS sind leer bzw. gesperrt. Antwortet
     das NAS wieder, wird die Anzeige von selbst wieder grün.
@@ -1745,7 +1762,7 @@ Damit kommen nur die NAS-Einstellungen mit (ohne Passwort)."""),
 •  Agent-Stick neu erstellen und <i>Inventar neu einlesen</i>.
 
 <b>Garantie-Abfrage klappt nicht</b>
-•  Dell und HP: Ist der Schlüssel unter <i>Menü → Einstellungen … → Garantie-Abfrage</i> eingetragen?
+•  Dell und HP: Ist der Schlüssel unter <i>Datei →Einstellungen … → Garantie-Abfrage</i> eingetragen?
 •  Hat der Server Internet?
 •  Meldung zum Hilfsprogramm: einmal <tt>sudo ./install.sh</tt> ausführen.
 •  Sonst das Datum mit <i>Von Hand …</i> eintragen.
@@ -1760,7 +1777,7 @@ Damit kommen nur die NAS-Einstellungen mit (ohne Passwort)."""),
 <b>Die Automatisierung startet nicht</b>
 •  Steht in der Liste <i>Einstellungen unvollständig</i>? Im Reiter <i>Automatisierung</i> steht, was fehlt.
 •  Steht lange <i>Image auf dem NAS wird geprüft …</i>? Das NAS antwortet nicht – Verbindung prüfen
-    (<i>Menü → NAS-Verbindung …</i>). Die Automatisierung startet, sobald das NAS wieder antwortet.
+    (<i>Datei →NAS-Verbindung …</i>). Die Automatisierung startet, sobald das NAS wieder antwortet.
 •  Steht <i>pausiert</i>? Oben über der Geräteliste auf den roten Stopp-Knopf ■ klicken.
 •  Steht <i>wieder aktiv in …</i>? Die Automatisierung lief schon. Häkchen <i>Auto</i> neu setzen, wenn sie sofort laufen soll.
 •  Nach einem Fehler oder Esc: Gerät neu starten, dann startet sie neu.
@@ -1783,7 +1800,7 @@ Damit kommen nur die NAS-Einstellungen mit (ohne Passwort)."""),
     Agent-Sticks ab.
 •  Besser: Die genannte Datei aus einer Sicherung zurückholen (z. B. aus einem früheren Export der Einstellungen).
 •  Sonst die Datei löschen und das Tool neu starten: Es erzeugt einen neuen Schlüssel. Danach alle Agent-Sticks
-    neu erstellen und den Netzwerkstart neu vorbereiten (<i>Tools → Netzwerkstart (PXE) …</i>).
+    neu erstellen und den Netzwerkstart neu vorbereiten (<i>Medien →Netzwerkstart (PXE) …</i>).
 
 <b>Fehlermeldung „Hilfsprogramm … sudo-Regel“</b>
 •  Auf dem Server einmal <tt>sudo ./install.sh</tt> im Tool-Ordner ausführen.
@@ -1827,7 +1844,7 @@ und die Aufträge (Prompts) mit ihrem Status. Zu jedem Eintrag lässt sich direk
 <b>Woher die Daten kommen:</b>
 Die Seite liest bei jedem Laden die Doku im Projektordner (Repo), Ordner <tt>docs</tt>:
 <tt>TESTS.md</tt>, <tt>AENDERUNGEN.md</tt>, <tt>UEBERGABE.md</tt> und <tt>prompts</tt>.
-Standard ist <tt>~/recovery_tool_okula</tt>; ändern unter <i>Menü → Einstellungen … → Projektordner (Repo)</i>.
+Standard ist <tt>~/recovery_tool_okula</tt>; ändern unter <i>Datei →Einstellungen … → Projektordner (Repo)</i>.
 Nach <tt>git pull</tt> genügt auf der Seite der Knopf <i>Neu laden</i> – ohne Neustart des Tools.
 Fehlt der Ordner, steht oben auf der Seite ein Hinweis.
 
@@ -1905,6 +1922,7 @@ danach das Tool neu starten). Bedient werden die Fenster selbst, nicht Maus oder
 <tt>Esc       </tt>  Suche leeren, sonst Anleitung bzw. Dialog schliessen
 <tt>Ctrl+N    </tt>  NAS-Verbindung
 <tt>Ctrl+O    </tt>  Gewähltes Gerät öffnen
+<tt>Ctrl+1…4  </tt>  Hauptreiter Geräte · Images &amp; OS · Backups · NAS-Dateien
 <tt>F5        </tt>  Images aktualisieren
 <tt>F11       </tt>  Vollbild ein / aus
 <tt>Ctrl+Q    </tt>  Beenden
@@ -1923,8 +1941,8 @@ Die Vorführung braucht <b>kein NAS</b>. Alle Demo-Daten liegen lokal auf dem Se
 
 <b>Ablauf:</b>
 1.  <i>Extras → Demo-Gerät (Vorführung)</i> anhaken.
-2.  Nach ein paar Sekunden steht links <i>DEMO-PC</i> mit grünem Punkt.
-    Rechts im Reiter <i>Images</i> erscheint der Bereich <i>Demo (lokal, nicht auf dem NAS)</i> –
+2.  Nach ein paar Sekunden steht im Reiter <i>Geräte</i> <i>DEMO-PC</i> mit grünem Punkt.
+    Im Reiter <i>Images &amp; OS</i> erscheint der Bereich <i>Demo (lokal, nicht auf dem NAS)</i> –
     auch wenn „NAS nicht verbunden“ steht. Das ist bei der Vorführung normal.
 3.  Jetzt lässt sich alles zeigen: Disk-Image erstellen, Image prüfen, zurückspielen, Automatisierung,
     Backup erstellen und zurückspielen, Ordner senden, Windows anpassen, Software installieren (Beispiele aus der

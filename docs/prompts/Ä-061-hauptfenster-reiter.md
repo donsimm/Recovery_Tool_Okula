@@ -1,6 +1,6 @@
 # Ä-061 – Aufgeräumte Oberfläche, Etappe 1: Hauptfenster
 
-Status: freigegeben · erstellt 29.12.2026 von der Projektleitung · Freigabe: Dominik 29.12.
+Status: umgesetzt (Commit 27f182f) · erstellt 29.12.2026 von der Projektleitung · Freigabe: Dominik 29.12.
 
 ## Rolle und Einstieg
 

@@ -119,6 +119,28 @@ ohne Fehler). Noch nicht geprüft daraus: Zurückspielen mit *Danach anpassen*, 
 | Software-Bibliothek und Software installieren | VM | 23, 25, 28 |
 | Netzwerk-Reiter, Hardware-Test, BIOS an echter HP-Hardware | echtes Gerät | 2, 15 |
 
+### Ä-061 – Hauptfenster mit Hauptreitern (29.12.2026)
+- [ ] Hauptfenster: vier Reiter über die ganze Breite (Geräte · Images & OS · Backups · NAS-Dateien), Zähler grau
+      im Reiter („Geräte 18 · 2 verbunden“, „Images & OS 29 · 14 ISOs“); Ctrl+1 … Ctrl+4 wechselt; nach Neustart
+      des Tools ist der zuletzt gewählte Reiter offen; NAS-Dateien lädt beim Start auch, wenn es der letzte war.
+- [ ] Titelleiste ohne „Agent-USB-Stick erstellen …“ (jetzt Medien → Agent-USB-Stick erstellen …).
+- [ ] Reiter Geräte: „Gerät öffnen …“ (blau) und „Aktionen ▾“ links, „Gerät suchen …“ und Ordnerknöpfe rechts;
+      keine Knopfzeile mehr unter der Liste, Hinweis „Gerät per Maus in Ordner ziehen“ bleibt.
+- [ ] „Aktionen ▾“: vier Gruppen mit grauer Überschrift; ohne Auswahl, mit getrenntem, mit verbundenem Gerät,
+      mit VM und mit dem Demo-Gerät prüfen: Freigabe stimmt, gesperrte Einträge nennen den Grund im Tooltip;
+      jeder Eintrag startet dieselbe Funktion wie vorher.
+- [ ] Rechtsklick auf ein Gerät: oben dieselben Gruppen, darunter „Ordner senden mit Vorlage“, Netzwerkstart,
+      Umbenennen, Zusammenführen, Löschen, Inventar exportieren; bei VMs zusätzlich die VM-Einträge.
+- [ ] Suche: nach Name, IP und Betriebssystem; Ordner mit Treffern aufgeklappt, ohne Treffer ausgeblendet; Feld
+      leeren stellt das vorherige Auf-/Zuklappen wieder her.
+- [ ] Statusleiste unten in allen Reitern: NAS-Zustand mit freiem Platz und Farben, Knöpfe NAS-Webseite und
+      NAS-Verbindung, Meldungen, CPU/RAM/LAN als Text (rot bei hoher Last, LAN mit „begrenzt: …“), ganz rechts
+      „Automatisierung pausieren“ (rot, solange pausiert); Leiste „USB-Vorgänge“ unverändert darüber.
+- [ ] Menüs Datei · Gerät · Medien · Extras · Hilfe, Alt-Tasten je Menü eindeutig; Gerät enthält auch
+      Neustart in Windows, Neustart in den Agent, Herunterfahren.
+- [ ] `ctl ui tree Hauptfenster`: Reiter heissen „Geräte“, „Images & OS“, „Backups“, „NAS-Dateien“;
+      `ctl ui tab`, `ctl ui menu` (Menü Gerät und Rechtsklick in der Geräteliste) und `ctl ui click` funktionieren.
+
 ### 1. Fixes von heute
 - [x] **B-009** (Werkzeugsuche in `imaging.py`): Disk-Image erstellen und zurückspielen funktioniert wie bisher – – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
   mit bestehendem Agent-Stick und, falls neu erstellt, mit neuem Stick (enthält `systools.py`).

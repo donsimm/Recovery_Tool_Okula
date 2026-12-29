@@ -86,13 +86,10 @@ PACKAGE = ROOT / "okula_recovery"
 
 
 def load_menu_labels() -> dict[str, list]:
-    for node in ast.walk(ast.parse(UI_FILE.read_text(encoding="utf-8"))):
-        if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", "") == "MENU_LABELS":
-            demo = next(n.value.value for n in ast.walk(ast.parse(UI_FILE.read_text(encoding="utf-8")))
-                        if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "DEMO_LABEL")
-            src = ast.unparse(node.value).replace("DEMO_LABEL", repr(demo))
-            return ast.literal_eval(src)
-    raise AssertionError("MENU_LABELS nicht gefunden")
+    """Menüleiste aus menus.py (ohne GTK); ui.py übernimmt sie unverändert."""
+    from okula_recovery import menus
+    assert "menus.MENU_LABELS" in UI_FILE.read_text(encoding="utf-8")
+    return menus.MENU_LABELS
 
 
 def clean_label(label: str) -> str:
@@ -137,13 +134,20 @@ class HelpUpToDateTest(unittest.TestCase):
 
     def test_b_every_menu_entry_in_help(self):
         menus = load_menu_labels()
-        self.assertEqual(list(menus), ["_Menü", "_Tools", "E_xtras", "_Hilfe"])
+        self.assertEqual(list(menus), ["_Datei", "_Gerät", "_Medien", "E_xtras", "_Hilfe"])
         self.assertIn("_Software-Bibliothek …", menus["E_xtras"])
         help_text = " ".join(helpsearch.plain(t) for _, t in CHAPTERS)
         missing = [f"{clean_label(m)} → {clean_label(label)}"
-                   for m in ("_Menü", "_Tools", "E_xtras") for label in menus[m]
+                   for m in ("_Datei", "_Gerät", "_Medien", "E_xtras") for label in menus[m]
                    if label and clean_label(label) not in help_text]
         self.assertEqual(missing, [], "Menüeinträge fehlen in der Hilfe (help_text.py)")
+
+    def test_b2_no_old_menu_names(self):
+        """Menüs heissen Datei · Gerät · Medien · Extras – „Menü → …“ und „Tools → …“ gibt es nicht mehr."""
+        old = re.compile(r"\b(Menü|Tools) → ")
+        problems = [f"Hilfe „{title}“" for title, text in CHAPTERS if old.search(helpsearch.plain(text))]
+        problems += [f"{name}:{line}" for name, line, text in ui_strings() if old.search(text)]
+        self.assertEqual(problems, [])
 
     def test_c_cross_references(self):
         for title, text in CHAPTERS:
