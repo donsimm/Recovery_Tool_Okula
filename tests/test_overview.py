@@ -5,8 +5,9 @@ import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
+from unittest import mock
 
-from okula_recovery import devices, overview
+from okula_recovery import devices, hwreport, overview
 
 KEY = "ABCDE-FGHIJ-KLMNO-PQRST-VWXYZ"
 DISK = {"name": "nvme0n1", "model": "Samsung SSD 980", "serial": "S64DNX0R123456", "size": 512 * 10**9}
@@ -21,6 +22,66 @@ def sample(**kw) -> devices.Device:
            "disks": [DISK, {"name": "sda", "model": "WD Blue", "serial": "WD-ABC987", "size": 10**12}],
            "network": [{"name": "eth0", "mac": "aa:bb:cc:dd:ee:ff"}], "oem_key": KEY}
     return devices.Device(id="d1", key="uuid:x", name=kw.pop("name", "Empfang Notebook"), inventory=inv, **kw)
+
+
+class CardsTest(unittest.TestCase):
+    def labels(self, dev, **kw):
+        cards = overview.overview_cards(dev, **kw)
+        return cards, [(card, label) for card, rows in cards for label, _text in rows]
+
+    def test_every_row_in_exactly_one_card(self):
+        dev = sample(vm={"name": "vm", "twin_of": "d0"})
+        dev.inventory["batteries"] = [{"name": "BAT0", "model": "DELL 1", "health_percent": 91}]
+        cards, placed = self.labels(dev, twin_name="Original")
+        self.assertEqual([c for c, _r in cards], [overview.CARD_DEVICE, overview.CARD_WINDOWS,
+                                                   overview.CARD_STATE, overview.CARD_NETWORK])
+        names = [label for _c, label in placed]
+        for label, _text in overview.overview_rows(dev, twin_name="Original"):
+            self.assertEqual(names.count(label), 1, label)
+        where = dict((label, card) for card, label in placed)
+        self.assertEqual(where["Akku BAT0"], overview.CARD_DEVICE)
+        self.assertEqual(where["Windows-Schlüssel"], overview.CARD_WINDOWS)
+        self.assertEqual(where["TPM / Start"], overview.CARD_WINDOWS)
+        self.assertEqual(where["Geräte-ID"], overview.CARD_NETWORK)
+        self.assertEqual(where["Letzter Test"], overview.CARD_STATE)
+
+    def test_order_inside_cards(self):
+        cards = dict(overview.overview_cards(sample()))
+        self.assertEqual([k for k, _v in cards[overview.CARD_WINDOWS]],
+                         ["Betriebssystem", "Computername", "Windows-Schlüssel", "Windows 11", "TPM / Start"])
+        self.assertEqual(cards[overview.CARD_DEVICE][0][0], "Hersteller")
+        self.assertEqual(cards[overview.CARD_DEVICE][-1][0], "Garantie bis")
+        self.assertEqual(cards[overview.CARD_NETWORK][0][0], "Netzwerk")
+        self.assertNotIn(KEY, dict(cards[overview.CARD_WINDOWS])["Windows-Schlüssel"])
+
+    def test_unknown_label_lands_in_device_card(self):
+        rows = overview.overview_rows(sample()) + [("Neues Feld", "x")]
+        with mock.patch.object(overview, "overview_rows", return_value=rows):
+            cards = dict(overview.overview_cards(sample()))
+        self.assertIn(("Neues Feld", "x"), cards[overview.CARD_DEVICE])
+
+    def test_last_test(self):
+        dev = sample()
+        self.assertEqual(overview.last_test(dev), ("kein Test gespeichert", hwreport.SKIP))
+        dev.hwtests = [{"finished": "2026-04-13T10:00:00", "results": [
+            {"title": "Arbeitsspeicher", "status": "ok"}, {"title": "CPU unter Last", "status": "fail"}]},
+            {"finished": "2026-01-01T10:00:00", "results": [{"title": "Akku", "status": "ok"}]}]
+        self.assertEqual(overview.last_test(dev), ("✖ Fehler – CPU unter Last (13.04.2026)", hwreport.FAIL))
+        dev.hwtests = dev.hwtests[1:]
+        self.assertEqual(overview.last_test(dev), ("✓ in Ordnung (01.01.2026)", hwreport.OK))
+
+    def test_smart_summary_worst_first(self):
+        def inv(*disks):
+            return {"disks": [{"name": n, "smart": sm} for n, sm in disks]}
+        self.assertEqual(overview.smart_summary(inv(("a", {"passed": True, "temperature": 24}))),
+                         ("✓ SMART OK · 24 °C", hwreport.OK))
+        text, st = overview.smart_summary(inv(("a", {"passed": True, "temperature": 30}),
+                                              ("b", {"passed": False, "temperature": 41})))
+        self.assertEqual((text, st), ("✖ SMART-Fehler: b · 41 °C", hwreport.FAIL))
+        self.assertEqual(overview.smart_summary(inv(("a", {"passed": True, "temperature": 58})))[1], hwreport.WARN)
+        self.assertEqual(overview.smart_summary(inv(("a", {"passed": True, "temperature": 70})))[1], hwreport.FAIL)
+        self.assertEqual(overview.smart_summary(inv(("a", {}))), ("SMART unbekannt", hwreport.SKIP))
+        self.assertEqual(overview.smart_summary({}), ("keine Disk im Inventar", hwreport.SKIP))
 
 
 class RowsTest(unittest.TestCase):

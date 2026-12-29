@@ -160,6 +160,14 @@ ohne Fehler). Noch nicht geprüft daraus: Zurückspielen mit *Danach anpassen*, 
 - [ ] Übersicht: Inventar und „Als PDF …“, darunter Karten „Disks“ (Rechtsklick „Geschützt (nie als Ziel)“,
       Spaltenbreiten bleiben gemerkt) und „Notizen“ (speichert beim Verlassen); alles zusammen scrollbar; Fenster
       öffnet so hoch wie nötig (höchstens Bildschirmhöhe).
+- [ ] Ä-062c Übersicht als Karten (neben `docs/ui-entwurf/entwurf-geraete-und-geraetefenster.png`, Teil 2): zwei
+      gleich breite Spalten – links „Gerät“, rechts „Windows“, „Zustand“, „Netzwerk & Kennung“; darunter „Disks“ |
+      „Notizen“, „Als PDF …“ unten rechts. Karten hell mit Rand und runden Ecken, Titel fett. Keine Zeile fehlt
+      gegenüber dem PDF. Schlüssel (Anzeigen/Kopieren/Ändern …), Garantie (abfragen/Von Hand …) und BitLocker
+      (hinterlegen/Entfernen) funktionieren und die Karte wird danach nachgeführt. „Zustand“: Letzter Test in
+      Statusfarbe bzw. „kein Test gespeichert“, Disk „✓ SMART OK · NN °C“ grün. Disks: Tooltip mit Seriennummer,
+      Partitionen, Temperatur; Rechtsklick „Geschützt“. Gerät mit 2 Grafikkarten, 2 Controllern, 4 Netzwerkkarten,
+      2 Disks bei 1080 Pixel ohne Scrollen; lange Werte brechen um. `ctl ui tree`: Felder mit Bezeichnung.
 - [ ] Laden beim Anzeigen: Snapshots beim Wechsel auf den Unterbereich, BIOS liest beim ersten Anzeigen von selbst
       (verbundenes Gerät ohne gespeichertes BIOS), Netzwerkstart-Protokoll beim Anzeigen und alle 5 s, solange offen.
 - [ ] Auftrag aus dem Hauptfenster starten: Gerätefenster springt auf „Aufträge & Verlauf“ → „Aufträge“;

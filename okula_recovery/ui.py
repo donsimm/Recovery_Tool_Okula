@@ -81,6 +81,10 @@ CSS = b"""
 .warranty-expired { background-color: #c62828; color: #ffffff; font-weight: bold; padding: 1px 4px; }
 .nas-bar { padding: 4px 8px; border-radius: 4px; background-color: alpha(currentColor, 0.06); }
 .device-name { font-weight: bold; font-size: 120%; }
+/* Karten im Reiter Uebersicht des Geraetefensters */
+.card { background-color: @theme_base_color; border: 1px solid alpha(currentColor, 0.18); border-radius: 6px;
+    padding: 10px 12px; }
+.card-title { font-weight: bold; }
 .load-name { color: #757575; font-size: 90%; }
 .load-value { font-weight: bold; font-size: 90%; font-feature-settings: "tnum"; }
 .load-high { color: #c62828; }

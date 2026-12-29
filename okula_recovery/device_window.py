@@ -15,7 +15,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 from okula_recovery import (archive, bitlocker_keys, bootkeys, demostore, device_layout, devices,  # noqa: E402
-                            imagecheck, fmt, inventory, inventory_export, jobs, nas, overview, pxelog, vm, warranty)
+                            hwreport, imagecheck, fmt, inventory, inventory_export, jobs, nas, overview, pxelog, vm, warranty)
 from okula_recovery.bios_tab import BiosTab  # noqa: E402
 from okula_recovery.hw_tab import HwTab  # noqa: E402
 from okula_recovery.automation_tab import AutomationTab  # noqa: E402
@@ -49,6 +49,33 @@ def table(columns: list[str], types: tuple, expand: int = 0) -> tuple[Gtk.TreeVi
     return view, store
 
 
+def card(title: str, child: Gtk.Widget) -> Gtk.Widget:
+    """Karte im Reiter Übersicht: fetter Titel oben links, Inhalt darunter (Aussehen: CSS-Klasse card in ui.py)."""
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    box.get_style_context().add_class("card")
+    head = Gtk.Label(label=title, xalign=0)
+    head.get_style_context().add_class("card-title")
+    box.pack_start(head, False, False, 0)
+    box.pack_start(child, True, True, 0)
+    return box
+
+
+def info_label(text: str, mono: bool = False) -> Gtk.Label:
+    """Wert in einer Karte: bricht in der Spalte um, statt die Karte zu verbreitern."""
+    label = Gtk.Label(label=text, xalign=0, selectable=True, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR,
+                      max_width_chars=40, hexpand=True)
+    if mono:
+        label.get_style_context().add_class("monospace")
+    return label
+
+
+def attach_row(grid: Gtk.Grid, row: int, title: str, value: Gtk.Widget) -> None:
+    """Bezeichnung (grau) links, Wert rechts – so liest auch die Fernsteuerung (ui tree) die Felder."""
+    key = Gtk.Label(label=title, xalign=0, yalign=0)
+    key.get_style_context().add_class("status-idle")
+    grid.attach(key, 0, row, 1, 1)
+    grid.attach(value, 1, row, 1, 1)
+
 
 def device_images(root, dev: devices.Device) -> list:
     """Disk-Images eines Geräts auf dem NAS (Metadaten source.device_id bzw. agent_id), neuestes zuerst.
@@ -70,7 +97,7 @@ class DeviceWindow(Gtk.Window):
     def __init__(self, main: "MainWindow", dev: devices.Device):
         super().__init__(title=f"Gerät – {dev.name}")
         self.set_transient_for(main)
-        self.set_default_size(1000, 720)
+        self.set_default_size(1100, 720)
         self.main = main
         self.dev = dev
         self.connect("delete-event", self._on_close)
@@ -182,8 +209,7 @@ class DeviceWindow(Gtk.Window):
 
     def _build_tabs(self) -> Gtk.Widget:
         """Reiter und Unterbereiche nach device_layout; Laden beim Anzeigen über _on_page_shown."""
-        builders = {"overview": self._build_overview, "disks": self._build_disks, "notes": self._build_notes,
-                    "jobs": self._build_jobs, "history": self._build_history, "images": self._build_images,
+        builders = {"jobs": self._build_jobs, "history": self._build_history, "images": self._build_images,
                     "backups": self._build_backups, "snapshots": lambda: self.snapshot_tab,
                     "hwtest": lambda: self.hw_tab, "bios": lambda: self.bios_tab, "network": self._build_network,
                     "automation": lambda: self.automation_tab}
@@ -191,17 +217,10 @@ class DeviceWindow(Gtk.Window):
         self.stacks: dict[int, Gtk.Stack] = {}
         self.tabs = Gtk.Notebook()
         for n, (tab, pages) in enumerate(self.tab_pages):
-            if tab == device_layout.OVERVIEW_TAB:            # Karten untereinander, alles zusammen scrollbar
-                box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=6)
-                for key, title in pages:
-                    widget = builders[key]()
-                    if title:
-                        frame = Gtk.Frame(label=title)
-                        frame.add(widget)
-                        widget = frame
-                    box.pack_start(widget, False, False, 0)
-                page = Gtk.ScrolledWindow(hexpand=True, vexpand=True, propagate_natural_height=True)
-                page.add(box)
+            if tab == device_layout.OVERVIEW_TAB:            # Karten in zwei Spalten, alles zusammen scrollbar
+                page = Gtk.ScrolledWindow(hexpand=True, vexpand=True, propagate_natural_height=True,
+                                          hscrollbar_policy=Gtk.PolicyType.NEVER)
+                page.add(self._build_overview())
             elif len(pages) == 1:
                 page = builders[pages[0][0]]()
             else:
@@ -300,36 +319,48 @@ class DeviceWindow(Gtk.Window):
         return box
 
     def _build_overview(self) -> Gtk.Widget:
-        # Fenstergrösse richtet sich nach der Übersicht (fit_overview); gescrollt wird der ganze Reiter
-        self.info_grid = Gtk.Grid(column_spacing=16, row_spacing=4, margin=6)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        box.pack_start(self.info_grid, False, False, 0)
-        pdf = Gtk.Button(label="Als PDF …", halign=Gtk.Align.END, margin=6)
+        """Karten wie im Entwurf: links Gerät, rechts Windows · Zustand · Netzwerk & Kennung; darunter Disks und
+        Notizen, „Als PDF …“ unten rechts. Fenstergrösse richtet sich danach (fit_overview)."""
+        self.overview_grid = Gtk.Grid(column_spacing=12, row_spacing=12, margin=6, column_homogeneous=True)
+        self.card_grids = {name: Gtk.Grid(column_spacing=12, row_spacing=3)
+                           for name in (overview.CARD_DEVICE, overview.CARD_WINDOWS, overview.CARD_STATE,
+                                        overview.CARD_NETWORK)}
+        self.overview_grid.attach(card(overview.CARD_DEVICE, self.card_grids[overview.CARD_DEVICE]), 0, 0, 1, 1)
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        for name in (overview.CARD_WINDOWS, overview.CARD_STATE, overview.CARD_NETWORK):
+            right.pack_start(card(name, self.card_grids[name]), False, False, 0)
+        self.overview_grid.attach(right, 1, 0, 1, 1)
+        self.overview_grid.attach(card("Disks", self._build_disks()), 0, 1, 1, 1)
+        self.overview_grid.attach(card("Notizen", self._build_notes()), 1, 1, 1, 1)
+        pdf = Gtk.Button(label="Als PDF …", halign=Gtk.Align.END)
         pdf.connect("clicked", lambda _b: self.save_overview_pdf())
         if inventory_export.pdf_available():
             pdf.set_tooltip_text("Übersicht als PDF-Datenblatt speichern (A4, Windows-Schlüssel maskiert)")
         else:
             pdf.set_sensitive(False)
             pdf.set_tooltip_text("PDF braucht python3-reportlab – sudo ./install.sh ausführen")
-        box.pack_end(pdf, False, False, 0)
-        return box
+        self.overview_grid.attach(pdf, 1, 2, 1, 1)
+        return self.overview_grid
 
     def _build_disks(self) -> Gtk.Widget:
-        # Spalten 9/10 unsichtbar: Tooltip und Index im Inventar (für Rechtsklick „Geschützt“)
-        self.disk_view, self.disk_store = table(
-            ["🔒", "Disk", "Modell", "Seriennummer", "Grösse", "Partitionen", "SMART", "Betriebsstunden",
-             "Temperatur"], (str,) * 10 + (int,), expand=5)
-        self.disk_view.set_tooltip_column(9)
+        # halbe Breite: Seriennummer, Partitionen und Temperatur nur im Tooltip (Spalte 6), Spalte 7 = Index im
+        # Inventar (für Rechtsklick „Geschützt“)
+        self.disk_view, self.disk_store = table(["🔒", "Disk", "Modell", "Grösse", "SMART", "Stunden"],
+                                                (str,) * 7 + (int,), expand=2)
+        self.disk_view.set_tooltip_column(6)
         self.disk_view.connect("button-press-event", self._on_disk_button)
-        remember_columns(self.disk_view, "geraet_disks", {"Partitionen": 220})
+        remember_columns(self.disk_view, "geraet_disks", {"Modell": 180})
         return self.disk_view            # ohne eigenes Scrollen: der Reiter Übersicht scrollt als Ganzes
 
     def _build_notes(self) -> Gtk.Widget:
-        self.notes = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, margin=6)
-        self.notes.set_size_request(-1, 100)
+        self.notes = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, left_margin=6, right_margin=6, top_margin=4,
+                                  bottom_margin=4)
+        self.notes.set_size_request(-1, 60)
         self.notes.get_buffer().set_text(self.dev.notes)
         self.notes.connect("focus-out-event", lambda *_a: self._save_notes())
-        return self.notes
+        frame = Gtk.Frame(shadow_type=Gtk.ShadowType.IN, vexpand=True)
+        frame.add(self.notes)
+        return frame
 
     def _build_history(self) -> Gtk.Widget:
         self.history_view, self.history_store = table(["Zeit", "Ereignis", "Ergebnis"], (str, str, str), expand=1)
@@ -345,8 +376,8 @@ class DeviceWindow(Gtk.Window):
         area = monitor.get_workarea() if monitor else None
         max_h = area.height - 60 if area else 1000     # Platz für Titelleiste/Panel
         max_w = area.width - 40 if area else 1400
-        # Breite: Standard 1000, breiter nur wenn die Übersicht es braucht; Höhe passend zu dieser Breite
-        grid_w = self.info_grid.get_preferred_width()[1] + 60
+        # Breite: Standard 1100, breiter nur wenn die Karten es brauchen; Höhe passend zu dieser Breite
+        grid_w = self.overview_grid.get_preferred_width()[1] + 60
         target_w = min(max(width, grid_w), max_w)
         natural_h = self.get_preferred_height_for_width(target_w)[1]
         self.resize(target_w, min(max(height, natural_h), max_h))
@@ -523,30 +554,41 @@ class DeviceWindow(Gtk.Window):
         run_async(lambda: self.main.virsh.guest_ping(name), done)
 
     def _fill_overview(self) -> None:
-        for child in self.info_grid.get_children():
-            self.info_grid.remove(child)
+        """Alle Karten der Übersicht neu füllen (Zuordnung aus overview.overview_cards)."""
         inv, dev = self.dev.inventory, self.dev
         # Tooltips zu „Grafikkarte …“ / „Speicher-Controller …“ (Text kommt aus overview_rows)
         pci_tips = {k: tip for k, _v, tip in inventory.gpu_rows(inv) + inventory.storage_rows(inv) if tip}
+        state = {k: (v, st) for k, v, st in overview.state_rows(dev)}
         guest_agent, original = self._overview_context()
-        rows = overview.overview_rows(dev, guest_agent, original.name if original else None)
-        for i, (k, v) in enumerate(rows):
-            key = Gtk.Label(label=k, xalign=0, yalign=0)
-            key.get_style_context().add_class("status-idle")
-            val = Gtk.Label(label=v or "–", xalign=0, selectable=True, wrap=True)
-            if k in pci_tips:
-                val.set_tooltip_text(pci_tips[k])
-            if k == "Zwilling von" and dev.is_vm and original is not None:     # anklickbar → Gerät öffnen
-                val = Gtk.Label(xalign=0)
-                val.set_markup(f'<a href="geraet">{GLib.markup_escape_text(original.name)}</a>')
-                val.set_tooltip_text("Gerätefenster des Originals öffnen")
-                val.connect("activate-link", lambda _l, _u, o=original: (self.main.open_device(o), True)[1])
-            self.info_grid.attach(key, 0, i, 1, 1)
-            self.info_grid.attach(val, 1, i, 1, 1)
-        self._key_row(len(rows))
-        self._warranty_row(len(rows) + 1)
-        self._bitlocker_row(len(rows) + 2)
-        self.info_grid.show_all()
+        for name, rows in overview.overview_cards(dev, guest_agent, original.name if original else None):
+            grid = self.card_grids[name]
+            for child in grid.get_children():
+                grid.remove(child)
+            row = 0
+            for k, v in rows:
+                if k == "Windows-Schlüssel":
+                    self._key_row(grid, row)
+                    row += 1 + self._bitlocker_row(grid, row + 1)
+                    continue
+                if k == "Garantie bis":
+                    self._warranty_row(grid, row)
+                elif name == overview.CARD_STATE and k in state:
+                    val = Gtk.Label(xalign=0, selectable=True, wrap=True, max_width_chars=40)
+                    val.set_markup(f'<span foreground="{hwreport.COLOR[state[k][1]]}" weight="bold">{esc(v)}</span>')
+                    attach_row(grid, row, k, val)
+                elif k == "Zwilling von" and dev.is_vm and original is not None:     # anklickbar → Gerät öffnen
+                    val = Gtk.Label(xalign=0)
+                    val.set_markup(f'<a href="geraet">{GLib.markup_escape_text(original.name)}</a>')
+                    val.set_tooltip_text("Gerätefenster des Originals öffnen")
+                    val.connect("activate-link", lambda _l, _u, o=original: (self.main.open_device(o), True)[1])
+                    attach_row(grid, row, k, val)
+                else:
+                    val = info_label(v or "–")
+                    if k in pci_tips:
+                        val.set_tooltip_text(pci_tips[k])
+                    attach_row(grid, row, k, val)
+                row += 1
+            grid.show_all()
 
     def _overview_context(self) -> tuple[bool, devices.Device | None]:
         """(Gastagent aktiv, Originalgerät bei VM-Zwilling) – für Anzeige und PDF gleich."""
@@ -575,26 +617,25 @@ class DeviceWindow(Gtk.Window):
 
     # ---------- BitLocker-Schlüssel ----------
 
-    def _bitlocker_row(self, row: int) -> None:
-        """„BitLocker-Schlüssel hinterlegt: ja/nein“ – nur bei BitLocker laut Inventar oder hinterlegtem Schlüssel.
-        Der Schlüssel selbst wird nie angezeigt; der Stand kommt vom Root-Helfer (im Hintergrund)."""
+    def _bitlocker_row(self, grid: Gtk.Grid, row: int) -> bool:
+        """„BitLocker-Schlüssel hinterlegt: ja/nein“ – nur bei BitLocker laut Inventar oder hinterlegtem Schlüssel
+        (True = Zeile gezeigt). Der Schlüssel selbst wird nie angezeigt; der Stand kommt vom Root-Helfer."""
         state = getattr(self, "_bl_state", None)          # None = noch nicht gefragt, bool, str = Fehler
         if state is None and not getattr(self, "_bl_busy", False) and bitlocker_keys.available():
             self._bl_query()
         parts = bitlocker_keys.inventory_partitions(self.dev.inventory)
         if not parts and state is not True:
-            return
-        label = Gtk.Label(label="BitLocker-Schlüssel hinterlegt", xalign=0, yalign=0.5)
-        label.get_style_context().add_class("status-idle")
-        self.info_grid.attach(label, 0, row, 1, 1)
-        box = Gtk.Box(spacing=6)
+            return False
+        column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         if not bitlocker_keys.available():
             text = "nein – Root-Helfer fehlt (install.sh erneut ausführen)"
         elif isinstance(state, str):
             text = f"unbekannt ({state})"
         else:
             text = {True: "ja", False: "nein", None: "wird gelesen …"}[state]
-        box.pack_start(Gtk.Label(label=text, xalign=0, selectable=True), False, False, 0)
+        column.pack_start(info_label(text), False, False, 0)
+        box = Gtk.Box(spacing=6)
+        column.pack_start(box, False, False, 0)
         add = Gtk.Button(label="Schlüssel hinterlegen …")
         add.set_tooltip_text("Wiederherstellungsschlüssel (48 Ziffern) für eine BitLocker-Partition speichern – nur "
                              "root-lesbar auf dem Server, nie in Export, Inventar oder Verlauf. Damit sichern "
@@ -607,7 +648,8 @@ class DeviceWindow(Gtk.Window):
         remove.set_sensitive(state is True)
         remove.connect("clicked", lambda _b: self._bl_remove())
         box.pack_start(remove, False, False, 0)
-        self.info_grid.attach(box, 1, row, 1, 1)
+        attach_row(grid, row, "BitLocker-Schlüssel hinterlegt", column)
+        return True
 
     def _bl_query(self) -> None:
         self._bl_busy = True
@@ -954,17 +996,14 @@ class DeviceWindow(Gtk.Window):
             return
         self.main.set_netboot(self.dev, switch.get_active(), self)
 
-    def _key_row(self, row: int) -> None:
+    def _key_row(self, grid: Gtk.Grid, row: int) -> None:
         """Windows-Produktschlüssel: maskiert, auf Wunsch anzeigen/kopieren, von Hand hinterlegen."""
         key, source = self.dev.windows_key
-        label = Gtk.Label(label="Windows-Schlüssel", xalign=0, yalign=0.5)
-        label.get_style_context().add_class("status-idle")
-        self.info_grid.attach(label, 0, row, 1, 1)
+        column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)    # Knöpfe unter dem Text: halbe Breite
+        text = info_label(overview.key_text(self.dev), mono=True)
+        column.pack_start(text, False, False, 0)
         box = Gtk.Box(spacing=6)
-        text = Gtk.Label(label=f"{devices.mask_key(key)}  ({source})" if key else "keiner bekannt", xalign=0,
-                         selectable=True)
-        text.get_style_context().add_class("monospace")
-        box.pack_start(text, False, False, 0)
+        column.pack_start(box, False, False, 0)
         if key:
             show = Gtk.ToggleButton(label="Anzeigen")
             show.connect("toggled", lambda b: text.set_text(
@@ -978,14 +1017,11 @@ class DeviceWindow(Gtk.Window):
                                 "aus dem BIOS); leer lassen = löschen")
         change.connect("clicked", lambda _b: self._edit_key())
         box.pack_start(change, False, False, 0)
-        self.info_grid.attach(box, 1, row, 1, 1)
+        attach_row(grid, row, "Windows-Schlüssel", column)
 
-    def _warranty_row(self, row: int) -> None:
+    def _warranty_row(self, grid: Gtk.Grid, row: int) -> None:
         """Garantie: Datum (gelb ≤ 90 Tage, rot abgelaufen), Abfragen beim Hersteller, „Garantie bis“ von Hand."""
         w = self.dev.warranty
-        label = Gtk.Label(label="Garantie bis", xalign=0, yalign=0)
-        label.get_style_context().add_class("status-idle")
-        self.info_grid.attach(label, 0, row, 1, 1)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         level, text = warranty.status(w)
         line = Gtk.Box(spacing=8)
@@ -1019,7 +1055,7 @@ class DeviceWindow(Gtk.Window):
         hand.connect("clicked", lambda _b: self._edit_warranty())
         buttons.pack_start(hand, False, False, 0)
         box.pack_start(buttons, False, False, 0)
-        self.info_grid.attach(box, 1, row, 1, 1)
+        attach_row(grid, row, "Garantie bis", box)
 
     def _edit_warranty(self) -> None:
         w = self.dev.warranty
@@ -1060,11 +1096,12 @@ class DeviceWindow(Gtk.Window):
             parts = ", ".join(f"{p['name']} {p.get('fstype') or '?'} {fmt.size(p.get('size'))}"
                               for p in disk.get("partitions", []))
             locked = devices.is_protected(self.dev, disk)
+            tip = (f"Seriennummer: {disk.get('serial') or '–'}\nPartitionen: {parts or 'leer'}\n"
+                   f"Temperatur: {str(sm['temperature']) + ' °C' if sm.get('temperature') else '–'}\n\n"
+                   + (PROTECTED_TIP if locked else "Rechtsklick: Geschützt (nie als Ziel)"))
             self.disk_store.append(["🔒" if locked else "", disk.get("name", ""), disk.get("model", ""),
-                                    disk.get("serial", ""), fmt.size(disk.get("size")), parts or "leer", health,
-                                    str(sm.get("power_on_hours") or "–"),
-                                    f"{sm['temperature']} °C" if sm.get("temperature") else "–",
-                                    PROTECTED_TIP if locked else "Rechtsklick: Geschützt (nie als Ziel)", i])
+                                    fmt.size(disk.get("size")), health, str(sm.get("power_on_hours") or "–"),
+                                    GLib.markup_escape_text(tip), i])
 
     def _on_disk_button(self, view, event) -> bool:
         if event.button != 3:
@@ -1074,7 +1111,7 @@ class DeviceWindow(Gtk.Window):
             return False
         view.get_selection().select_path(hit[0])
         disks = self.dev.inventory.get("disks") or []
-        index = self.disk_store[hit[0]][10]
+        index = self.disk_store[hit[0]][7]
         if index >= len(disks):
             return True
         disk = disks[index]

@@ -80,6 +80,82 @@ def sheet_rows(dev: devices.Device, guest_agent: bool = False, twin_name: str | 
                                                          ("Garantie bis", warranty.describe(dev.warranty))]
 
 
+CARD_DEVICE, CARD_WINDOWS, CARD_STATE, CARD_NETWORK = "Gerät", "Windows", "Zustand", "Netzwerk & Kennung"
+# Reihenfolge innerhalb der Karten; „Grafikkarte“, „Speicher-Controller“, „Akku“ gelten auch mit Nummer/Name dahinter
+CARD_LABELS = {
+    CARD_DEVICE: ("Virtuelle Maschine", "Zwilling von", "Hersteller", "Modell", "Seriennummer", "Gehäuse", "Mainboard",
+                  "BIOS", "Prozessor", "Arbeitsspeicher", "Grafikkarte", "Speicher-Controller", "Akku", "Starttasten"),
+    CARD_WINDOWS: ("Betriebssystem", "Computername", "Windows-Schlüssel", "Windows 11", "TPM / Start"),
+    CARD_NETWORK: ("Netzwerk", "Letzte IP", "Zuletzt verbunden", "Erstmals erfasst", "Inventar vom", "System-UUID",
+                   "Geräte-ID"),
+}
+DISK_TEMP_WARN, DISK_TEMP_FAIL = 55, 65        # °C einer Disk: Warnung bzw. Fehler in der Karte Zustand
+STATE_SYMBOL = {hwreport.OK: "✓", hwreport.WARN: "⚠", hwreport.FAIL: "✖", hwreport.SKIP: "–"}
+
+
+def _card_place(label: str) -> tuple[str, int]:
+    """(Karte, Stelle) einer Bezeichnung; Unbekanntes ans Ende der Karte Gerät, damit nichts verschwindet."""
+    for card, labels in CARD_LABELS.items():
+        for i, known in enumerate(labels):
+            if label == known or label.startswith(known + " "):
+                return card, i
+    return CARD_DEVICE, len(CARD_LABELS[CARD_DEVICE])
+
+
+def last_test(dev: devices.Device) -> tuple[str, str]:
+    """(Text, Status) des neuesten gespeicherten Hardwaretests, z. B. „✖ Fehler – CPU unter Last (13.04.2026)“."""
+    reports = dev.hwtests or []
+    if not reports:
+        return "kein Test gespeichert", hwreport.SKIP
+    latest = reports[0]
+    st = hwreport.overall(latest)
+    worst = next((r.get("title", "") for r in latest.get("results") or []
+                  if st in (hwreport.FAIL, hwreport.WARN) and hwreport.result_status(r) == st), "")
+    when = fmt.short_date(hwreport.report_time(latest))
+    return (f"{STATE_SYMBOL[st]} {hwreport.OVERALL_LABEL[st]}" + (f" – {worst}" if worst else "")
+            + (f" ({when})" if when else "")), st
+
+
+def smart_summary(inv: dict | None) -> tuple[str, str]:
+    """(Text, Status) über alle Disks laut Inventar, schlechtester Wert zuerst, z. B. „✓ SMART OK · 24 °C“."""
+    disks = (inv or {}).get("disks") or []
+    smart = [(d.get("name", ""), d.get("smart") or {}) for d in disks]
+    failed = [name for name, sm in smart if sm.get("passed") is False]
+    temps = [(sm["temperature"], name) for name, sm in smart if isinstance(sm.get("temperature"), (int, float))]
+    hottest = max(temps) if temps else None
+    temp = f" · {hottest[0]:.0f} °C" if hottest else ""
+    if failed:
+        return f"✖ SMART-Fehler: {', '.join(failed)}{temp}", hwreport.FAIL
+    if hottest and hottest[0] >= DISK_TEMP_FAIL:
+        return f"✖ zu heiss: {hottest[1]}{temp}", hwreport.FAIL
+    if not any(sm.get("passed") for _name, sm in smart):
+        return ("keine Disk im Inventar" if not disks else "SMART unbekannt") + temp, hwreport.SKIP
+    if hottest and hottest[0] >= DISK_TEMP_WARN:
+        return f"⚠ SMART OK · warm: {hottest[1]}{temp}", hwreport.WARN
+    return f"✓ SMART OK{temp}", hwreport.OK
+
+
+def state_rows(dev: devices.Device) -> list[tuple[str, str, str]]:
+    """Karte Zustand: (Bezeichnung, Text, Status) – Status als hwreport.OK/WARN/FAIL/SKIP für die Farbe."""
+    return [("Letzter Test", *last_test(dev)), ("Disk", *smart_summary(dev.inventory))]
+
+
+def overview_cards(dev: devices.Device, guest_agent: bool = False,
+                   twin_name: str | None = None) -> list[tuple[str, list[tuple[str, str]]]]:
+    """Reiter Übersicht als Karten: [(Karte, [(Bezeichnung, Text)])] aus overview_rows plus Windows-Schlüssel,
+    Garantie (letzte Zeile der Karte Gerät) und Zustand. BitLocker fügt die Oberfläche nach dem Schlüssel ein."""
+    placed: dict[str, list[tuple[int, int, tuple[str, str]]]] = {card: [] for card in CARD_LABELS}
+    rows = overview_rows(dev, guest_agent, twin_name) + [("Windows-Schlüssel", key_text(dev))]
+    for n, (label, text) in enumerate(rows):
+        card, place = _card_place(label)
+        placed[card].append((place, n, (label, text)))
+    cards = {card: [row for _p, _n, row in sorted(items)] for card, items in placed.items()}
+    cards[CARD_DEVICE].append(("Garantie bis", warranty.describe(dev.warranty)))
+    state = [(label, text) for label, text, _st in state_rows(dev)]
+    return [(CARD_DEVICE, cards[CARD_DEVICE]), (CARD_WINDOWS, cards[CARD_WINDOWS]), (CARD_STATE, state),
+            (CARD_NETWORK, cards[CARD_NETWORK])]
+
+
 def disk_rows(dev: devices.Device) -> list[tuple[str, str, str, str, str]]:
     """(Disk, Modell, Grösse, Seriennummer, Schutz) – wie in der Karte Disks der Übersicht."""
     return [(disk.get("name", ""), disk.get("model", ""), fmt.size(disk.get("size")), disk.get("serial", ""),

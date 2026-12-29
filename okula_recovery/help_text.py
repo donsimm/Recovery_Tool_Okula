@@ -259,9 +259,22 @@ Doppelklick auf ein Gerät öffnet sein Fenster.
     bei einer ausgeschalteten VM <i>Einschalten</i>.
 
 Sechs Reiter; Reiter mit mehreren Teilen haben oben einen Umschalter für die Unterbereiche:
-•  <i>Übersicht</i>: Hersteller, Modell, Seriennummer, Starttasten, Prozessor, Arbeitsspeicher, Grafikkarte,
-    Windows 11, Garantie bis, Windows-Schlüssel, bei BitLocker <i>BitLocker-Schlüssel hinterlegt</i>
-    (Kapitel <i>Datei-Backup</i>).
+•  <i>Übersicht</i>: Karten in zwei Spalten, alles Wichtige auf einen Blick (bei viel Inhalt scrollt der Reiter als
+    Ganzes):
+    –  <b>Gerät</b> (links): Hersteller, Modell, Seriennummer, Gehäuse, Mainboard, BIOS, Prozessor,
+        Arbeitsspeicher, Grafikkarte, Speicher-Controller, Akkus, Starttasten und <i>Garantie bis</i> mit
+        <i>Beim Hersteller abfragen</i> und <i>Von Hand …</i>; bei einer VM zuerst <i>Virtuelle Maschine</i>.
+    –  <b>Windows</b>: Betriebssystem, Computername, Windows-Schlüssel (<i>Anzeigen</i>, <i>Kopieren</i>,
+        <i>Ändern …</i>), bei BitLocker <i>BitLocker-Schlüssel hinterlegt</i> (Kapitel <i>Datei-Backup</i>),
+        Windows 11, TPM / Start.
+    –  <b>Zustand</b>: <i>Letzter Test</i> – Urteil und Datum des neuesten gespeicherten Hardwaretests (grün in
+        Ordnung, gelb Hinweise, rot Fehler; sonst „kein Test gespeichert“); <i>Disk</i> – SMART aller Disks, der
+        schlechteste Wert zuerst, mit der höchsten Temperatur (gelb ab 55 °C, rot ab 65 °C oder bei SMART-Fehler).
+    –  <b>Netzwerk &amp; Kennung</b>: Netzwerkkarten, Letzte IP, Zuletzt verbunden, Erstmals erfasst, Inventar vom,
+        System-UUID, Geräte-ID.
+    –  <b>Disks</b> (unten links): 🔒, Disk, Modell, Grösse, SMART, Stunden; Seriennummer, Partitionen und
+        Temperatur im Tooltip der Zeile. Rechtsklick → <i>Geschützt (nie als Ziel)</i>.
+    –  <b>Notizen</b> (unten rechts): freier Text, wird beim Verlassen des Felds gespeichert.
     <i>Als PDF …</i> (unten rechts) speichert die Übersicht samt Disks als PDF-Datenblatt (A4) – z. B. zum Ablegen
     beim Gerät oder für den Hersteller-Support; der Windows-Schlüssel steht darin nur maskiert. Das Datenblatt enthält
     auch die Notizen und – falls vorhanden – die Hardwaretests (alle gespeicherten kurz, den neuesten im Detail).
