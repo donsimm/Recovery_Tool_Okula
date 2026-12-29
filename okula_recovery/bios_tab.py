@@ -1,4 +1,4 @@
-"""Reiter „BIOS“ im Gerätefenster: lesen, beim Gerät speichern, mit einem anderen Gerät vergleichen,
+"""Unterbereich „BIOS“ im Gerätefenster (Reiter „Hardware & BIOS“): lesen, beim Gerät speichern, mit einem anderen Gerät vergleichen,
 als CSV speichern und – wo das Modell es unter Linux erlaubt – einzelne Einstellungen ändern."""
 
 from __future__ import annotations

@@ -93,7 +93,7 @@ class CopyDialog(Gtk.Dialog):
         self.bar.set_fraction(1.0)
         found = clonezilla_images(nasfiles.resolve(self.root, self.rel), result)
         self.bar.set_text(f"Fertig – {len(result)} {'Eintrag' if len(result) == 1 else 'Einträge'} kopiert")
-        self.file.set_text(f"Clonezilla-Image erkannt: {', '.join(found)} – steht jetzt im Reiter „Images“"
+        self.file.set_text(f"Clonezilla-Image erkannt: {', '.join(found)} – steht jetzt im Reiter „Images & OS“"
                            if found else "")
         self.on_done(result)
         return False

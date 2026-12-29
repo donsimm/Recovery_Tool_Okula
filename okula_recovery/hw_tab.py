@@ -1,4 +1,4 @@
-"""Reiter „Hardware-Test“ im Gerätefenster: Schnelltest / Gründlich starten, Ergebnisse ansehen,
+"""Unterbereich „Hardware-Test“ im Gerätefenster (Reiter „Hardware & BIOS“): Schnelltest / Gründlich starten, Ergebnisse ansehen,
 PDF-Prüfprotokoll speichern."""
 
 from __future__ import annotations
@@ -143,7 +143,7 @@ class HwTab(Gtk.Box):
                                     buttons=Gtk.ButtonsType.OK_CANCEL, text="Gründlichen Hardware-Test starten?")
             dlg.format_secondary_text("Dauert je nach Disk 1–3 Stunden (HDD länger). Das Gerät bleibt so lange im Agent; "
                                       "andere Aufträge auf den gewählten Disks warten. Abbrechen geht jederzeit im "
-                                      "Reiter Aufträge.")
+                                      "Reiter „Aufträge & Verlauf“.")
             answer = dlg.run()
             dlg.destroy()
             if answer != Gtk.ResponseType.OK:

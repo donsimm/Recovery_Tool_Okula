@@ -1,4 +1,4 @@
-"""Reiter „Snapshots“ im Gerätefenster einer VM: Liste, erstellen, zurück, löschen."""
+"""Unterbereich „Snapshots“ im Gerätefenster einer VM (Reiter „Images & Backups“): Liste, erstellen, zurück, löschen."""
 
 from __future__ import annotations
 

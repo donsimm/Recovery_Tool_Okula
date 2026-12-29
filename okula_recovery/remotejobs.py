@@ -17,7 +17,7 @@ LETTERS_PARAM = (f"Laufwerksbuchstaben zur Option {wintweaks.DRIVE_LETTERS}: Bez
 # Art → (Feld, Pflicht, erlaubte Werte); Reihenfolge = Anzeige in Fehlermeldungen
 FIELDS: dict[str, list[tuple[str, bool, str]]] = {
     "restore": [
-        ("image", True, "Pfad wie im Reiter Images (relativ zum NAS oder absolut) – Liste: images"),
+        ("image", True, "Pfad wie im Reiter Images & OS (relativ zum NAS oder absolut) – Liste: images"),
         ("target", True, "Zieldisk, z. B. sda oder /dev/sda"),
         ("source_disk", False, "nur Clonezilla mit mehreren Disks: Quelldisk, z. B. sda"),
         ("verify", False, "ja|nein (Standard ja: Image vorher prüfen)"),

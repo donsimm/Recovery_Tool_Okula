@@ -141,6 +141,32 @@ ohne Fehler). Noch nicht geprüft daraus: Zurückspielen mit *Danach anpassen*, 
 - [ ] `ctl ui tree Hauptfenster`: Reiter heissen „Geräte“, „Images & OS“, „Backups“, „NAS-Dateien“;
       `ctl ui tab`, `ctl ui menu` (Menü Gerät und Rechtsklick in der Geräteliste) und `ctl ui click` funktionieren.
 
+### Ä-062 – Gerätefenster aufgeräumt (29.12.2026)
+- [ ] Kopf: LED, Name gross (kein Eingabefeld mehr), Plakette „● verbunden“ (grün) / „● nicht verbunden“ (rot),
+      bei VMs „● VM läuft“ (grün) / „● VM aus“ (grau); daneben grau die IP (und was läuft) bzw. „zuletzt verbunden …“;
+      darunter Kurzdaten OS · Modell · CPU · RAM · Disks; bei VMs mit Gastagent das Kennzeichen „Gastagent: …“.
+- [ ] „Umbenennen …“: Name ändern, Kopf, Fenstertitel und Geräteliste zeigen den neuen Namen; Abbrechen ändert nichts.
+- [ ] Keine Knopfzeilen mehr (weder Aktionsknöpfe noch Neustart/Herunterfahren noch VM-Leiste).
+- [ ] „Aktionen ▾“: gleiche Gruppen und Freigaben wie „Aktionen ▾“ im Hauptfenster (getrenntes, verbundenes Gerät,
+      VM, Demo-Gerät); darunter „Ordner senden mit Vorlage“; bei VMs Gruppe „Virtuelle Maschine“ (Einschalten,
+      Einschalten und Agent starten, Von ISO starten …, Bildschirm, Ausschalten …, Hardware ändern …, VM löschen …);
+      bei echten Geräten „VM mit dieser Hardware erstellen …“ (ausgegraut mit Grund ohne Inventar); Freigaben ändern
+      sich nach Verbinden/Trennen ohne Neuöffnen.
+- [ ] Hinweisbalken gelb nur bei getrenntem Gerät: „Einschalten (Wake-on-LAN)“ weckt das Gerät, „Einschalten und
+      Agent starten“ merkt den Agent vor; ohne Kabel-MAC beide ausgegraut mit Grund. VM aus: „VM ist ausgeschaltet.“
+      mit „Einschalten“. Verbunden bzw. VM läuft: kein Balken. Demo-Gerät: nie ein Balken.
+- [ ] Sechs Reiter Übersicht · Aufträge & Verlauf · Images & Backups · Hardware & BIOS · Netzwerkstart ·
+      Automatisierung; beim Öffnen „Übersicht“ gewählt; Snapshots nur bei VMs (Images & Backups → Snapshots).
+- [ ] Übersicht: Inventar und „Als PDF …“, darunter Karten „Disks“ (Rechtsklick „Geschützt (nie als Ziel)“,
+      Spaltenbreiten bleiben gemerkt) und „Notizen“ (speichert beim Verlassen); alles zusammen scrollbar; Fenster
+      öffnet so hoch wie nötig (höchstens Bildschirmhöhe).
+- [ ] Laden beim Anzeigen: Snapshots beim Wechsel auf den Unterbereich, BIOS liest beim ersten Anzeigen von selbst
+      (verbundenes Gerät ohne gespeichertes BIOS), Netzwerkstart-Protokoll beim Anzeigen und alle 5 s, solange offen.
+- [ ] Auftrag aus dem Hauptfenster starten: Gerätefenster springt auf „Aufträge & Verlauf“ → „Aufträge“;
+      Automatisierung aus dem Hauptfenster öffnet den Reiter „Automatisierung“.
+- [ ] `ctl ui tree <Gerät>`: Reiter und Unterbereiche heissen wie in der Oberfläche (z. B.
+      „Reiter Hardware & BIOS/Reiter BIOS“); `ctl ui tab BIOS`, `ctl ui click`, `ctl ui menu` (Aktionen ▾) funktionieren.
+
 ### 1. Fixes von heute
 - [x] **B-009** (Werkzeugsuche in `imaging.py`): Disk-Image erstellen und zurückspielen funktioniert wie bisher – – ✔ belegt (Sichtung 09.12., siehe TESTS-archiv.md)
   mit bestehendem Agent-Stick und, falls neu erstellt, mit neuem Stick (enthält `systools.py`).

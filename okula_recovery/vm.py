@@ -607,7 +607,7 @@ PROFILE_NOTES = {
 # ---------- VM-Disk beim Zurückspielen vergrössern ----------
 
 GROW_RESERVE_MIN = 10 * GB          # Reserve im Pool beim Vergrössern: 10 % der Image-Daten, mindestens 10 GB
-SNAPSHOTS_BLOCK_GROW = ("Die VM hat Snapshots – zuerst im Reiter „Snapshots“ löschen, dann lässt sich die Disk "
+SNAPSHOTS_BLOCK_GROW = ("Die VM hat Snapshots – zuerst im Gerätefenster unter „Images & Backups“ → „Snapshots“ löschen, dann lässt sich die Disk "
                         "vergrössern.")
 GROW_STEPS = ("VM wird heruntergefahren (1/4)", "Disk wird vergrössert (2/4)", "Agent wird gestartet (3/4)",
               "Zurückspielen (4/4)")

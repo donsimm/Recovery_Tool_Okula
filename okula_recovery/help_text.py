@@ -241,14 +241,24 @@ Einsortieren und umbenennen: Kapitel <i>Geräte verwalten</i>.
 •  <span foreground="#c62828">●</span> rot: Gerät ist nicht verbunden (ausgeschaltet oder ohne Agent).
 
 <b>Gerätefenster</b>
-Doppelklick auf ein Gerät öffnet sein Fenster:
-•  Oben die Knöpfe: Disk-Image erstellen, Image zurückspielen, OS installieren, Backup erstellen,
-    Ordner senden, Windows anpassen (Kapitel <i>Windows anpassen</i>), Software installieren (Kapitel
-    <i>Software installieren</i>), Inventar neu einlesen; rechts die Knöpfe <i>Neustart in Windows</i> und
-    <i>Neustart in den Agent</i> sowie das Symbol <i>Herunterfahren</i> (Ein/Aus-Zeichen).
-•  Oben rechts <i>VM mit dieser Hardware erstellen …</i>: virtuelle Maschine mit der Hardware des Geräts
-    (Kapitel <i>Virtuelle Maschinen</i>, Abschnitt „Digitaler Zwilling“).
-•  <i>Aufträge</i>: was gerade läuft, mit Fortschritt und Log.
+Doppelklick auf ein Gerät öffnet sein Fenster.
+•  Kopf: Name, Plakette <i>● verbunden</i> (grün) bzw. <i>● nicht verbunden</i> (rot), bei VMs <i>● VM läuft</i>
+    bzw. <i>● VM aus</i>; daneben die IP oder „zuletzt verbunden …“, darunter die Kurzdaten (Betriebssystem,
+    Modell, Prozessor, RAM, Disks).
+•  <i>Umbenennen …</i> ändert die Bezeichnung des Geräts.
+•  <i>Aktionen ▾</i>: dasselbe Menü wie <i>Aktionen ▾</i> im Hauptfenster – Disk-Image erstellen, Backup
+    erstellen, Image zurückspielen, Backup zurückspielen, OS installieren, Windows anpassen (Kapitel
+    <i>Windows anpassen</i>), Software installieren (Kapitel <i>Software installieren</i>), Ordner senden,
+    <i>Neustart in Windows</i>, <i>Neustart in den Agent</i>, Herunterfahren und Inventar neu einlesen.
+    Darunter <i>Ordner senden mit Vorlage</i>, bei VMs die Gruppe <i>Virtuelle Maschine</i> (Einschalten,
+    Bildschirm, Ausschalten, Hardware ändern, VM löschen …) und bei echten Geräten
+    <i>VM mit dieser Hardware erstellen …</i> (Kapitel <i>Virtuelle Maschinen</i>, Abschnitt „Digitaler Zwilling“).
+    Gesperrte Einträge sind ausgegraut, der Tooltip nennt den Grund.
+•  Gelber Hinweisbalken, solange das Gerät nicht verbunden ist: <i>Einschalten (Wake-on-LAN)</i> und
+    <i>Einschalten und Agent starten</i> (ausgegraut mit Grund, wenn z. B. keine Kabel-Netzwerkkarte bekannt ist);
+    bei einer ausgeschalteten VM <i>Einschalten</i>.
+
+Sechs Reiter; Reiter mit mehreren Teilen haben oben einen Umschalter für die Unterbereiche:
 •  <i>Übersicht</i>: Hersteller, Modell, Seriennummer, Starttasten, Prozessor, Arbeitsspeicher, Grafikkarte,
     Windows 11, Garantie bis, Windows-Schlüssel, bei BitLocker <i>BitLocker-Schlüssel hinterlegt</i>
     (Kapitel <i>Datei-Backup</i>).
@@ -266,16 +276,23 @@ Doppelklick auf ein Gerät öffnet sein Fenster:
     kennt den Controller nicht. <i>keine Laufwerke erkannt</i> bei RAID oder SAS heisst meist: kein Laufwerk
     eingerichtet – Konfiguration im Controller-BIOS prüfen (z. B. Ctrl+R beim Start). Nur lesend, am Controller
     wird nichts geändert.
-•  <i>Disks</i>: die Disks und ihr Zustand (SMART). Rechtsklick auf eine Disk → <i>Geschützt (nie als Ziel)</i>,
+    Darunter die Karten <i>Disks</i> und <i>Notizen</i>; der ganze Reiter scrollt.
+    Karte <i>Disks</i>: die Disks und ihr Zustand (SMART). Rechtsklick auf eine Disk → <i>Geschützt (nie als Ziel)</i>,
     z. B. für das Daten-RAID eines Servers: Die Disk erscheint mit 🔒 und wird nie als Zieldisk angeboten –
     weder bei <i>Zurückspielen</i>, <i>OS installieren</i>, in der <i>Automatisierung</i> noch über die
     Fernsteuerung. Ein Auftrag darauf bricht ab: „Zieldisk ist geschützt – nichts gelöscht“. Als Quelle
     (Disk-Image, Backup) bleibt sie wählbar. Erkannt wird die Disk an ihrer Seriennummer (sonst Modell und
     Grösse). Schützen geht ohne Rückfrage, Aufheben erst nach Rückfrage.
-•  <i>Images</i> und <i>Backups</i>: alle Sicherungen dieses Geräts.
-•  <i>Netzwerk</i>: Netzwerkstart, Einschalten aus der Ferne (Wake-on-LAN).
+    Karte <i>Notizen</i>: freier Text zum Gerät, gespeichert beim Verlassen des Feldes.
+•  <i>Aufträge &amp; Verlauf</i>: Unterbereich <i>Aufträge</i> (was gerade läuft, mit Fortschritt und Log) und
+    <i>Verlauf</i> (alle Ereignisse des Geräts).
+•  <i>Images &amp; Backups</i>: Unterbereiche <i>Images</i> und <i>Backups</i> mit allen Sicherungen dieses Geräts,
+    bei VMs zusätzlich <i>Snapshots</i>.
+•  <i>Hardware &amp; BIOS</i>: Unterbereiche <i>Hardware-Test</i> und <i>BIOS</i> (Kapitel <i>Hardware-Test</i>
+    und <i>BIOS</i>).
+•  <i>Netzwerkstart</i>: Netzwerkstart, Netzwerkkarten, Einschalten aus der Ferne (Wake-on-LAN),
+    Netzwerkstart-Protokoll.
 •  <i>Automatisierung</i>: das Gerät automatisch neu aufsetzen.
-•  <i>Verlauf</i> und <i>Notizen</i>.
 
 Das Tool erkennt ein Gerät beim nächsten Mal wieder, auch nach Monaten.
 
@@ -295,7 +312,7 @@ Der Stick ist dann nicht mehr nötig.
 2.  Server-IP prüfen und die Debian-Live-ISO wählen. Fehlt sie, auf <i>Herunterladen</i> klicken.
 3.  Auf <i>Vorbereiten</i> klicken. Das dauert einige Minuten. Das Tool bleibt währenddessen bedienbar.
     Ob der Netzwerkstart ein- oder ausgeschaltet ist, prüft das Tool alle 5 Sekunden im Hintergrund.
-4.  Geräte freischalten: Haken setzen. Oder im Gerätefenster unter <i>Netzwerk</i> den Schalter
+4.  Geräte freischalten: Haken setzen. Oder im Gerätefenster unter <i>Netzwerkstart</i> den Schalter
     „Netzwerkstart“ einschalten. Das Zahnrad daneben öffnet die Einstellungen.
 5.  Auf <i>Einschalten</i> klicken.
 Läuft auf dem Server eine Firewall: Ports im Kapitel <i>Erste Schritte</i> freigeben.
@@ -311,7 +328,8 @@ Läuft auf dem Server eine Firewall: Ports im Kapitel <i>Erste Schritte</i> frei
 •  Das Tool verteilt keine IP-Adressen. Das macht weiterhin der Router bzw. DHCP-Server.
 •  Neue Geräte sind nie automatisch freigeschaltet.
 
-<b>Ganz aus der Ferne (Reiter „Netzwerk“ im Gerätefenster):</b>
+<b>Ganz aus der Ferne (Reiter „Netzwerkstart“ im Gerätefenster, bei nicht verbundenem Gerät auch im gelben
+Hinweisbalken):</b>
 •  <i>Einschalten</i>: schaltet ein ausgeschaltetes Gerät über das Netzwerk ein (Wake-on-LAN).
     Im BIOS des Geräts muss Wake-on-LAN eingeschaltet sein.
 •  <i>Netzwerkstart zuerst</i>: Das Gerät fragt bei jedem Start zuerst das Tool.
@@ -321,7 +339,7 @@ Läuft auf dem Server eine Firewall: Ports im Kapitel <i>Erste Schritte</i> frei
 •  <i>Einschalten und Agent starten</i>: beides zusammen. Das Gerät erscheint danach im Tool,
     ohne dass jemand vor Ort sein muss.
 •  Nach Windows-Updates kann die Startreihenfolge zurückgesetzt sein. <i>Prüfen</i> zeigt es an.
-•  <i>Netzwerkstart-Protokoll</i> (unten im Reiter <i>Netzwerk</i>): was der Server in den letzten 6 Stunden
+•  <i>Netzwerkstart-Protokoll</i> (unten im Reiter <i>Netzwerkstart</i> des Gerätefensters): was der Server in den letzten 6 Stunden
     von diesem Gerät gesehen hat – Anfrage (BIOS oder UEFI), Antwort, Bootlader, Kernel, Live-System,
     Agent. Grün = geklappt, rot = Fehler mit Grund. Aktualisiert sich alle 5 Sekunden, solange der
     Reiter offen ist.
@@ -364,7 +382,7 @@ Treffern bleiben aufgeklappt, Ordner ohne Treffer werden ausgeblendet. Feld leer
     Images und Backups auf dem NAS bleiben.
 •  <i>Inventar neu einlesen</i>: Angaben zum Gerät neu holen (zum Beispiel nach einem Disk-Tausch).
 •  <i>Netzwerkstart → Einschalten</i> bzw. <i>Einschalten und Agent starten</i>: Gerät aus der Ferne
-    einschalten (Wake-on-LAN, wie im Reiter <i>Netzwerk</i>). Ausgegraut, wenn es nicht geht – der Grund
+    einschalten (Wake-on-LAN, wie im Reiter <i>Netzwerkstart</i> des Gerätefensters). Ausgegraut, wenn es nicht geht – der Grund
     steht im Tooltip (z. B. schon verbunden, keine Kabel-Netzwerkkarte, „Netzwerkstart zuerst“ fehlt).
 •  <i>Neustart in Windows</i> und <i>Neustart in den Agent</i>: im Knopf <i>Aktionen ▾</i>, im Menü
     <i>Gerät</i>, im Gerätefenster und im Rechtsklick-Menü, mit Rückfrage; nur wenn das Gerät verbunden ist und kein Auftrag
@@ -454,7 +472,7 @@ Bei einer virtuellen Maschine gibt es zwei Wege, als Optionsfelder unter dem Pr�
 •  <i>Image an die kleinere Disk anpassen</i>: wie oben bei <b>Zieldisk kleiner als das Image</b> – nur wählbar,
     wenn die Daten passen.
 Ausgegraut ist ein Weg mit Grund im Prüftext und im Tooltip. Vergrössern geht nicht, solange die VM
-Snapshots hat (zuerst im Reiter <i>Snapshots</i> löschen) oder wenn auf dem Server zu wenig Platz frei ist
+Snapshots hat (zuerst im Gerätefenster unter <i>Images &amp; Backups</i> → <i>Snapshots</i> löschen) oder wenn auf dem Server zu wenig Platz frei ist
 (belegte Daten des Images plus 10 % Reserve, mindestens 10 GB). Die Disk-Datei der VM ist dünn: Vergrössern
 belegt erst Platz, wenn geschrieben wird. Bricht der Auftrag vor dem Zurückspielen ab, bleibt die Disk
 vergrössert, die Daten darauf sind unverändert. Gehen beide Wege nicht, bleibt <i>Zurückspielen</i> gesperrt.
@@ -502,7 +520,8 @@ Anmeldeinformationsverwaltung Einträge liegen, und Remote-Desktop-Dateien (.rdp
 Nach dem Zurückspielen eines Backups steht der Hinweis auch im Auftragsprotokoll.
 
 <b>Zurückspielen oder herunterladen:</b>
-1.  Im Reiter <i>Backups</i> (oder im Gerätefenster) das Backup doppelklicken
+1.  Im Reiter <i>Backups</i> (oder im Gerätefenster unter <i>Images &amp; Backups</i> → <i>Backups</i>) das Backup
+    doppelklicken
     oder Rechtsklick → <i>Zurückspielen / herunterladen …</i>
     Für das gewählte Gerät auch: <i>Gerät → Backup zurückspielen …</i>
 2.  Ziel wählen:
@@ -552,7 +571,7 @@ seinen eigenen Namen, seinen Windows-Schlüssel und auf Wunsch Region Schweiz un
         kein Computername, kein Schlüssel – das kommt beim Zurückspielen dazu.
     •  Oder von Hand (Boot-Stick): beim ersten Einrichtungsbildschirm <b>Ctrl+Shift+F3</b> drücken.
 2.  Updates, Treiber und Programme installieren. Kein Microsoft-Konto, keine Domäne.
-    Bei einer VM vorher einen Snapshot erstellen (Reiter <i>Snapshots</i> → <i>Snapshot erstellen …</i>,
+    Bei einer VM vorher einen Snapshot erstellen (Gerätefenster → <i>Images &amp; Backups</i> → <i>Snapshots</i> → <i>Snapshot erstellen …</i>,
     z. B. „vor Sysprep“) – so lässt sich der Stand vor Sysprep jederzeit zurückholen.
     Desktop-Symbole anordnen, Programme an die Taskleiste heften, Explorer-Ansicht und Hintergrund einstellen –
     einfach am Administrator im Audit-Modus, ohne Skripte. Das Tool übernimmt das beim Zurückspielen für alle
@@ -619,7 +638,8 @@ ein echter PC und startet den Agent über den Netzwerkstart – ohne Stick. Wozu
     freigeschaltet und hat ein vorläufiges Inventar aus dem Profil. Beim ersten Start mit Agent kommt das echte.
 Die Disk ist eine Datei auf der SSD des Servers und wächst mit dem belegten Platz.
 
-<b>Starten und Bedienen</b> – Rechtsklick auf die VM oder Knöpfe im Gerätefenster (Zeile <i>Virtuelle Maschine</i>):
+<b>Starten und Bedienen</b> – Rechtsklick auf die VM oder im Gerätefenster <i>Aktionen ▾</i> → Gruppe
+<i>Virtuelle Maschine</i>:
 •  <i>Einschalten</i>: Die VM startet von ihrer Disk (z. B. Windows). Hatte die Disk noch nie ein System
     (keine Partitionen, im Verlauf keine Installation und kein Zurückspielen), kommt zuerst eine Rückfrage:
     ohne System startet die VM ins UEFI-Menü bzw. meldet „kein Betriebssystem“. Die Knöpfe:
@@ -655,13 +675,13 @@ In der Geräteliste steht der Zustand: <i>aus</i>, <i>läuft</i> oder <i>läuft 
 nach <i>Einschalten und Agent starten</i> einmal über das Netzwerk. Sobald der Agent verbunden ist, gilt wieder
 die Disk. Wohin ein Neustart geht, bestimmt der Knopf: <i>Neustart in Windows</i> bzw. <i>Neustart in den
 Agent</i> – nicht, was vorher vorgemerkt war. Im Gerätefenster,
-Reiter <i>Netzwerk</i>, lässt sich der Agent auch für den nächsten Neustart einer laufenden VM vormerken.
+Reiter <i>Netzwerkstart</i>, lässt sich der Agent auch für den nächsten Neustart einer laufenden VM vormerken.
 Wake-on-LAN und „Netzwerkstart zuerst“ gibt es bei VMs nicht.
 
 <b>Snapshots – Stand der Disk einfrieren und zurückholen</b>
 Wozu: einen Stand festhalten, z. B. „frisch installiert“ oder „vor Sysprep“, und in Sekunden dorthin
 zurückkehren. So lassen sich Master-Bau und Tests beliebig wiederholen, ohne neu zu installieren.
-Gerätefenster der VM → Reiter <i>Snapshots</i>: Liste mit Titel, Datum, <i>Automatisch</i> ja/nein und Grösse;
+Gerätefenster der VM → <i>Images &amp; Backups</i> → <i>Snapshots</i>: Liste mit Titel, Datum, <i>Automatisch</i> ja/nein und Grösse;
 <i>◀ aktueller Stand</i> markiert den Snapshot, auf dem der jetzige Stand aufbaut.
 •  <i>Snapshot erstellen …</i> (nur ausgeschaltet): Titel eingeben (Vorgabe „Snapshot TT.MM. HH:MM“).
     Gesichert wird nur die Disk, ohne Arbeitsspeicher; das dauert Sekunden.
@@ -686,7 +706,7 @@ Beispiel Master-Image: Windows in der VM installieren und einrichten → VM heru
 
 <b>Digitaler Zwilling – VM mit der Hardware eines Geräts</b>
 Wozu: ein Image auf „derselben“ Hardware testen, ohne das echte Gerät anzufassen.
-1.  Gerätefenster eines echten Geräts → <i>VM mit dieser Hardware erstellen …</i> (oben rechts), oder
+1.  Gerätefenster eines echten Geräts → <i>Aktionen ▾</i> → <i>VM mit dieser Hardware erstellen …</i>, oder
     Rechtsklick auf das Gerät. Ausgegraut, solange das Gerät noch kein Inventar hat (einmal mit dem Agent
     verbinden). Nicht für VMs und das Demo-Gerät.
 2.  Die Vorschau zeigt <i>Gerät → VM</i>: <b>✔</b> genau übernommen, <b>~</b> angepasst, <b>✖</b> nicht
@@ -726,8 +746,8 @@ mit <tt>powershell.exe</tt> und <tt>"capture-output":true</tt> führt einen Befe
     (<i>Danach anpassen</i>) ankreuzen oder in der VM von Hand ausführen.
     Installiert werden die virtio-Treiber (darunter VirtIO-Serial für den Kanal) und der Windows-Dienst
     „QEMU Guest Agent“ (qemu-ga); die Gasttools bringen je nach Version weitere Werkzeuge mit.
-3.  Kennzeichen: in der Geräteliste <i>Gastagent</i> neben dem Zustand, im Gerätefenster in der Zeile
-    <i>Virtuelle Maschine</i> <i>Gastagent: antwortet</i> bzw. <i>keine Antwort</i> (alle 30 Sekunden mit
+3.  Kennzeichen: in der Geräteliste <i>Gastagent</i> neben dem Zustand, im Gerätefenster im Kopf neben der
+    Plakette <i>Gastagent: antwortet</i> bzw. <i>keine Antwort</i> (alle 30 Sekunden mit
     <tt>guest-ping</tt> geprüft) und in der Übersicht.
 <b>Entfernen:</b> in Windows unter <i>Einstellungen → Apps</i> „Virtio-win-guest-tools“ (bzw. die Treiber und
 „QEMU guest agent“) deinstallieren – oder zurück zu einem Snapshot von vorher. Danach das Häkchen bei
@@ -838,7 +858,7 @@ für Geräte unterwegs – Programme zum stillen Installieren kommen aus der Sof
 <b>Ablauf:</b>
 1.  Gerät mit dem Agent starten.
 2.  Rechtsklick auf das Gerät → <i>Ordner senden</i> → <i>Software …</i>, <i>Test Files</i> oder <i>Content …</i>
-    (im Gerätefenster der Knopf <i>Ordner senden …</i>).
+    (im Gerätefenster <i>Aktionen ▾</i> → <i>Ordner senden …</i> bzw. <i>Ordner senden mit Vorlage</i>).
 3.  Bei Software und Content die Einträge anhaken und auf <i>Senden</i> klicken. Die Einträge werden im
     Hintergrund vom NAS gelesen (bis dahin „wird gelesen …“); ist der Ordner <i>Verteilen</i> nicht nutzbar
     (NAS weg oder schreibgeschützt), erscheint eine Meldung. Das Häkchen
@@ -872,7 +892,7 @@ beim <b>nächsten Start selbst</b> um. Geht nach einer Installation oder jederze
 <b>Ablauf:</b>
 1.  Gerät mit dem Agent starten (Agent-Stick oder Netzwerkstart). Windows muss ganz heruntergefahren sein.
 2.  Rechtsklick auf das Gerät → <i>Windows anpassen …</i> (auch <i>Gerät → Windows anpassen …</i> oder
-    der Knopf <i>Windows anpassen …</i> im Gerätefenster).
+    im Gerätefenster <i>Aktionen ▾</i> → <i>Windows anpassen …</i>).
 3.  Oben eine <b>Vorlage</b> wählen oder die Häkchen einzeln setzen.
 4.  Auf <i>Senden</i> klicken. Der Auftrag steht in der Auftragsliste, der Verlauf des Geräts nennt die Auswahl.
 5.  Ist der Auftrag fertig, fragt das Tool „Jetzt in Windows neu starten?“: <i>Neustart in Windows</i> oder
@@ -1056,7 +1076,7 @@ installiert – beim ersten bzw. nächsten Windows-Start, als SYSTEM. Die Liste 
 Suchfeld, Spalten Programm, Version, Grösse, Status, darunter die Gesamtgrösse) zeigt nur die Bibliothek und steht
 an vier Stellen:
 •  <b>An einem Gerät mit Windows</b>: Rechtsklick auf das Gerät → <i>Software installieren …</i> (auch
-    <i>Gerät → Software installieren …</i> oder der Knopf <i>Software installieren …</i> im Gerätefenster) –
+    <i>Gerät → Software installieren …</i> oder im Gerätefenster <i>Aktionen ▾</i> → <i>Software installieren …</i>) –
     für ein Windows, das schon läuft (Abschnitt <i>An einem Gerät mit Windows</i>).
 •  <i>OS installieren …</i> (Windows) – auch mit <i>Für Master-Image (Audit-Modus)</i>: dann wird im Audit-Modus
     installiert, die Programme landen im Master-Image (Kapitel <i>Windows / Linux installieren</i>).
@@ -1260,7 +1280,7 @@ Gerät geklappt hat, zeigt nur das Protokoll am Gerät.
     ("Inventar, Garantie, Windows 11", """<big><b>Inventar, Garantie und Windows 11</b></big>
 
 Das Tool liest bei jedem Verbinden die Angaben des Geräts (Inventar).
-Die Angaben stehen im Gerätefenster unter <i>Übersicht</i> und <i>Disks</i>.
+Die Angaben stehen im Gerätefenster unter <i>Übersicht</i> (samt Karte <i>Disks</i>).
 <i>Inventar neu einlesen</i> holt sie neu, zum Beispiel nach einem Disk-Tausch.
 
 <b>Windows 11</b> (<i>Übersicht → Windows 11</i>)
@@ -1292,11 +1312,11 @@ Der Windows-Schlüssel kommt standardmässig nicht mit. Auf Wunsch nur verdeckt 
 
     ("BIOS", """<big><b>BIOS-Einstellungen lesen, vergleichen und ändern</b></big>
 
-Reiter <i>BIOS</i> im Gerätefenster. Das Gerät muss mit dem Agent verbunden sein (neuer Agent-Stick bzw.
+Gerätefenster → <i>Hardware &amp; BIOS</i> → <i>BIOS</i>. Das Gerät muss mit dem Agent verbunden sein (neuer Agent-Stick bzw.
 Netzwerkstart mit dem aktuellen Tool).
 
 <b>Lesen</b>
-1.  Gerätefenster öffnen, Reiter <i>BIOS</i> wählen. Beim ersten Mal liest das Tool von selbst.
+1.  Gerätefenster öffnen, Reiter <i>Hardware &amp; BIOS</i>, Unterbereich <i>BIOS</i> wählen. Beim ersten Mal liest das Tool von selbst.
 2.  Später: <i>BIOS lesen</i>. Der Stand wird beim Gerät gespeichert und bleibt sichtbar, auch wenn das
     Gerät aus ist.
 •  <b>Grundangaben</b> gibt es bei jedem Gerät: BIOS-Version, Boot-Modus (UEFI oder BIOS-Modus), Secure Boot,
@@ -1326,7 +1346,7 @@ Netzwerkstart mit dem aktuellen Tool).
 
     ("Hardware-Test", """<big><b>Hardware prüfen (Hardware-Test)</b></big>
 
-Reiter <i>Hardware-Test</i> im Gerätefenster. Das Gerät muss mit dem Agent verbunden sein (neuer Agent-Stick bzw.
+Gerätefenster → <i>Hardware &amp; BIOS</i> → <i>Hardware-Test</i>. Das Gerät muss mit dem Agent verbunden sein (neuer Agent-Stick bzw.
 Netzwerkstart mit dem aktuellen Tool). Geprüft wird nur lesend: Daten, Windows und BIOS bleiben unverändert.
 
 <b>Test starten</b>
@@ -1408,7 +1428,7 @@ vorbelegt mit „Okula“)
     <tt>C:\\Windows\\System32\\Sysprep\\sysprep.exe /generalize /oobe /shutdown</tt>
     Windows nicht mehr starten, mit dem Agent-Stick <i>Disk-Image erstellen …</i> und das Image als Master
     markieren (Kapitel <i>Master-Image</i>). Das Log des Auftrags nennt diese Schritte ebenfalls.
-•  Bei einer VM vor Sysprep im Reiter <i>Snapshots</i> einen Snapshot erstellen (<i>Snapshot erstellen …</i>).
+•  Bei einer VM vor Sysprep im Gerätefenster unter <i>Images &amp; Backups</i> → <i>Snapshots</i> einen Snapshot erstellen (<i>Snapshot erstellen …</i>).
 •  <i>Windows anpassen</i> ist dabei ausgegraut: Die Einstellungen landeten sonst im Master (nur teilweise
     entfernte Store-Apps lassen Sysprep scheitern, Startskript und Nachlauf liefen erst beim Ausrollen). Beim
     Ausrollen mitgeben: <i>Image zurückspielen</i> → <i>Danach anpassen</i> oder Automatisierung.
@@ -1573,7 +1593,7 @@ Im Zweifel: bis 32 GB <b>FAT32</b>, darüber <b>exFAT</b>.
 •  <i>Mit Nullen überschreiben</i>: alte Daten sind danach sicher weg. Dauert lange.
 •  <i>Vollständiger Test</i>: prüft jeden Block. Dauert sehr lange."""),
 
-    ("Images verwalten", """<big><b>Images und ISOs verwalten (Reiter „Images“)</b></big>
+    ("Images verwalten", """<big><b>Images und ISOs verwalten (Reiter „Images &amp; OS“)</b></big>
 
 Neue Disk-Images landen unter „Nicht einsortiert“. ISOs stehen unter „Betriebssysteme“.
 Alle Aktionen über Rechtsklick.
@@ -1644,7 +1664,7 @@ zum Beispiel nachdem Dateien direkt auf das NAS kopiert wurden."""),
 In der Geräteliste steht bei jedem Gerät ein Balken mit Prozent und Restzeit.
 •  <span background="#2e7d32" foreground="#ffffff"> grün </span>: Der Auftrag läuft.
 •  <span background="#c62828" foreground="#ffffff"> rot </span>: Der Auftrag ist fehlgeschlagen. Daneben steht, bei wie viel Prozent.
-    Den Grund zeigt das Gerätefenster unter <i>Aufträge</i>. Der rote Balken bleibt, bis der nächste Auftrag startet.
+    Den Grund zeigt das Gerätefenster unter <i>Aufträge &amp; Verlauf</i> → <i>Aufträge</i>. Der rote Balken bleibt, bis der nächste Auftrag startet.
 
 <b>Spalte „Auto“ und Status der Automatisierung</b>
 •  Häkchen gesetzt: Die Automatisierung ist eingeschaltet. Beim Setzen erscheint zuerst eine Rückfrage
@@ -1722,7 +1742,7 @@ Damit kommen nur die NAS-Einstellungen mit (ohne Passwort)."""),
 •  Mehrere Aufträge gleichzeitig teilen sich auch ohne Grenze das Netzwerk und das NAS.
 
 <b>Netzwerkstart klappt nicht</b>
-•  Gerätefenster → <i>Netzwerk</i> → <i>Netzwerkstart-Protokoll</i> zeigt, bis wohin der Start kam.
+•  Gerätefenster → <i>Netzwerkstart</i> → <i>Netzwerkstart-Protokoll</i> zeigt, bis wohin der Start kam.
 •  „keine Netzwerkstart-Anfrage“: im BIOS den Netzwerkstart (PXE) einschalten, Kabel prüfen, beim Start
     „Netzwerk“ wählen.
 •  „nicht freigeschaltet“: oben im Reiter den Schalter <i>Netzwerkstart</i> einschalten.
@@ -1787,7 +1807,7 @@ Damit kommen nur die NAS-Einstellungen mit (ohne Passwort)."""),
     Ist es dasselbe Gerät (z. B. anderer USB-Netzwerkadapter), das Gerät neu anschliessen.
 •  Meldung „Zieldisk … nicht eindeutig“: Im Gerät stecken baugleiche Disks ohne Seriennummer. Zum Schutz wird
     nichts gelöscht – das Image von Hand zurückspielen.
-•  Meldung „Zieldisk ist geschützt – nichts gelöscht“: Die Disk ist im Gerätefenster unter <i>Disks</i> als
+•  Meldung „Zieldisk ist geschützt – nichts gelöscht“: Die Disk ist im Gerätefenster unter <i>Übersicht</i> → <i>Disks</i> als
     geschützt markiert. Andere Zieldisk wählen oder dort den Schutz aufheben.
 
 <b>Name oder Windows-Schlüssel wurden nicht gesetzt</b>

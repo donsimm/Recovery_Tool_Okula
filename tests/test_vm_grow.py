@@ -27,7 +27,7 @@ class DecisionTest(unittest.TestCase):
     def test_grow_why(self):
         self.assertEqual(vm.grow_why(0, 500 * GB, 100 * GB), "")
         self.assertEqual(vm.grow_why(2, 500 * GB, 100 * GB), vm.SNAPSHOTS_BLOCK_GROW)
-        self.assertIn("Reiter „Snapshots“ löschen", vm.SNAPSHOTS_BLOCK_GROW)
+        self.assertIn("„Images & Backups“ → „Snapshots“ löschen", vm.SNAPSHOTS_BLOCK_GROW)
         why = vm.grow_why(0, 100 * GB, 100 * GB)
         self.assertIn("Zu wenig Platz", why)
         self.assertIn("frei 100 GB, nötig 110 GB", why)

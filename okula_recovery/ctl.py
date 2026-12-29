@@ -18,7 +18,7 @@ USAGE = """Aufruf: python3 -m okula_recovery.ctl <Befehl> [Argumente] [--json] [
   job cancel <ID>                          Auftrag abbrechen
   job start install|restore <Gerät> --feld wert … | --json '{…}'  [--wait [--timeout s]]
                                            Auftrag starten (ohne Felder: Liste der Felder)
-  images [Ordner]                          Images wie im Reiter Images (Pfade für restore)
+  images [Ordner]                          Images wie im Reiter Images & OS (Pfade für restore)
   isos                                     ISOs mit Editionen (für install)
   templates                                Vorlagen „Windows anpassen“ und Optionsschlüssel
   software                                 Namen der Software-Bibliothek

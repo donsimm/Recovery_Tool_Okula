@@ -174,7 +174,8 @@ class HardwareDialog(Gtk.Dialog):
         if snapshots:                    # Snapshots bauen auf der Grösse auf
             self.disk.set_sensitive(False)
             self.disk.set_tooltip_text(f"Die VM hat {snapshots} Snapshot{'s' if snapshots != 1 else ''} – zum "
-                                       "Vergrössern der Disk zuerst Snapshots löschen (Reiter „Snapshots“)")
+                                       "Vergrössern der Disk zuerst Snapshots löschen (Gerätefenster → Images & Backups → "
+                                       "Snapshots)")
         self.nic = Gtk.ComboBoxText()
         for key, label in NIC_LABELS.items():
             self.nic.append(key, label)
@@ -275,7 +276,7 @@ class IsoDialog(Gtk.Dialog):
         self.ok.get_style_context().add_class("suggested-action")
         self.ok.set_sensitive(False)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
-        box.pack_start(_hint("ISO aus der ISO-Bibliothek auf dem NAS (Reiter „Images“ → Betriebssysteme). Die VM "
+        box.pack_start(_hint("ISO aus der ISO-Bibliothek auf dem NAS (Reiter „Images & OS“ → Betriebssysteme). Die VM "
                              "startet einmal von der ISO; nach dem Ausschalten wieder normal. Windows-ISOs verlangen beim Start "
                              "innert weniger Sekunden einen Tastendruck – vorher „Bildschirm“ öffnen."), False, False, 0)
         self.store = Gtk.ListStore(str, str, str, str)

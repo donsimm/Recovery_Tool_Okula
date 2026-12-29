@@ -81,7 +81,7 @@ def sheet_rows(dev: devices.Device, guest_agent: bool = False, twin_name: str | 
 
 
 def disk_rows(dev: devices.Device) -> list[tuple[str, str, str, str, str]]:
-    """(Disk, Modell, Grösse, Seriennummer, Schutz) – wie im Reiter Disks."""
+    """(Disk, Modell, Grösse, Seriennummer, Schutz) – wie in der Karte Disks der Übersicht."""
     return [(disk.get("name", ""), disk.get("model", ""), fmt.size(disk.get("size")), disk.get("serial", ""),
              "geschützt" if devices.is_protected(dev, disk) else "")
             for disk in (dev.inventory or {}).get("disks") or []]
