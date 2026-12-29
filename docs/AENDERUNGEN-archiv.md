@@ -3,6 +3,311 @@
 Ältere Einträge aus [AENDERUNGEN.md](AENDERUNGEN.md) „✅ Erledigt – Änderungsprotokoll“, neueste zuoberst.
 Agenten lesen diese Datei nicht ganz, sondern suchen gezielt (`grep -n "<ID>"`).
 
+### 10.12.2026
+- **Ä-059 – Automatisierung sichert OneDrive mit** (Von: Dominik, Rückfrage zu Ä-055; Prompt
+  [Ä-059](prompts/Ä-059-automatisierung-onedrive.md); Agent opus, $0.65). Backup „Benutzerdaten“ der Automatisierung
+  immer inkl. „OneDrive (lokale Kopie)“ (`automation.BACKUP_CATEGORIES`), damit bei Known Folder Move Desktop/Dokumente/
+  Bilder nicht fehlen; Datei-Backup-Dialog (`DEFAULT_CATEGORIES`) unverändert. Beschriftung, Tooltip, Rückfrage, Hilfe,
+  Test. Okuli: Diff, 1282 Tests mit Bildschirm. Am Gerät ungeprüft.
+- **Ä-055 / Ä-057 / Ä-058 – Hinweise OneDrive, lokales Konto, gespeicherte Kennwörter** (Von: Dominik, HP ProBook
+  Daniel; Prompt [Ä-055-057-058](prompts/Ä-055-057-058-hinweise-konto-backup.md); Agent opus, $3.43).
+  **Ä-057:** „Lokales Konto anlegen (kein Microsoft-/Firmenkonto)“ in OS installieren, Boot-Stick, Image zurückspielen
+  (Anpassen) und Automatisierung, grauer Hinweis Firmenkonto (Entra ID); Zusammenfassung „Konto: lokal „Name““ bzw.
+  „Konto: bei der Einrichtung wählen“; `winunattend`-Logik unverändert. **Ä-055:** Datei-Backup prüft Windows-Benutzer
+  (vorhandene Agent-Befehle `browse`/`estimate`): Desktop/Dokumente/Bilder fehlt oder leer und `OneDrive - *` vorhanden,
+  „OneDrive (lokale Kopie)“ nicht angehakt → rote ⚠-Zeile mit Knopf „OneDrive mitsichern“; fester Hinweis „nur lokal
+  vorhandene Dateien“. **Ä-058:** Hinweis „Gespeicherte Kennwörter … werden nicht übernommen – vorher notieren“ im
+  Datei-Backup, bei OS installieren und Image zurückspielen, Zeile im Protokoll nach dem Zurückspielen eines
+  Datei-Backups; Backup-Dialog nennt je Benutzer Dateien unter `Credentials` und `.rdp`-Dateien (Desktop/Dokumente).
+  Kein neuer Agent-Stick. Okuli: Diff, 1281 Tests mit Bildschirm, GTK-Import. Am Gerät ungeprüft.
+- **I-047 – Disks schützen (nie als Ziel)** (Von: Dominik, XI-M2 Master 1 mit Video-RAID; Prompt
+  [I-047](prompts/I-047-disks-schuetzen.md); Agent opus, $2.71). Gerätefenster, Reiter Disks: Rechtsklick „Geschützt
+  (nie als Ziel)“, Spalte 🔒; Aufheben mit Rückfrage, beides im Verlauf. Gespeichert als `protected_disks` (Kennung wie
+  `disk_key`: Serie, sonst Modell|Grösse). Image zurückspielen/OS installieren blenden geschützte Disks aus,
+  Automatisierung meldet „Zieldisk ist geschützt“, Fernsteuerung lehnt ab. Harte Prüfung im `JobManager` vor jedem
+  schreibenden Auftrag (restore/install/linux) und in der Automatisierung. Kein neuer Agent-Stick. Okuli: Diff, 1262 Tests
+  mit Bildschirm. Am Gerät ungeprüft.
+- **I-048 – Windows anpassen: Laufwerksbuchstaben nach Volume-Bezeichnung** (Von: Dominik, XI-M2 „Content“ = D:; Prompt
+  [I-048](prompts/I-048-laufwerksbuchstaben.md); Agent opus, $2.09). Neue Option „Laufwerksbuchstaben zuordnen“ (Betrieb)
+  mit Zeilen `Bezeichnung=Buchstabe` (D–Z, geprüft); belegt ein anderes Volume den Buchstaben, weicht es auf den nächsten
+  freien aus. In keiner Vorlage; auch in Automatisierung und Fernsteuerung (`letters`). Okuli: Rebase auf I-047, 1274
+  Tests mit Bildschirm. Am echten Windows ungeprüft.
+- **I-046 – Speicher-/RAID-Controller im Inventar** (Von: Dominik, XI-M2 Master 1 mit AVAGO MegaRAID; Prompt
+  [I-046](prompts/I-046-speichercontroller.md); Agent opus, $1.13). Agent erfasst PCI-Klasse 01xx (SATA/AHCI, RST/VROC,
+  RAID, SAS, NVMe) mit Treiber (gleicher Code wie Grafikkarten), jede Disk erhält ihren Controller aus
+  `/sys/block/<disk>/device`. Gerätefenster: „Speicher-Controller (1 …)“ mit Treiber und Laufwerken, Hinweis bei RAID/SAS
+  ohne Laufwerke („Ctrl+R“) bzw. ohne Treiber. Export unverändert (enthält auch keine Grafikkarten). **Neuer
+  Agent-Stick nötig.** Okuli: Diff, 1251 Tests mit Bildschirm. Am Gerät ungeprüft.
+
+### 09.12.2026
+- **I-045 Abschnitt 2 – Fernsteuerung bedient die Oberfläche** (Prompt [I-045-2](prompts/I-045-2-fenster-klicks.md);
+  Agent opus high, $3.46 + Nachbesserung $4.01). `ctl ui windows|tree|click|toggle|set|select|tab|menu|wait` über
+  GTK-Objekte (`remote_ui.py`), Rechtsklick-Menüs abgefangen und ausgelöst, modale Dialoge blockieren nicht. Eigene
+  Freigabe `"remote_ui": true` (Standard aus, auch fürs Lesen), Passwortfelder `***`, jede Aktion im Tool-Protokoll.
+  Nachbesserung: abgefangenes Kontextmenü wurde vor dem Auslösen zerstört (floating reference). Okuli: GTK-Tests am
+  Bildschirm 13/13 (8 Läufe), volle Tests 1239 grün in 3 von 4 Läufen – ein Lauf mit 1 Fehler, nicht wiederholbar
+  (wackliger GTK-Test, beobachten). Am laufenden Tool ungeprüft.
+- **I-045 Abschnitt 1b – Fernsteuerung startet Aufträge** (Prompt [I-045-1b](prompts/I-045-1b-auftraege-starten.md);
+  Agent opus, $3.90). `job start install|restore <Gerät>` mit den Werten der Dialoge (`--feld wert`, `--json`), gleiche
+  Prüfungen und Start-Funktionen wie die Dialoge (`restore_starter`, `install_starter`, neu `remotejobs.py`);
+  `ctl job <ID> --wait` (Exit 0 nur bei Erfolg); Hilfs-Befehle `images`, `isos`, `templates`, `software`. Fehler
+  ferngesteuerter Aufträge ohne Dialog (Verlauf, Tool-Protokoll, Ergebnis). Offen: `job start image|backup|filerestore`,
+  `backups`; VM-Disk vergrössern liefert keine Auftrags-ID. Okuli: Diff, 1226 Tests mit Bildschirm. Am Server ungeprüft.
+- **I-045 Abschnitt 1 – Test-Fernsteuerung (Kern)** (Von: Dominik, 09.12.; Prompt [I-045-1](prompts/I-045-1-fernsteuerung.md);
+  Agent opus high, $3.24). Unix-Socket `~/.local/state/okula-recovery/steuerung.sock` (0700/0600, nur derselbe Benutzer
+  per SO_PEERCRED), Standard aus; ein mit `OKULA_STEUERUNG=1` oder `"remote_control": true` in `config.json`. Befehle
+  laufen im GTK-Hauptthread über dieselben Methoden wie die Oberfläche, Rückfragen nur mit `--confirm`; ändern nur an
+  VMs und DEMO-PC (`remote_real_devices`). Befehle: status, device, jobs/job, job cancel, automation on/off/cancel,
+  vm start/start-agent/shutdown/poweroff, vm snapshot list/create/revert, log tail; CLI `python3 -m okula_recovery.ctl`.
+  Verlauf „(Fernsteuerung)“, neues Tool-Protokoll `protokoll.log`. Offen: `job start` (1b), Abschnitt 2 (Dialoge/Klicks).
+  Kein neuer Agent-Stick. Okuli: Diff, 1208 Tests mit Bildschirm. Am Server ungeprüft (TESTS.md „I-045“).
+- **Ä-056 – Energiesparen während der Einrichtung aus** (Von: Dominik, HP ProBook 09.12.; Prompt
+  [AE-056](prompts/AE-056-energiesparen-einrichtung.md); Agent opus, $2.28). Direktinstallation: `okula-energie.cmd`
+  (`C:\ProgramData\Okula`) merkt zuerst in specialize Bildschirm- und Standby-Zeit (Netz/Akku) des aktiven Plans und
+  setzt sie auf 0; `SetupComplete.cmd` bzw. bei OEM-Schlüssel das Skript „Windows anpassen“ setzt sie vor den
+  Einstellungen zurück (`power_never` gilt danach); Protokoll `C:\Windows\Temp\okula-aufraeumen.log`. Nicht beim
+  Zurückspielen/Boot-Stick. Lücke: OEM-Schlüssel ohne „Windows anpassen“ setzt nicht zurück (wie B-013). Kein neuer
+  Agent-Stick. Okuli: Diff, 1189 Tests mit Bildschirm. An der VM ungeprüft (TESTS.md „Ä-056“).
+- **Ä-054 Paket 5 – Gemeinsame Formate** (Von: Okuli, 09.12.; Prompt [AE-054-5](prompts/AE-054-5-formate.md); Agent opus,
+  $2.37). Neues Modul `fmt.py` (ohne GTK, auch auf dem Stick: `AGENT_MODULES`, Dominik einverstanden 09.12.) für Grössen und Zeitpunkte. Grössen
+  überall dezimal mit einer Nachkommastelle („12.3 GB“, ab 1000 GB „1.2 TB“; vorher teils binär „KiB/GiB“).
+  `nas.format_size`/`format_gb`, sechs `gb`/`_gb`-Kopien, `software._size`, `inventory_export._size` entfernt; drei
+  `short_time`-Kopien und 15 Datumsformate über `fmt`. Hilfesuche: `textnorm.nfc` + `casefold`. Offen (Folgepaket):
+  ~35 eingebaute GB-Rechnungen in Meldungen. Okuli: Diff, 1182 Tests mit Bildschirm. Klicktest TESTS.md „Ä-054 Paket 5“.
+- **B-039 – Nur-lesend-Fallback von ntfs-3g erkannt** (Von: Dominik, HP ProBook 09.12.; Prompt
+  [B-038/039](prompts/B-038-039-bitlocker-ntfs.md); Agent opus). `_mount_rw` erkennt den stillen Fallback (Ausgabe bzw.
+  `ro` in `/proc/mounts`), hängt aus und meldet „Ruhezustand bzw. Schnellstart“ bzw. „nur lesend eingehängt –
+  shutdown /s /f /t 0“; Hilfe ergänzt. Gleicher Auftrag: Diagnose B-038. **Neuer Agent-Stick und Netzwerkstart neu
+  vorbereiten.** Okuli: Diff, 1177 Tests mit Bildschirm. Am Gerät ungeprüft (TESTS.md „B-039“).
+- **B-037 – Reiter Automatisierung liest Software und Projekte im Hintergrund** (Von: Okuli, 09.12., Rest aus B-035;
+  Prompt [B-037](prompts/B-037-automation-nas-hintergrund.md); Agent sonnet, $0.55). `AutomationTab.reload` liest nichts
+  mehr im Hauptthread: ein `run_async` holt Software-Einträge und Projekte; bis dahin gespeicherte Auswahl mit Hinweis
+  „wird vom NAS gelesen …“, „fehlt auf dem NAS“ erst danach. Veraltete Ergebnisse (neues `reload`, Reiter zu) werden
+  verworfen. Okuli: Diff (Auswahl kippt während des Lesens nicht auf „Alle“), 1168 Tests mit Bildschirm.
+  Prüfung [TESTS.md](TESTS.md) „B-035“.
+- **B-036 – Image-Fortschritt blieb lange auf 0 %** (Von: Dominik, 09.12.; Prompt
+  [B-036](prompts/B-036-partclone-fortschritt.md); Agent sonnet, $0.26 + $0.33 Nachbesserung). Agent-Stick läuft mit
+  `de_CH`, partclone schrieb `Abgeschlossen:   1,00%`, `PROGRESS_RE` erwartete `Completed: 1.00%`. partclone startet in
+  `imaging.py` (Erstellen und Zurückspielen) jetzt mit `LC_ALL=C`; Muster liest zusätzlich `Abgeschlossen:` und
+  Dezimalkomma (alte Sticks), nie die Blockzeile `Complete:`; Zeilen über zwei Lesebläcke korrekt. Okuli: mit echter
+  partclone-0.3.36-Ausgabe (deutsch) geprüft, 1160 Tests mit Bildschirm. **Neuer Agent-Stick bzw. Netzwerkstart neu
+  vorbereiten nötig.** Prüfung [TESTS.md](TESTS.md) „B-036“.
+- **B-035 – Gerätefenster fror beim Öffnen ein (bis 38 s), wenn das NAS beschäftigt war** (Von: Dominik, 09.12.;
+  Prompt [B-035](prompts/B-035-nas-im-hauptthread.md); Agent opus, $0.91). Ursache: `demostore.is_demo_path` löste
+  jeden Image-Pfad per `resolve()` auf dem CIFS-Mount im Hauptthread auf. Jetzt nur textuell normalisiert und mit dem
+  einmal aufgelösten Demo-Speicher verglichen (Symlink im Demo-Pfad weiter erkannt); Sperren Demo ↔ echt unverändert,
+  Tests für `..`, `demo2`, Symlink und „kein Dateizugriff“ (21 Images). Rest: B-037. Okuli: Diff, 1152 Tests mit
+  Bildschirm. Prüfung [TESTS.md](TESTS.md) „B-035“.
+- **Ä-054 Paket 6b – Hintergrundarbeit über `run_async`** (Prompt [AE-054-6b](prompts/AE-054-6b-hintergrundarbeit.md);
+  Agent opus, $1.27). Backup-Dialoge (`_bg` entfällt), ISO-Prüfsummen, Disks laden (Installation, Image), NAS-Kopie,
+  ISO-Download (PXE, Stick) nutzen `uikit.run_async`. Ausgelassen, weil sonst Verhalten abweicht: ISO-Upload (Fehler
+  je Datei), `restore_dialog` (Images laden, Anpassen/Vergrössern prüfen). `test_gtk_callbacks` prüft auch `done` von
+  `run_async`. Okuli: Diff, 1149 Tests mit Bildschirm. Klicktest [TESTS.md](TESTS.md) „Ä-054 Paket 6b“.
+- **Ä-054 Paket 6a – Helfer Oberfläche** (Von: Okuli, 09.12.; Prompt [AE-054-6a](prompts/AE-054-6a-helfer-oberflaeche.md);
+  Agent sonnet, $0.87). Neue Helfer in `uikit.py`: `menu_item`, `hint`, `esc`, `append_log`; vier Menü-`add` in `ui.py`,
+  fünf Hinweis-Varianten, zwei `_esc` und sieben Log-Varianten umgestellt, `automation_tab` verdrahtet über `_wire`.
+  „Nicht gestartet“ (5 Stellen) schreibt den Fehler zusätzlich mit Stack ins Log; Begründungs-Kommentare (A 6.1, 6.3).
+  `settings_dialogs._info` bewusst unverändert (nicht grau). Neu `tests/test_uikit.py`. Okuli: Diff je Stelle,
+  1147 Tests mit Bildschirm grün, pyflakes3 ohne Meldung. *Offen:* Hintergrundarbeit (A 4.6, 6.2) = Paket 6b.
+- **Ä-054 Paket 4 – Konstanten statt magischer Zahlen** (Von: Okuli, 09.12.; Prompt
+  [AE-054-4](prompts/AE-054-4-konstanten.md); Agent sonnet, $1.20). Fortschrittsintervall (`wire.PROGRESS_INTERVAL`),
+  Socket- und Prozess-Timeouts (`TIMEOUT_*`), Byte-Grössen (`GB`, `GIB`, `MIB`, Chunk-Grössen), Fortschrittsanteile,
+  UI-Timer und Temperaturgrenzen (`hwtest`) benannt; `MIN_DISK` → `MIN_DISK_INSTALL` (`winsetup`) bzw. `WIN11_MIN_DISK`
+  (`win11`). Werte und Texte unverändert (Okuli: Diff Zeile für Zeile, 1142 Tests, pyflakes3 ohne Meldung).
+  *Offen für ein Folgepaket:* Bereichsarten in `ui.py` (A 7.2, vor der Aufteilung von `ui.py`), LNK-/Hive-Offsets in
+  `winprofile.py` (B 7.7), C 7.6, Reste von B 7.5/7.6 (mehrfache `MIB` → Paket 5).
+- **B-034 – Wackeltest `test_b_without_real_beacon_mac`** (Von: Okuli, 09.12.; Prompt
+  [B-034](prompts/B-034-wackeltest-erkennung.md)). *Ursache (Test, nicht Code):* Seit Ä-048 Teil 3 prüft der Lauf
+  zuerst im Hintergrund das NAS (Phase „checking“). Nimmt das Inventar die vorläufige Zuordnung zu A zurück, bevor der
+  Lauf-Thread diese Prüfung beendet hat, endet der Lauf von A ohne Countdown als `cancelled` – richtig, aber der Test
+  wartete fest auf einen abgebrochenen Countdown (`cancelled == [True]`). Bestätigt mit verzögerter NAS-Prüfung
+  (schlägt dann immer fehl); 20 Läufe unter Last ohne Verzögerung waren hier alle grün, die Lücke ist also eng.
+  *Neu:* `SameFactoryIdSequenceTest.b_without_real_beacon_mac` prüft das Sicherheitsziel: B eigener Eintrag, Verlauf
+  von A „Automatisierung im Tool abgebrochen“, Lauf von A `cancelled` oder nicht vorhanden, höchstens ein Countdown
+  und dieser abgebrochen, kein Auftrag für A, B danach ohne vorläufige Zuordnung. Dazu zwei feste Abläufe ohne
+  Wartezeiten: Abbruch während der NAS-Prüfung (`FakeNas` aus `test_automation_nas`, kein Countdown) und während des
+  Countdowns (Countdown auf der IP von B abgebrochen). Übrige Tests in `test_erkennung.py`/`test_automation_nas.py`
+  ohne dieses Muster (dort kein Abbruch von aussen bzw. NAS-Prüfung per Event festgehalten). Klasse 30× hintereinander
+  unter Last (zwei parallele Suite-Läufe) grün, ganze Suite grün. Nur Tests geändert, kein neuer Agent-Stick.
+- **Ä-054 Paket 2 – Kommentare** (Von: Dominik/Okuli, 08.12.; Prompt [Ä-054 Paket 2](prompts/AE-054-2-kommentare.md),
+  Befunde [REVIEW-2026-12-08.md](REVIEW-2026-12-08.md) A 3.x, B 3.x, C 3.x, T-5). Ä-054 bleibt offen (weitere Pakete).
+  Nur Kommentare und Docstrings, Verhalten unverändert. *Code:* Auftragsnummern (B-/Ä-/I-, „Ae-“, R-ui/agent/client/win
+  n) aus Kommentaren und Docstrings in `okula_recovery/` entfernt – vorher rund 880 Nennungen auf rund 600 Zeilen,
+  übrig 1 (Text der `--help`-Ausgabe in `bitlocker_keys.py`, Programmtext, nicht angefasst). Grund in einem Satz
+  behalten, wo er nicht offensichtlich ist; Geschichte („Früher …“, Befunddaten, Uhrzeiten, Quellen) auf den Ist-Zustand
+  gekürzt – die Fakten standen schon in `TECHNIK.md`/`VM.md` (geprüft, nichts nachgetragen). Berichtigt: `distribute.py`
+  (Software „seit/wie vor Ä-051“), Kommentar zu `AMBIGUOUS_FILE` an die richtige Zeile, Spalten-Kommentar in
+  `bios_tab.py` zum `ListStore`, feste Zahlen in Docstrings durch Konstantennamen (`vm.SHUTDOWN_TIMEOUT`,
+  `WAIT_SECONDS`, `GUEST_PING_EVERY`, `RENAME_ATTEMPTS × RENAME_PAUSE`), Docstring `winprofile._utf16_positions`
+  (liefert Versatz, nicht Byte-Position; Umbenennen → Paket 8). Kein „siehe AENDERUNGEN.md“ nötig geworden.
+  *Skripttexte (eigener Commit):* IDs aus den Kommentaren der erzeugten PowerShell-/cmd-Texte in `wintweaks.py`,
+  `software.py`, `winsetup.py` gestrichen (48 Zeilen); keine Meldungs- oder Log-Texte geändert;
+  `test_offline_tweak` prüft den neuen Kommentartext. *Tests:* IDs in Kommentaren/Docstrings von ~60 Testdateien durch
+  Sachbeschreibung ersetzt; Testnamen unverändert (Paket 9); übrig nur Testdaten/erwartete Werte (`test_projekt.py`,
+  `test_startmenue_neuinstallation.py` prüft „B-022“ in den Docs). *Nicht gemacht:* verzögerte Importe begründen (C 3.6,
+  Grund nicht belegt). *Prüfung:* 1140 Tests grün, `pyflakes3` ohne Meldung; AST-Vergleich per Skript in dieser
+  Umgebung nicht ausführbar (Ad-hoc-Python gesperrt) – ersetzt durch Durchsicht von `git diff -U0` (nur Kommentar- und
+  Docstring-Zeilen, an Code-Zeilen nur angehängte Kommentare). Agent-Stick: nur Kommentare geändert, neuer Stick nicht nötig.
+
+### 08.12.2026
+- **Ä-054 Paket 1 – toter Code** (Von: Dominik/Okuli, 08.12.; Prompt [Ä-054 Paket 1](prompts/AE-054-1-toter-code.md),
+  Befunde [REVIEW-2026-12-08.md](REVIEW-2026-12-08.md)). Ä-054 bleibt offen (weitere Pakete). Verhalten unverändert;
+  `okula_recovery/` 300 Zeilen entfernt, 55 neu (Tests: 170 entfernt, 89 neu), Tests 1144 → 1140. *Werkzeuge:* `pyflakes3 okula_recovery tests`
+  ohne Meldung (vorher 16: ungenutzte Importe, f-String ohne Platzhalter in `pxelog`, Typ-Hinweis `"jobs.Job"` in
+  `usbjobs` → `TYPE_CHECKING`, `reportlab`-Probe → `importlib.util.find_spec`); `vulture --min-confidence 60` ohne
+  echten toten Code mehr – übrig sind Framework-Hooks (`do_GET`/`do_POST`/`do_HEAD`, `log_message`, `server_version`,
+  `daemon_threads`, `do_activate`, SSL-Attribute in `wire.py`), Spaltenindizes in `range()`-Zuweisungen (`C_SHOW`,
+  `B_BYTES`) und in Tests bewusst abgeschaltete geerbte Tests (`test_x = None`). *Entfernt:* ungenutzte Konstanten,
+  Felder und Funktionen (u. a. `SYNC_ABSENT`, `REBOOT_CODES`, `RECOVERY_KEY_RE`, `biosread.MODULES/VENDOR`,
+  `app_patterns`, `Option.capabilities`, `PE.overlay_end`, `Cfb.names`, `usbguard.guarded`, `Job.ended`,
+  `Folder.depth`, `UsbDisk.transport`, `office_versions`, `Throttle.flushes`), ungenutzte Parameter
+  (`encode_password(kind)`, `_grub_copies(part)`, `netboot(progress)`, `_demo_menu(img_type)`), leerer Zweig in
+  `win11.check`, unerreichbares `except` in `pxestatus`, Wrapper `section()` in `automation_tab`, lokale Importe in
+  `uikit` nach oben, `getattr/hasattr` auf `store`/`demo_item`/`image_store` in `ui.py`, veraltete `noqa`.
+  *Nur von Tests benutzt:* `network.py` auf `local_interfaces`/`parse_ip_addr` gekürzt (Scan weg), `folder_color` in
+  `archive`/`oslib`, `vm_device`, `normalize_macs`, `usbjobs.running`, `_pe_sections`, `deploy.TWEAK_PS1`;
+  `software.detect_bytes` als Testhilfe nach `tests/test_installerinfo.py`; Tests auf die produktiven Funktionen
+  umgestellt. *Bewusst behalten:* `HangWatch.stop/.reported` und `PxeStatus.queries` (Testhilfen, im Code vermerkt),
+  `imaging.parse_disks(types=, skip=)`, `software._has`, `filebackup.Report/ImagingError` (Aliase, Paket 8).
+  *Altlast (Entscheid Dominik 08.12.):* Wiederherstellen von SyncForegroundPolicy (Agents mit B-019) im Startskript
+  und im Notfall-`.cmd` entfernt (B 1.15); der Startmenü-Zweig „ohne Marke“ in `START_CLEAN` bleibt, weil er auch bei
+  `offline_error` läuft, ebenso das Entfernen des alten REG_SZ-Werts `ConfigureStartPins` (betrifft Windows-
+  Installationen, nicht Sticks). Migration alter Demo-Installer (vor Ä-041) in `demostore` entfernt (C 1.9).
+  *Agent-Stick:* `network.py` und `deploy.py` liegen auf dem Stick, Verhalten gleich – neuer Stick nicht zwingend.
+- **Ä-054 Paket 3 – Hilfetexte** (Von: Okuli aus [REVIEW-2026-12-08.md](REVIEW-2026-12-08.md) A 7.5 und A 3.6; Prompt
+  [Ä-054-3](prompts/AE-054-3-hilfetexte.md)). *Neu:* Die Hilfetexte `CHAPTERS` stehen unverändert (Zeichen für Zeichen)
+  als reine Daten in `okula_recovery/help_text.py` (ohne GTK); `help_window.py` enthält nur noch das Fenster (~90
+  Zeilen) und importiert `CHAPTERS` von dort – `from okula_recovery.help_window import CHAPTERS` geht weiter.
+  Doppeltes `set_line_wrap(True)` entfernt (`wrap=True` steht schon im Konstruktor). `tests/test_help.py` importiert
+  `CHAPTERS` direkt aus `help_text` statt per `ast`; `test_neustart` und `test_startmenue_neuinstallation` lesen den
+  Hilfetext aus `help_text.py`. Pfad in `CLAUDE.md`, `PROJEKTLEITUNG.md` und `prompts/VORLAGE.md` angepasst.
+  `install.sh` kopiert das ganze Paket, nichts zu ergänzen. Verhalten unverändert, kein neuer Agent-Stick nötig.
+- **Ä-047 – „Sperrbildschirm aus“ in der Vorlage Clean** (Von: Dominik/Okuli, 25.11.; Prompt
+  [Ä-047](prompts/AE-047-clean-sperrbildschirm.md)). *Neu:* `TEMPLATES["Clean"]` enthält `lockscreen_off`
+  (Windows Spotlight zeigt auf dem Sperrbildschirm Werbung und Tipps). *Gespeicherte Auswahlen:* `wintweaks.choice`
+  schreibt zusätzlich `"stand": 2` (`CHOICE_STAND`). Eine Auswahl ohne `stand` (vor dem Update gespeichert, z. B. in
+  den Einstellungen oder Vorlagen der Automatisierung), deren Häkchen genau der früheren Clean-Fassung entsprechen
+  (`TEMPLATES_BEFORE`), hebt `clean_choice` auf die heutige Vorlage – sie gilt als „Clean“ und enthält den
+  Sperrbildschirm. *Begründung:* Ohne Stand-Merkmal wäre eine künftig bewusst abgewählte Sperrbildschirm-Option nicht
+  von einer alten, unveränderten Auswahl zu unterscheiden und würde bei jedem Laden wieder dazukommen; mit `stand`
+  bleiben neu gespeicherte und alte geänderte Auswahlen, wie sie sind. Bei Windows Home wirkt der Baustein evtl. nicht
+  (bestehende „Hinweis:“-Zeile, B-022/B-023). Hilfe (F1) *Windows anpassen* und TECHNIK.md ergänzt. Tests:
+  `test_wintweaks` (Clean-Inhalt), `test_anpassen_aufsetzen` (alte Auswahl → „Clean“, geänderte bleibt „geändert“,
+  Einstellungen der Automatisierung). Kein neuer Agent-Stick nötig. Prüfung: [TESTS.md](TESTS.md) „Ä-047“.
+- **B-033 – Baugleiche Geräte mit gleicher Werks-UUID nicht still zusammenführen** (Von: Okuli aus Ä-048, 08.12.;
+  Prompt [B-033](prompts/B-033-gleiche-uuid.md)). *Ursache:* `DeviceStore.match` nahm einen Eintrag schon bei
+  gleichem Schlüssel (UUID bzw. Hersteller+Seriennummer) oder gleicher Agent-ID (= Board-UUID); mehrdeutig wurden
+  Kennungen nur, wenn der Eintrag gerade über einen anderen Agent verbunden war (B-001). War A offline, landete B bei A,
+  `register` hängte Bs MACs/Disks an A – beim nächsten Anschliessen kannte `mac_mismatch` die MAC, die Automatisierung
+  von A hätte auf B laufen können. Dazu ordnete `ui._device_for_agent` per Cache `device_of_agent` jeden Beacon der
+  Agent-ID dem zuletzt erkannten Gerät zu.
+  *Neu:* Treffer nur über Schlüssel oder Agent-ID gelten nicht, wenn Eintrag und Inventar echte MACs bzw. eindeutige
+  Disk-Seriennummern kennen und keine übereinstimmt → eigener Eintrag („Name (2)“, Verlauf „Erfasst – gleiche Kennung
+  ab Werk wie „…“, eigener Eintrag“, Hinweis in der Statuszeile und im Verlauf von A), UUID/Seriennummer und
+  `agent:<ID>` in `mehrdeutig.ids`, Schlüssel von A wechselt (meist auf die MAC), MACs/Disks/Inventar von A bleiben.
+  Passende Disk (anderer USB-Adapter) oder passende MAC (Disk getauscht) → dasselbe Gerät wie bisher; nicht prüfbar →
+  wie bisher. Mehrdeutige bzw. Platzhalter-Agent-IDs ordnen nie allein zu (`DeviceStore.agent_ambiguous`): beim
+  Beacon keine vorläufige Zuordnung bis zum Inventar, kein Countdown. Falsche vorläufige Zuordnung beim ersten
+  Anschliessen: `fetch_inventory` bricht die Automatisierung des falschen Geräts ab (`cancel`/`offline`);
+  `mac_mismatch` bleibt zweite Sicherung. VMs des Tools unverändert. Bestehende Fehlzusammenführungen bleiben (keine
+  Vermutung über MAC-Hersteller). Hilfe *Geräte verwalten*, [TECHNIK.md](TECHNIK.md) „Geräte“. Tests
+  `test_devices.SameFactoryIdTest`, `test_erkennung.SameFactoryIdSequenceTest` (Folge B, A, B),
+  `UiSameFactoryIdTest`. Kein neuer Agent-Stick. Prüfung [TESTS.md](TESTS.md) „B-033“.
+- **Ä-048 Teil 3 – Software-Bibliothek während Übertragung, NAS-Zugriffe im Hintergrund** (Von: Okuli/Review 25.11.;
+  Prompt [AE-048c](prompts/AE-048c-robustheit-rest.md)). Damit ist **Ä-048 erledigt**.
+  *Software-Bibliothek (Rest aus B-026):* `Job.uses` und `JobManager.use` – ein Auftrag meldet weitere gelesene Pfade
+  an, `in_use`/`busy_paths` prüfen sie wie `Job.source`. Software installieren (Ä-044), Zurückspielen mit Software
+  (auch „VM-Disk vergrössern und zurückspielen“ über `_StepProgress.use`), OS installieren mit Software und
+  Automatisierung sperren die gewählten Programme ab Start (`software.entry_paths`, Office-Auswahl „<Eintrag>|…“
+  ohne Optionen) und nach dem Auflösen zusätzlich die tatsächlich übertragenen Einträge (neue Version statt
+  gespeicherter). `software.delete`/`update`/`redetect` mit `busy` → `software.BusyError`; nur die Info bleibt
+  änderbar. Fenster Software-Bibliothek: Löschen und Neu erkennen prüfen vor der Rückfrage und nochmals beim Ausführen,
+  Bearbeiten und Zellen beim Speichern (`software_ui.library_busy` → `jobs.busy_check`). Meldung „„…“ wird gerade von
+  „<Auftrag>“ auf „<Gerät>“ verwendet – erst nach Ende löschen oder ändern.“; die Meldung von B-026 (Reiter Dateien,
+  Images) nennt jetzt ebenfalls das Gerät. Laden (auch Ziehen) legt immer einen neuen Eintrag an bzw. erkennt Doppel –
+  ersetzt nie einen bestehenden, dort ist keine Sperre nötig.
+  *Automatisierung (R-ui):* `automation.nas_problems` (Image vorhanden, Master) getrennt von `problems`; `problems(…,
+  found)` liest mit übergebenem Ergebnis nichts vom NAS. `Engine.consider` liest nie vom NAS: neuer Lauf beginnt in der
+  Phase „checking“ („Automatisierung: Image auf dem NAS wird geprüft …“), der Lauf-Thread prüft und startet erst dann
+  den Countdown; fehlt das Image, wird der Lauf stumm verworfen wie bisher. Ergebnis je Gerät zwischengespeichert
+  (`Engine.nas_check`, 30 s, eine Prüfung zur Zeit, danach `on_change`); `Engine.text`, Reiter *Automatisierung*
+  („Noch nötig“, Einschalten) und Häkchen *Auto* lesen nur diesen Zwischenspeicher (`Engine.problems`).
+  *Ordner senden:* Dialog liest Einträge und Projekte im Hintergrund (`distribute.listing`, legt fehlende Ordner an),
+  bis dahin „wird gelesen …“ und *Senden* gesperrt; Fehler → Meldung, Dialog schliesst. *Test Files* direkt:
+  `distribute.ensure` per `run_async`. Hilfe (F1) *Software installieren*, *Automatisierung*, *Ordner senden*,
+  *Images verwalten* und *Probleme lösen* ergänzt. Tests `tests/test_software_sperre.py`,
+  `tests/test_automation_nas.py`. Kein neuer Agent-Stick. Prüfung [TESTS.md](TESTS.md) „Ä-048 Teil 3“.
+  Nicht geändert: Reiter *Automatisierung* liest beim Öffnen die Einträge unter Software und Content weiterhin direkt
+  (nicht Teil des Auftrags).
+- **Ä-048 Teil 2 – Robustheit Tool und Oberfläche** (Von: Okuli/Review 25.11.; Prompt
+  [AE-048b](prompts/AE-048b-robustheit-tool.md)). Ä-048 bleibt offen (Teil 1 Agent/Windows, Software-Bibliothek).
+  *NAS im Hintergrund (R-ui 2):* neues Modul `hintergrund.py` – `NasMount` hält den Zustand der letzten
+  `refresh_nas_status`-Abfrage, `_nas_root()` liest nur noch diesen Wert (kein `os.path.ismount` im Hauptthread);
+  hängt eine Abfrage über 60 s, gilt das NAS als nicht verbunden („NAS antwortet nicht“), eine Anfrage während einer
+  laufenden Abfrage löst danach genau eine weitere aus. Master/Demo im Kontextmenü aus dem letzten Scan
+  (`_image_info`), Herkunft des Images (Image prüfen → Verlauf, Master markieren → I-041-Warnung) und das Schreiben der
+  Master-Markierung per `run_async`; `is_demo_image` und `image_source_device` entfallen.
+  *Laufnummer (R-ui 4):* `refresh_images` und `open_folder` verwerfen Ergebnisse älterer Läufe
+  (`hintergrund.Laufnummer`). *R-ui 3:* „Ordner senden“ – `distribute.ensure` mit `OSError` → Meldung.
+  *Kleines:* Wake-on-LAN erst senden, dann „Agent beim nächsten Start“ vormerken (R-ui 5); vor `execve` nach dem
+  Import Demo-Gerät beenden (R-ui 6); Drag-and-Drop überspringt nicht umwandelbare URIs, `Gtk.drag_finish` immer
+  (R-ui 7); `vm_power` → `vm_shutdown` ohne toten Reboot-Zweig, Durchreicher `windows_disk` und
+  `getattr(self, "_image_tree")` weg (R-ui 8). Kaputte Schlüsseldatei: beim Start Meldung „Schlüssel für die
+  Agent-Sticks nicht lesbar“, Tool endet (früher Absturz in `MainWindow.__init__`). Verlauf von Hand gestarteter
+  Aufträge und „VM-Disk vergrössern“: Fehler nicht mehr als „abgebrochen“ überdeckt (wie B-028).
+  *Geräte-Erkennung (R-client 6):* neue Geräte nur nach erfolgreichem Inventar-Abruf mit dem Schlüssel – kein Eintrag
+  mehr aus dem Beacon (auch nicht für Sticks ohne Steuerdienst; Hinweis in der Statuszeile, neuer Versuch nach 30 s);
+  `discovery.BeaconLimit` höchstens 20 Beacons je IP in 10 s (mehr: kein Ack, nicht ausgewertet), höchstens 1024
+  verfolgte IPs; höchstens 256 verbundene Agents (`discovery.room_for`); Steuer-Port nur 1024–65535.
+  *Falsches Gerät (R-client 3):* geprüft – der B-001-Fall war **nicht** abgefangen (Gerät A offline → `store.match`
+  trifft A über die Agent-ID, Countdown startet sofort). Neu: `automation.mac_mismatch` – meldet der Agent eine echte
+  MAC, die das Gerät nicht kennt, startet die Automatisierung nicht (Verlauf, letzter Fehler, nichts gelöscht);
+  mehrere gleiche Treffer der Zieldisk (`matching_disks`, baugleiche Disks ohne Seriennummer) → Fehler, nichts
+  gelöscht. Hilfe *Probleme lösen* ergänzt. Tests `tests/test_hintergrund.py`, `tests/test_ui_klein.py`,
+  `tests/test_erkennung.py`. Kein neuer Agent-Stick. Prüfung [TESTS.md](TESTS.md) „Ä-048 Teil 2“.
+- **B-032 – Fenster friert beim Netzwerkstart-Vorbereiten ein; Absturz- und Hänger-Protokoll** (Von: Dominik,
+  08.12.; Prompt [B-032](prompts/B-032-einfrieren-netzwerkstart.md)).
+  *Protokoll:* neues Modul `absturz.py` – `~/.local/state/okula-recovery/absturz.log` (unter sudo im Home von
+  `SUDO_USER`), `faulthandler`, `sys.excepthook`/`threading.excepthook` mit Zeitstempel, Version und Thread,
+  Hänger-Wächter (Hauptschleife > 10 s still → Stacks aller Threads, danach „wieder frei nach N s“), Rotation ab 1 MB
+  auf `absturz.log.1`; Hilfe *Probleme lösen*.
+  *Ursache (aus dem Code, ungemessen):* `MainWindow.netboot_ready` rief `pxe.read_state()` und `pxe.is_active()`
+  (`systemctl`-Prozess, ohne Timeout) direkt im GTK-Hauptthread auf – über `update_device_rows` →
+  `update_power_buttons` → `reboot_why` bei jedem Beacon, jedem Auftragsfortschritt und alle 5 s, sobald eine VM gewählt
+  bzw. ein VM-Gerätefenster offen ist; dazu `sync_netboot`, `pxe_dialog.update`, Gerätefenster. Während „Vorbereiten“
+  (ISO entpacken, initrd bauen) ist die Platte voll ausgelastet, jeder Prozessstart dauert lange → Hauptschleife dauernd
+  belegt. Neu: `pxestatus.NetbootStatus` liest im Hintergrund (nie zwei Abfragen gleichzeitig), die Oberfläche nur den
+  letzten Stand; `pxe.is_active` mit 10 s Timeout. *Vorsorglich:* `run_helper` drosselt die Ausgabe des Root-Helfers
+  (`helperlauf.Throttle`, höchstens ~10 Rückrufe/s, Logzeilen gesammelt) – beim Vorbereiten selbst kommen nur ~10
+  Zeilen (xorriso/mksquashfs/apt laufen mit `capture_output`), das war also nicht die Ursache. NAS-Status und VM-Abfrage
+  liefen schon im Hintergrund. Tests `tests/test_absturz.py`, `tests/test_helperlauf.py`, `tests/test_pxestatus.py`.
+  Kein neuer Agent-Stick. Prüfung [TESTS.md](TESTS.md) „B-032“; bleibt das Fenster trotzdem hängen, zeigt
+  `absturz.log` die Stelle.
+- **Ä-048 Teil 1, B-023, B-024 – Robustheit Agent und Windows-Skripte, Hinweise im Protokoll Windows** (Von: Okuli
+  (Review), 25.11.; Prompt [Ä-048](prompts/AE-048-robustheit-agent-windows.md); [REVIEW-2026-11-25.md](REVIEW-2026-11-25.md)
+  R-agent 1–9, R-win 5–9). **Agent:** `wininstall._split` beendet `wimlib-imagex` bei Abbruch oder Sendefehler
+  (`kill` + `wait`, Meldung „Verbindung zum Tool unterbrochen – Aufteilen abgebrochen“); `_umount` prüft den
+  Rückgabewert und protokolliert Fehler. Steuerdienst: Handshake-Timeout 15 s, `accept()`-Fehler beenden den Dienst
+  nicht mehr (`accept_loop`), höchstens 32 Verbindungen gleichzeitig. Neustart/Herunterfahren prüft unmittelbar vor
+  `systemctl` erneut die Disk-Locks (`planned_power`; sonst Meldung am Bildschirm und in der Spalte Status).
+  `deploy.deliver` legt den alten Desktop-Ordner zurück, wenn das Ersetzen scheitert; `tweak_offline` meldet Fehler
+  beim Umbenennen bzw. bei der Marke als `offline_error`. `target_marker` über `_safe`, Fehlertexte ohne
+  Listenklammern, Bildschirm-Meldungen (`JobState.notice`) thread-sicher, erste Partition ab `1MiB` (4Kn-Disks),
+  Disk-Präfix `/dev/sda` trifft nicht mehr `/dev/sdaa1` (`agent.on_disk`). **Windows-Skripte:** Erfolgs-Rückgabewerte
+  als Int32 gespeichert und gelesen (3221225477 → -1073741819); Zeitüberschreitung beendet den Prozessbaum
+  (`taskkill /T /F /PID`). R-win 1–4 waren mit B-028 erledigt. **B-024:** OneDrive-Rückgabewert ≠ 0 → Prüfung, ob
+  OneDrive noch installiert ist (Uninstall-Einträge HKLM und je Benutzer, `Microsoft OneDrive\OneDrive.exe`); ja →
+  „Hinweis: OneDrive ist noch installiert …“, nein → ok „Rückgabewert ohne Folgen“. **B-023:** Startmenü-Baustein
+  ohne langen Pro/Home-Hinweis, wenn das Bereitstellungspaket installiert wurde; *Wiederinstallation von Werbe-Apps
+  sperren* ohne Hinweis, wenn derselbe Lauf das Paket installiert oder es schon installiert ist
+  (`Get-ProvisioningPackage`). Die Zeile „Vor dem ersten Start gesetzt“ schreibt nicht mehr `install.cmd` (ASCII,
+  toter Verweis), sondern das PowerShell-Skript mit Umlauten aus der Marke `ProgramData\Okula\setup-offline.ok`.
+  Hilfe (F1) „Geräte verwalten“ (Herunterfahren), „Software installieren“ (Rückgabewerte, Zeitüberschreitung),
+  „Windows anpassen“ (Startmenü-Hinweis, OneDrive), „Windows / Linux installieren“ (erste Protokollzeile). Tests `tests/test_ae048_agent.py`, `tests/test_ae048_win.py`,
+  `tests/test_ae048_hinweise.py`. **Neuer Agent-Stick und Netzwerkstart neu vorbereiten nötig.** Prüfung
+  [TESTS.md](TESTS.md) „Ä-048 Teil 1“.
+
+
 ### 26.11.2026
 - **I-043 – Ordner einfärben** (Von: Dominik, Cockpit-Idee ID-0003; Prompt
   [I-043](prompts/I-043-ordner-einfaerben.md)). Rechtsklick auf einen Ordner → *Farbe …* (Rot, Orange, Gelb, Grün,
