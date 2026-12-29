@@ -1,6 +1,6 @@
 # Ä-062c – Gerätefenster: Übersicht als Karten (Nachbesserung zu Ä-062)
 
-Status: umgesetzt (Commit 1b50ba1) · erstellt 29.12.2026 von der Projektleitung · Freigabe: Dominik 29.12. („starte Ä-062c“)
+Status: abgenommen (Commit 1b50ba1; Okuli 29.12.) · erstellt 29.12.2026 von der Projektleitung · Freigabe: Dominik 29.12. („starte Ä-062c“)
 
 ## Rolle und Einstieg
 

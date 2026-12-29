@@ -316,6 +316,13 @@ Gerätename = Name im Tool.
 Neueste zuoberst.
 
 ### 29.12.2026
+- **Ä-062c – Gerätefenster: Übersicht als Karten** (Nachbesserung Ä-062, Dominik: „sieht nicht nach deinem Vorschlag
+  aus“; Prompt [Ä-062c](prompts/Ä-062c-uebersicht-karten.md); Agent opus, $1.90). Reiter Übersicht wie im Entwurf: zwei
+  Spalten Gerät | Windows · Zustand · Netzwerk & Kennung, darunter Disks | Notizen, „Als PDF …“ unten rechts. Neue
+  Karte Zustand (letzter Hardwaretest, SMART-Zusammenfassung mit Temperatur in Statusfarbe, gelb ab 55 °C, rot ab 65 °C);
+  Disks in halber Breite (Seriennummer, Partitionen, Temperatur im Tooltip). Zuordnung `overview.overview_cards` mit
+  Tests, PDF unverändert. Abnahme Okuli: 1322 Tests mit `DISPLAY=:0` grün, Probe-Instanz neben dem Entwurfsbild
+  angesehen. Commit 1b50ba1.
 - **Ä-062 – Aufgeräumte Oberfläche, Etappe 2: Gerätefenster** (Von: Dominik; Prompt
   [Ä-062](prompts/Ä-062-geraetefenster.md); Agent opus, $4.55 + Nachbesserung). Kopf mit Name, Statusplakette, Stand und
   Kurzdaten, „Umbenennen …“ und „Aktionen ▾“ (gleiches Menü wie im Hauptfenster, dazu Vorlagen, VM-Gruppe bzw. „VM mit
