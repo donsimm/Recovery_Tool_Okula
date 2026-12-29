@@ -1,6 +1,6 @@
 # Ä-062 – Aufgeräumte Oberfläche, Etappe 2: Gerätefenster
 
-Status: freigegeben · erstellt 29.12.2026 von der Projektleitung · Freigabe: Dominik 29.12. („starte Ä-062“)
+Status: umgesetzt (Commit 27e6183, 109b683) · erstellt 29.12.2026 von der Projektleitung · Freigabe: Dominik 29.12. („starte Ä-062“)
 
 ## Rolle und Einstieg
 
