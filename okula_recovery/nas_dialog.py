@@ -1,4 +1,4 @@
-"""Fenster „NAS-Verbindung“ (Menü → NAS-Verbindung …): Einrichtung, Test, Ein-/Aushängen."""
+"""Fenster „NAS-Verbindung“ (Datei →NAS-Verbindung …): Einrichtung, Test, Ein-/Aushängen."""
 
 from __future__ import annotations
 

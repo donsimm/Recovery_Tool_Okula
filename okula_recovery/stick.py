@@ -673,7 +673,7 @@ def main(argv: list[str] | None = None) -> int:
     if argv[:1] == ["iso-stick"]:  # Boot-Stick aus ISO (gleicher Root-Helfer, gleiche sudo-Regel)
         from okula_recovery import isostick
         return isostick.main(argv[1:])
-    if argv[:1] in (["usb-clone"], ["usb-format"]):  # Tools → USB klonen / formatieren
+    if argv[:1] in (["usb-clone"], ["usb-format"]):  # Medien → USB klonen / formatieren
         from okula_recovery import usbtools
         return usbtools.main(argv)
     if argv[:1] == ["pxe"]:  # Netzwerkstart vorbereiten / ein / aus / Freigabeliste

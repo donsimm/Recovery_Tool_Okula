@@ -692,7 +692,7 @@ def grow_restore_work(virsh, name: str, grow_gb: int, target: str,
                 if waited > agent_timeout:
                     raise agentclient.AgentError(
                         f"Der Agent hat sich nach {agent_timeout / 60:.0f} min nicht gemeldet – Bildschirm der VM "
-                        "ansehen und Netzwerkstart prüfen (Tools → Netzwerkstart (PXE) …)")
+                        "ansehen und Netzwerkstart prüfen (Medien →Netzwerkstart (PXE) …)")
                 jm.progress(job, 0.0, f"Agent wird erwartet … {waited:.0f} s", steps[2], waited / agent_timeout)
                 sleep(2)
             disk = next((d for d in get_disks(agent) if d.get("path") == target), None)

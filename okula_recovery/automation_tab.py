@@ -898,7 +898,7 @@ class TweakChooser(Gtk.Box):
 
 
 class SettingsDialog(Gtk.Dialog):
-    """Menü → Einstellungen: Bandbreite, Automatisierung (gleichzeitig, Hauptschalter), Garantie-Abfrage."""
+    """Datei → Einstellungen: Bandbreite, Automatisierung (gleichzeitig, Hauptschalter), Garantie-Abfrage."""
 
     def __init__(self, parent: Gtk.Window, cfg: config.Config):
         super().__init__(title="Einstellungen", transient_for=parent, modal=True)

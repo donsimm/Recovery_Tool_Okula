@@ -33,11 +33,11 @@ class NetbootStatusTest(unittest.TestCase):
         f = Fake()
         st = f.make()
         st.load_now()
-        self.assertEqual(st.ready(), (False, "Netzwerkstart ist noch nicht eingerichtet – Zahnrad: Tools → "
+        self.assertEqual(st.ready(), (False, "Netzwerkstart ist noch nicht eingerichtet – Zahnrad: Medien →"
                                              "Netzwerkstart (PXE)"))
         f.state = {"server": "10.0.0.1"}
         st.load_now()
-        self.assertEqual(st.ready(), (False, "Netzwerkstart ist ausgeschaltet – Zahnrad: Tools → Netzwerkstart (PXE)"))
+        self.assertEqual(st.ready(), (False, "Netzwerkstart ist ausgeschaltet – Zahnrad: Medien →Netzwerkstart (PXE)"))
         f.active = True
         st.load_now()
         self.assertEqual(st.ready(), (True, ""))

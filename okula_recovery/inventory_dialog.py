@@ -1,4 +1,4 @@
-"""Menü → „Inventar exportieren …“ und Rechtsklick auf einen Geräte-Ordner."""
+"""Datei →„Inventar exportieren …“ und Rechtsklick auf einen Geräte-Ordner."""
 
 from __future__ import annotations
 

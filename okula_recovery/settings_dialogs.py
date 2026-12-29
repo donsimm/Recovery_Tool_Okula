@@ -1,4 +1,4 @@
-"""Menü → „Einstellungen exportieren / importieren …“ und Dateiauswahl für den NAS-Export.
+"""Datei →„Einstellungen exportieren / importieren …“ und Dateiauswahl für den NAS-Export.
 
 Die eigentliche Arbeit macht transfer.py; hier nur Auswahl, Rückfragen und Ergebnis.
 """
@@ -58,7 +58,7 @@ class ExportDialog(Gtk.Dialog):
         counts = transfer.summary_counts()
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=14)
         box.pack_start(_info("Speichert alles, was das Tool auf diesem Rechner weiss, in <b>eine Datei</b>. "
-                             "Auf dem neuen Rechner: Tool installieren, dann <i>Menü → Einstellungen "
+                             "Auf dem neuen Rechner: Tool installieren, dann <i>Datei →Einstellungen "
                              "importieren …</i>"), False, False, 0)
         self.cb_config = Gtk.CheckButton(label="NAS-Verbindung und Einstellungen", active=True)
         self.cb_devices = Gtk.CheckButton(
@@ -103,7 +103,7 @@ class ExportDialog(Gtk.Dialog):
                 parts.append("Agent-Schlüssel")
             _message(self, "Export gespeichert", f"{path}\n\nEnthält: {', '.join(parts)}.\n\n"
                      "Datei auf den neuen Rechner kopieren (z. B. per USB-Stick) und dort unter "
-                     "Menü → Einstellungen importieren … öffnen.")
+                     "Datei →Einstellungen importieren … öffnen.")
             break
         self.destroy()
 

@@ -279,7 +279,7 @@ def summary(events: list[Event], states: dict[str, str]) -> tuple[str, bool | No
     """Eine Zeile über dem Protokoll: (Text, ok)."""
     down = [u for u, s in states.items() if s != "active"]
     if down:
-        return ("Netzwerkstart-Dienst läuft nicht (" + ", ".join(down) + ") – Tools → Netzwerkstart (PXE) … → "
+        return ("Netzwerkstart-Dienst läuft nicht (" + ", ".join(down) + ") – Medien →Netzwerkstart (PXE) … → "
                 "Einschalten"), False
     if not events:
         return ("In den letzten 6 Stunden keine Netzwerkstart-Anfrage von diesem Gerät angekommen – im BIOS den "

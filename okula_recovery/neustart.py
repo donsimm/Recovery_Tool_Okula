@@ -36,7 +36,7 @@ def why_not(target: str, *, selected: bool = True, is_vm: bool = False, online: 
     """Grund, warum der Knopf gerade nicht geht ("" = möglich). vm_stop_why: Grund von vm_why(dev, "stop");
     netboot_why: Grund, warum der Netzwerkstart nicht bereit ist (nur für VMs ohne Agent-Stick wichtig)."""
     if not selected:
-        return "Zuerst links ein Gerät wählen"
+        return "Zuerst ein Gerät wählen"
     if is_vm:
         if not online and vm_stop_why:
             return vm_stop_why

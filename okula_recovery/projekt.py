@@ -345,11 +345,11 @@ def collect(folder: Path) -> dict:
                   "uebergabe": {"titel": "", "items": []}, "prompts": []}
     docs = folder / "docs"
     if not folder.is_dir():
-        data["hinweis"] = (f"Projektordner {folder} nicht gefunden. Repo klonen oder unter Menü → Einstellungen … "
+        data["hinweis"] = (f"Projektordner {folder} nicht gefunden. Repo klonen oder unter Datei →Einstellungen … "
                            "den Projektordner (Repo) anpassen.")
         return data
     if not docs.is_dir():
-        data["hinweis"] = (f"Im Projektordner {folder} fehlt der Ordner docs. Unter Menü → Einstellungen … "
+        data["hinweis"] = (f"Im Projektordner {folder} fehlt der Ordner docs. Unter Datei →Einstellungen … "
                            "den Projektordner (Repo) prüfen.")
         return data
     data["git"] = git_state(folder)

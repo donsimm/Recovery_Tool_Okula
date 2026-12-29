@@ -166,7 +166,7 @@ class ImageDialog(Gtk.Dialog):
             self.destroy()
             return
         if not os.path.ismount(self.nas_root):
-            self.append_log(f"NAS ist nicht eingehängt ({self.nas_root}) – Menü → NAS-Verbindung …")
+            self.append_log(f"NAS ist nicht eingehängt ({self.nas_root}) – Datei →NAS-Verbindung …")
             return
         disk = self.disks[self.disk_combo.get_active_id()]
         try:

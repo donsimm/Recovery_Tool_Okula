@@ -416,7 +416,7 @@ class Server:
                                    "neu erstellen.")
         root = win.root_for(dev) if dev is not None else win._nas_root()
         if root is None:
-            raise ControlError("NAS ist nicht verbunden – Menü → NAS-Verbindung …")
+            raise ControlError("NAS ist nicht verbunden – Datei →NAS-Verbindung …")
         return remotejobs.Context(dev, agent, win.key, root, list(getattr(win, "_isos", {}).values()),
                                   getattr(win, "virsh", None))
 

@@ -40,6 +40,7 @@ class Config:
     remote_real_devices: bool = False   # Fernsteuerung darf auch echte Geräte ändern (sonst nur VMs, Demo-Gerät)
     remote_ui: bool = False             # Fernsteuerung darf Knöpfe usw. auslösen – ob Geräte betroffen sind, ist
                                         # dort nicht erkennbar, darum eigene Freigabe
+    main_tab: int = 0                   # zuletzt gewählter Hauptreiter (beim Start wieder geöffnet)
 
 
 def load(path: Path | None = None) -> Config:
@@ -60,6 +61,7 @@ def load(path: Path | None = None) -> Config:
         remote_control=data.get("remote_control") is True,
         remote_real_devices=data.get("remote_real_devices") is True,
         remote_ui=data.get("remote_ui") is True,
+        main_tab=data["main_tab"] if data.get("main_tab") in range(4) else 0,
     )
 
 

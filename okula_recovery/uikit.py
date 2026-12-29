@@ -171,12 +171,6 @@ def ask_text(parent: Gtk.Window, title: str, label: str, initial: str = "") -> s
     return text
 
 
-def pane_title(text: str) -> Gtk.Label:
-    lbl = Gtk.Label(label=text, xalign=0)
-    lbl.get_style_context().add_class("pane-title")
-    return lbl
-
-
 def numbered_section(container: Gtk.Box, number: str, title: str, note: str = "") -> Gtk.Box:
     """Abschnitt: Nummer im Kreis (nur bei Schritten, sonst number=""), fetter Titel, grauer Zusatz, Trennlinie
     davor; gibt die eingerückte Box für den Inhalt zurück."""

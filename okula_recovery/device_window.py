@@ -639,7 +639,7 @@ class DeviceWindow(Gtk.Window):
         box.pack_start(self.netboot_text, False, False, 0)
         gear = Gtk.Button.new_from_icon_name("okula-settings-symbolic", Gtk.IconSize.BUTTON)
         gear.set_relief(Gtk.ReliefStyle.NONE)
-        gear.set_tooltip_text("Netzwerkstart einrichten, ein-/ausschalten (Tools → Netzwerkstart (PXE))")
+        gear.set_tooltip_text("Netzwerkstart einrichten, ein-/ausschalten (Medien →Netzwerkstart (PXE))")
         gear.connect("clicked", lambda _b: self.main.open_pxe_dialog())
         box.pack_end(gear, False, False, 0)
         self.update_netboot()
@@ -948,7 +948,7 @@ class DeviceWindow(Gtk.Window):
         vendor = warranty.vendor_of(inv)
         if warranty.supported(inv):
             ask.set_tooltip_text(f"{warranty.NAMES[vendor]}: Garantie per Seriennummer abfragen"
-                                 + (" (Schlüssel in Menü → Einstellungen)" if vendor in warranty.KEY_VENDORS else
+                                 + (" (Schlüssel in Datei →Einstellungen)" if vendor in warranty.KEY_VENDORS else
                                     " (öffentliche Abfrage, ohne Schlüssel)"))
         else:
             ask.set_sensitive(False)

@@ -1,4 +1,4 @@
-"""USB-Datenträger klonen und formatieren (Menü Tools). Läuft als root über den Stick-Helfer:
+"""USB-Datenträger klonen und formatieren (Menü Medien). Läuft als root über den Stick-Helfer:
 
     sudo okula-make-stick usb-clone --source /dev/sdb --target /dev/sdc --mode smart [--verify]
     sudo okula-make-stick usb-format --device /dev/sdb --fs exfat --scheme mbr --label DATEN [--prep quick]

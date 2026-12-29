@@ -1,4 +1,4 @@
-"""Tools → „USB klonen …“ und „USB formatieren …“ (USB-Sticks und externe Festplatten).
+"""Medien →„USB klonen …“ und „USB formatieren …“ (USB-Sticks und externe Festplatten).
 
 Die Arbeit macht der Root-Helfer (okula-make-stick usb-clone / usb-format, siehe usbtools.py).
 """

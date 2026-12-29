@@ -1,4 +1,4 @@
-"""GTK-3-Oberfläche: Menüleiste, links erfasste Geräte, rechts NAS-Status mit Images und Dateien."""
+"""GTK-3-Oberfläche: Menüleiste, Hauptreiter Geräte · Images & OS · Backups · NAS-Dateien, Statusleiste unten."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from gi.repository import Gdk, GLib, GObject, Gtk, Pango  # noqa: E402
 
 from okula_recovery import (__version__, agentclient, archive, automation, backups, bandwidth,  # noqa: E402
                             bitlocker_keys, clonezilla, config, control, demostore, devices, discovery, distribute, fmt, hintergrund,
-                            imagecheck, jobs, nas, nasfiles, oslib, projekt, pxestatus, usbjobs, vm, warranty, wintweaks, wire, wol)
+                            imagecheck, jobs, menus, nas, nasfiles, oslib, projekt, pxestatus, usbjobs, vm, warranty, wintweaks, wire, wol)
 from okula_recovery.automation_tab import SendFoldersDialog, SettingsDialog, WindowsTweakDialog  # noqa: E402
 from okula_recovery.inventory_dialog import InventoryExportDialog  # noqa: E402
 from okula_recovery.imagecheck_dialog import CheckWindow  # noqa: E402
@@ -42,7 +42,7 @@ from okula_recovery.os_dialogs import (BootStickDialog, InstallDialog, IsoDetail
 from okula_recovery.restore_dialog import RestoreDialog  # noqa: E402
 from okula_recovery.stick_dialog import StickDialog  # noqa: E402
 from okula_recovery.uikit import (ask_text, color_dot_cell, confirm, confirm_error, folder_color_item,  # noqa: E402
-                                  esc, make_tree, menu_item, open_url, pane_title, power_buttons, power_tip, remember_columns,
+                                  esc, make_tree, menu_item, open_url, power_tip, remember_columns,
                                   rgba_hex, run_async, scrolled, svg_pixbuf)
 from okula_recovery import folder_colors  # noqa: E402
 from okula_recovery import neustart  # noqa: E402
@@ -68,27 +68,11 @@ REBOOT_ASK_MS = 500        # Millisekunden zwischen den Prüfungen vor der Neust
 VM_OFF = ("shut off", "crashed")
 VM_ON = ("running", "paused", "in shutdown", "idle", "blocked", "pmsuspended")
 
-# Menüleiste: Titel → Einträge (None = Trennlinie). „_“ markiert die Alt-Taste. Die Hilfe (F1) muss jeden Eintrag
-# von Menü, Tools und Extras nennen – geprüft in tests/test_help.py.
-DEMO_LABEL = "_Demo-Gerät (Vorführung)"
-MENU_LABELS: dict[str, list[str | None]] = {
-    "_Menü": ["_NAS-Verbindung …", "_Einstellungen …", "_Agent-USB-Stick erstellen …", None,
-              "Inven_tar exportieren (CSV/PDF) …", None,
-              "Einstellungen e_xportieren …", "Einstellungen _importieren …", None, "_Beenden"],
-    "_Tools": ["Gerät ö_ffnen …", "_Disk-Image erstellen …", "Image _zurückspielen …", "_OS installieren …",
-               "_Backup erstellen …", "Backup zur_ückspielen …", "Ordner _senden …", "Windows _anpassen …",
-               "Soft_ware installieren …", "_Inventar neu einlesen",
-               None, "_Restore-Stick aus Image …", "IS_O hinzufügen …",
-               "_Boot-Stick aus ISO …", "_Netzwerkstart (PXE) …", None, "Images _aktualisieren"],
-    "E_xtras": ["_USB klonen …", "USB _formatieren …", None, "Neue _virtuelle Maschine …", None,
-                "_Software-Bibliothek …", "Projektü_bersicht …", None, DEMO_LABEL,
-                "Demo: nächster Auftrag mit _Fehler",
-                "Demo-Daten _zurücksetzen …"],
-    "_Hilfe": ["_So funktioniert das Tool", "_Tastenkürzel", "Ü_ber Okula Recovery Tool"],
-}
+# Menüleiste und Geräteaktionen stehen in menus.py (ohne GTK, auch für tests/test_help.py)
+DEMO_LABEL, MENU_LABELS = menus.DEMO_LABEL, menus.MENU_LABELS
+TAB_DEVICES, TAB_IMAGES, TAB_FILES = 0, 1, 3   # Stelle in menus.MAIN_TABS
 
 CSS = b"""
-.pane-title { font-weight: bold; font-size: 115%; }
 .status-ok { color: #2e7d32; font-weight: bold; }
 .status-fail { color: #c62828; font-weight: bold; }
 .status-idle { color: #757575; }
@@ -198,24 +182,17 @@ class MainWindow(Gtk.ApplicationWindow):
         if icon:
             self.set_icon(icon)
             Gtk.Window.set_default_icon(icon)
-        btn_stick = Gtk.Button(label="Agent-USB-Stick erstellen …")
-        btn_stick.set_tooltip_text("USB-Stick wählen und mit Live-System und Agent vorbereiten")
-        btn_stick.connect("clicked", lambda _b: StickDialog(self))
-        header.pack_end(btn_stick)
         self.set_titlebar(header)
 
-        paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL, wide_handle=True)
-        paned.pack1(self._build_device_pane(), resize=True, shrink=False)
-        paned.pack2(self._build_storage_pane(), resize=True, shrink=False)
-        paned.set_position(760)
-
         self.statusbar = Gtk.Statusbar()
+        status_row = self._build_status_row()      # vor den Reitern: Pause-Knopf und NAS-Anzeige gibt es dann schon
+        self.main_tabs = self._build_main_tabs()
         self.usb_jobs = UsbJobsBar(self, self.jobs)   # Auftragsliste „USB-Vorgänge“ (nur wenn welche da)
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         root.pack_start(self._build_menubar(), False, False, 0)
-        root.pack_start(paned, True, True, 0)
+        root.pack_start(self.main_tabs, True, True, 0)
         root.pack_start(self.usb_jobs, False, False, 0)
-        root.pack_start(self.statusbar, False, False, 0)
+        root.pack_start(status_row, False, False, 0)
         self.add(root)
 
         merged = self.store.merge_duplicates()   # doppelt erfasst (z. B. nach einem Import): zusammenführen
@@ -284,21 +261,12 @@ class MainWindow(Gtk.ApplicationWindow):
             "Einstellungen e_xportieren …": (lambda: ExportDialog(self).run_export(), None),
             "Einstellungen _importieren …": (self.on_import_settings, None),
             "_Beenden": (self.close, "<Control>q"),
-            "Gerät ö_ffnen …": (self.on_open_device, "<Control>o"),
-            "_Disk-Image erstellen …": (lambda: self._with_device(self.start_image), None),
-            "Image _zurückspielen …": (lambda: self._with_device(self.start_restore), None),
-            "_OS installieren …": (lambda: self._with_device(self.start_install), None),
-            "_Backup erstellen …": (lambda: self._with_device(self.start_backup), None),
-            "Backup zur_ückspielen …": (lambda: self._with_device(lambda d: self.start_file_restore(None, d)), None),
-            "Ordner _senden …": (lambda: self._with_device(self.on_send_folders), None),
-            "Windows _anpassen …": (lambda: self._with_device(self.on_tweak_windows), None),
-            "Soft_ware installieren …": (lambda: self._with_device(self.on_install_software), None),
-            "_Inventar neu einlesen": (lambda: self._with_device(self.refresh_inventory), None),
+            menus.OPEN_LABEL: (self.on_open_device, "<Control>o"),
             "_Restore-Stick aus Image …": (lambda: self.on_restore_stick(None), None),
             "IS_O hinzufügen …": (self.on_add_iso, None),
             "_Boot-Stick aus ISO …": (self.on_boot_stick, None),
             "_Netzwerkstart (PXE) …": (self.open_pxe_dialog, None),
-            "Images _aktualisieren": (self.refresh_images, "F5"),
+            "_Images aktualisieren": (self.refresh_images, "F5"),
             "_USB klonen …": (lambda: CloneDialog(self), None),
             "USB _formatieren …": (lambda: FormatDialog(self), None),
             "Neue _virtuelle Maschine …": (self.vm_new, None),
@@ -310,11 +278,18 @@ class MainWindow(Gtk.ApplicationWindow):
             "_Tastenkürzel": (self.show_shortcuts, None),
             "Ü_ber Okula Recovery Tool": (self.show_about, None),
         }
+        for label, key in menus.action_keys().items():
+            actions[label] = (lambda k=key: self._with_device(lambda d: self.device_action(k, d)), None)
         for title, labels in MENU_LABELS.items():
             entries = [None if label is None else (label, *actions[label]) for label in labels
                        if label != DEMO_LABEL]
             bar.append(menu(title, entries))
-        extras = bar.get_children()[2].get_submenu()
+        # Strg+1 … Strg+4: Hauptreiter wechseln
+        for n in range(len(menus.MAIN_TABS)):
+            key, mods = Gtk.accelerator_parse(f"<Control>{n + 1}")
+            accel.connect(key, mods, Gtk.AccelFlags.VISIBLE,
+                          lambda *_a, page=n: (self.main_tabs.set_current_page(page), True)[1])
+        extras = bar.get_children()[list(MENU_LABELS).index("E_xtras")].get_submenu()
         self.demo_item = Gtk.CheckMenuItem.new_with_mnemonic(DEMO_LABEL)
         self.demo_item.set_tooltip_text("Simuliertes Gerät „DEMO-PC“ zum Vorführen – fasst keine echte Disk an")
         self.demo_item.connect("toggled", lambda i: self.set_demo(i.get_active()))
@@ -580,6 +555,7 @@ class MainWindow(Gtk.ApplicationWindow):
                 "Esc\tSuche leeren bzw. Anleitung oder Dialog schliessen\n"
                 "Ctrl+N\tNAS-Verbindung\n"
                 "Ctrl+O\tGewähltes Gerät öffnen\n"
+                "Ctrl+1 … 4\tHauptreiter wechseln\n"
                 "F5\tImages aktualisieren\n"
                 "F11\tVollbild ein/aus\n"
                 "Ctrl+Q\tBeenden\n\n"
@@ -601,44 +577,71 @@ class MainWindow(Gtk.ApplicationWindow):
             self._logo_color = color
             self.logo.set_from_pixbuf(svg_pixbuf(ASSETS / "okula-logo.svg", 22, color))
 
-    # ---------- rechte Seite: NAS-Status, Images, Dateien ----------
+    # ---------- Hauptreiter und Statusleiste ----------
 
-    def _build_storage_pane(self) -> Gtk.Widget:
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
-        # Auslastung des Servers statt Titel
-        self.loadbar = LoadBar(limit_text=self.bandwidth_text)
-        box.pack_start(self.loadbar, False, False, 0)
+    def _build_main_tabs(self) -> Gtk.Notebook:
+        tabs = Gtk.Notebook()
+        self.tab_labels: dict[int, Gtk.Label] = {}
+        for page, (name, build) in enumerate(zip(menus.MAIN_TABS, (
+                self._build_device_pane, self._build_images_tab, self._build_backups_tab, self._build_files_tab))):
+            label = Gtk.Label()
+            label.set_markup(menus.tab_markup(name))
+            child = build()
+            tabs.append_page(child, label)
+            tabs.set_menu_label_text(child, name)    # ohne Zähler: so heisst der Reiter auch in „ctl ui tree“
+            self.tab_labels[page] = label
+        tabs.show_all()
+        tabs.set_current_page(self.cfg.main_tab)
+        tabs.connect("switch-page", lambda _n, _p, num: self._on_main_tab(num))
+        if self.cfg.main_tab == TAB_FILES:    # beim Start kein Reiterwechsel, Dateien darum hier laden
+            GLib.idle_add(lambda: (self.refresh_files(), False)[1])
+        return tabs
 
-        # Nur Status und freier Speicher; die Einrichtung steht unter Menü → NAS-Verbindung …
-        bar = Gtk.Box(spacing=16)
-        bar.get_style_context().add_class("nas-bar")
-        self.nas_status = Gtk.Label(label="● NAS wird geprüft …", xalign=0, ellipsize=Pango.EllipsizeMode.END)
+    def _on_main_tab(self, page: int) -> None:
+        if page == TAB_FILES:
+            self.refresh_files()
+        if self.cfg.main_tab != page:
+            self.cfg.main_tab = page
+            config.save(self.cfg)
+
+    def set_tab_counter(self, page: int, counter: str) -> None:
+        label = self.tab_labels.get(page)     # fehlt noch, solange die Reiter aufgebaut werden
+        if label is not None:
+            label.set_markup(menus.tab_markup(menus.MAIN_TABS[page], counter))
+
+    def _build_status_row(self) -> Gtk.Widget:
+        """Eine Zeile unten: NAS-Zustand mit Knöpfen, Statusmeldungen, CPU/RAM/LAN, Automatisierung pausieren."""
+        row = Gtk.Box(spacing=12, margin_start=8, margin_end=8, margin_top=2, margin_bottom=2)
+        nas_box = Gtk.Box(spacing=8)
+        nas_box.get_style_context().add_class("nas-bar")
+        self.nas_status = Gtk.Label(label="● NAS wird geprüft …", xalign=0, ellipsize=Pango.EllipsizeMode.END,
+                                    max_width_chars=40)
         self.nas_status.get_style_context().add_class("status-idle")
-        bar.pack_start(self.nas_status, True, True, 0)
+        nas_box.pack_start(self.nas_status, False, False, 0)
         self.nas_space = Gtk.Label(label="", xalign=0)
-        bar.pack_start(self.nas_space, False, False, 0)
-        btn_settings = Gtk.Button.new_from_icon_name("okula-settings-symbolic", Gtk.IconSize.BUTTON)
-        btn_settings.set_relief(Gtk.ReliefStyle.NONE)
-        btn_settings.set_tooltip_text("NAS-Verbindung einrichten (Menü → NAS-Verbindung …)")
-        btn_settings.connect("clicked", lambda _b: self.open_nas_dialog())
-        self.btn_nas_web = Gtk.Button.new_from_icon_name("web-browser-symbolic", Gtk.IconSize.BUTTON)
+        nas_box.pack_start(self.nas_space, False, False, 0)
+        self.btn_nas_web = Gtk.Button.new_from_icon_name("web-browser-symbolic", Gtk.IconSize.SMALL_TOOLBAR)
         self.btn_nas_web.set_relief(Gtk.ReliefStyle.NONE)
         self.btn_nas_web.connect("clicked", lambda _b: open_url(self, nas.web_url(self.cfg.nas)))
-        icons = Gtk.Box(spacing=0)   # Symbole eng beieinander, Abstand 16 nur zum Text
-        icons.pack_start(self.btn_nas_web, False, False, 0)
-        icons.pack_start(btn_settings, False, False, 0)
-        bar.pack_end(icons, False, False, 0)
+        btn_settings = Gtk.Button.new_from_icon_name("okula-settings-symbolic", Gtk.IconSize.SMALL_TOOLBAR)
+        btn_settings.set_relief(Gtk.ReliefStyle.NONE)
+        btn_settings.set_tooltip_text("NAS-Verbindung einrichten (Datei → NAS-Verbindung …)")
+        btn_settings.connect("clicked", lambda _b: self.open_nas_dialog())
+        nas_box.pack_start(self.btn_nas_web, False, False, 0)
+        nas_box.pack_start(btn_settings, False, False, 0)
         self._update_nas_web()
-        box.pack_start(bar, False, False, 0)
-
-        # Reiter: Images (Übersicht) und Dateien (Dateiverwaltung des NAS)
-        self.nas_tabs = Gtk.Notebook()
-        self.nas_tabs.append_page(self._build_images_tab(), Gtk.Label(label="Images"))
-        self.nas_tabs.append_page(self._build_files_tab(), Gtk.Label(label="Dateien"))
-        self.nas_tabs.append_page(self._build_backups_tab(), Gtk.Label(label="Backups"))
-        self.nas_tabs.connect("switch-page", lambda _n, _p, num: num == 1 and self.refresh_files())
-        box.pack_start(self.nas_tabs, True, True, 0)
-        return box
+        row.pack_start(nas_box, False, False, 0)
+        row.pack_start(self.statusbar, True, True, 0)
+        self.loadbar = LoadBar(limit_text=self.bandwidth_text)
+        row.pack_start(self.loadbar, False, False, 0)
+        # Hauptschalter der Automatisierung: rot nur solange pausiert
+        self.pause_button = Gtk.ToggleButton()
+        self.pause_button.set_image(Gtk.Image.new_from_icon_name("media-playback-stop-symbolic",
+                                                                 Gtk.IconSize.SMALL_TOOLBAR))
+        self.pause_button.connect("toggled", lambda b: self.set_automation_paused(b.get_active()))
+        row.pack_start(self.pause_button, False, False, 0)
+        self._update_pause_button()
+        return row
 
     # Spalten des Image-Baums
     # Art: unsorted/folder/image (Images), osroot/osfolder/iso (Betriebssysteme, Bereich „os“)
@@ -975,7 +978,7 @@ class MainWindow(Gtk.ApplicationWindow):
     def on_add_iso(self, dest_rel: str | None = None) -> None:
         root = self._nas_root()
         if root is None:
-            confirm_error(self, "NAS ist nicht verbunden – Menü → NAS-Verbindung …")
+            confirm_error(self, "NAS ist nicht verbunden – Datei →NAS-Verbindung …")
             return
         if dest_rel is None:
             model, it = self._selected_image_row()
@@ -1008,7 +1011,7 @@ class MainWindow(Gtk.ApplicationWindow):
         model, it = self._selected_image_row()
         if it is None or model[it][self.C_KIND] != "image" or \
                 model[it][self.C_TYPE] not in ("Disk-Image", "Clonezilla"):
-            self.status("Zuerst rechts im Reiter „Images“ ein Disk- oder Clonezilla-Image wählen")
+            self.status("Zuerst im Reiter „Images & OS“ ein Disk- oder Clonezilla-Image wählen")
             return
         path = model[it][self.C_PATH]
         info = self._image_info.get(path)      # aus dem letzten Scan statt Datei lesen
@@ -1318,7 +1321,7 @@ class MainWindow(Gtk.ApplicationWindow):
         else:
             root, where = self._nas_root(), "NAS"
         if root is None:
-            confirm_error(self, "Die Software-Bibliothek liegt auf dem NAS – zuerst über Menü → NAS-Verbindung … "
+            confirm_error(self, "Die Software-Bibliothek liegt auf dem NAS – zuerst über Datei →NAS-Verbindung … "
                                 "verbinden.", "NAS nicht verbunden")
             return
         win = getattr(self, "software_window", None)
@@ -1593,7 +1596,7 @@ class MainWindow(Gtk.ApplicationWindow):
         url = nas.web_url(self.cfg.nas)
         self.btn_nas_web.set_sensitive(bool(url))
         self.btn_nas_web.set_tooltip_text(f"NAS-Webseite öffnen ({url})" if url
-                                          else "NAS-Webseite: zuerst unter Menü → NAS-Verbindung den Host eintragen")
+                                          else "NAS-Webseite: zuerst unter Datei →NAS-Verbindung den Host eintragen")
 
     def refresh_nas_status(self, auto_mount: bool = False) -> bool:
         """Kurzstatus im Hintergrund abfragen (Timer: True = weiterlaufen). Läuft schon eine Abfrage, nicht doppelt;
@@ -1619,7 +1622,7 @@ class MainWindow(Gtk.ApplicationWindow):
         if st.state == "ok":
             text, state = f"● NAS verbunden  ({where})", "ok"
         elif st.state == "unconfigured":
-            text, state = "● NAS nicht eingerichtet – Menü → NAS-Verbindung …", "fail"
+            text, state = "● NAS nicht eingerichtet – Datei →NAS-Verbindung …", "fail"
         else:
             text, state = f"● NAS nicht verbunden – {st.reason}", "fail"
         self._set_style(self.nas_status, state)
@@ -1979,7 +1982,7 @@ class MainWindow(Gtk.ApplicationWindow):
     def delete_backup(self, b: backups.BackupInfo, parent: Gtk.Window | None = None) -> None:
         root = self.root_of(b.path)
         if root is None:
-            confirm_error(parent or self, "NAS ist nicht verbunden – Menü → NAS-Verbindung …")
+            confirm_error(parent or self, "NAS ist nicht verbunden – Datei →NAS-Verbindung …")
             return
         rel_path = os.path.relpath(b.path, root)
         if rel_path.startswith(".."):
@@ -2044,6 +2047,7 @@ class MainWindow(Gtk.ApplicationWindow):
                 store.append(demo_root, self._image_row(img, "", "demo"))
         if tree is None:
             self.img_count.set_text("NAS nicht verbunden" + (" · Demo lokal" if self.demo_running() else ""))
+            self.set_tab_counter(TAB_IMAGES, "")
             self._isos = {}
             self._set_backups([])
             self._restore_expanded(keys)
@@ -2083,9 +2087,10 @@ class MainWindow(Gtk.ApplicationWindow):
         self._images_loaded = True
         self.img_count.set_text(f"{len(tree.all_images())} Images · {len(tree.unsorted)} nicht einsortiert · "
                                 f"{n_isos} ISOs")
+        self.set_tab_counter(TAB_IMAGES, f"{len(tree.all_images())} · {n_isos} ISOs")
         self._on_image_selected(self.image_view.get_selection())
 
-    # ---------- linke Seite: Geräte ----------
+    # ---------- Reiter Geräte ----------
 
     # Spalten des Gerätebaums: LED bzw. Ordner-Icon, Name, Status, Betriebssystem, zuletzt verbunden, IP,
     # Geräte-ID, Art (unsorted/folder/device), Ordner-rel, Fortschritt 0–100, Balken-Text (leer), Balken zeigen
@@ -2097,10 +2102,19 @@ class MainWindow(Gtk.ApplicationWindow):
     def _build_device_pane(self) -> Gtk.Widget:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
         head = Gtk.Box(spacing=6)
-        head.pack_start(pane_title("Geräte"), False, False, 0)
-        self.dev_count = Gtk.Label(label="", xalign=0, ellipsize=Pango.EllipsizeMode.END, margin_start=8)
-        self.dev_count.get_style_context().add_class("status-idle")
-        head.pack_start(self.dev_count, True, True, 0)
+        self.btn_open = Gtk.Button(label="Gerät öffnen …", sensitive=False)
+        self.btn_open.get_style_context().add_class("suggested-action")
+        self.btn_open.set_tooltip_text("Alle Infos, Aufträge mit Log, Verlauf und Notizen (auch Doppelklick)")
+        self.btn_open.connect("clicked", lambda _b: self.on_open_device())
+        head.pack_start(self.btn_open, False, False, 0)
+        self.actions_menu = Gtk.Menu()   # Inhalt: _fill_device_menu bei jeder Auswahl bzw. Zustandsänderung
+        actions = Gtk.MenuButton(label="Aktionen ▾", popup=self.actions_menu, use_popover=False)
+        actions.set_tooltip_text("Aufträge und Neustart für das gewählte Gerät (auch Rechtsklick)")
+        head.pack_start(actions, False, False, 0)
+        self.dev_search = Gtk.SearchEntry(placeholder_text="Gerät suchen …", width_chars=24)
+        self.dev_search.set_tooltip_text("Nach Name, IP oder Betriebssystem filtern")
+        self.dev_search.connect("search-changed", lambda _e: self.refresh_devices())
+        self._dev_keys_before_search: set[str] | None = None
         self.dev_buttons = {}
         for key, icon, tip, handler in (
                 ("folder", "folder-new-symbolic", "Neuer Ordner (im gewählten Ordner, max. 3 Ebenen)",
@@ -2111,14 +2125,10 @@ class MainWindow(Gtk.ApplicationWindow):
             b = Gtk.Button.new_from_icon_name(icon, Gtk.IconSize.BUTTON)
             b.set_tooltip_text(tip)
             b.connect("clicked", handler)
-            head.pack_start(b, False, False, 0)
             self.dev_buttons[key] = b
-        # Hauptschalter der Automatisierung: wie die anderen Symbole, rot nur solange pausiert
-        self.pause_button = Gtk.ToggleButton(margin_start=12)
-        self.pause_button.set_image(Gtk.Image.new_from_icon_name("media-playback-stop-symbolic", Gtk.IconSize.BUTTON))
-        self.pause_button.connect("toggled", lambda b: self.set_automation_paused(b.get_active()))
-        head.pack_start(self.pause_button, False, False, 0)
-        self._update_pause_button()
+        for b in reversed(list(self.dev_buttons.values())):   # rechts aussen, Reihenfolge wie bisher
+            head.pack_end(b, False, False, 0)
+        head.pack_end(self.dev_search, False, False, 6)
         box.pack_start(head, False, False, 0)
 
         self.device_store = Gtk.TreeStore(str, str, str, str, str, str, str, str, str, int, str, bool, bool, bool,
@@ -2181,24 +2191,6 @@ class MainWindow(Gtk.ApplicationWindow):
         view.connect("drag-data-received", self._on_device_drag_received)
         self.device_view = view
         box.pack_start(scrolled(view), True, True, 0)
-
-        actions = Gtk.Box(spacing=6)
-        self.btn_open = Gtk.Button(label="Gerät öffnen …", sensitive=False)
-        self.btn_open.set_tooltip_text("Alle Infos, Aufträge mit Log, Verlauf und Notizen (auch Doppelklick)")
-        self.btn_open.connect("clicked", lambda _b: self.on_open_device())
-        self.btn_image = Gtk.Button(label="Disk-Image erstellen …", sensitive=False)
-        self.btn_image.set_tooltip_text("Ganze Disk des gewählten Geräts aufs NAS sichern (läuft im Hintergrund)")
-        self.btn_image.connect("clicked", lambda _b: self._with_device(self.start_image))
-        self.btn_restore = Gtk.Button(label="Image zurückspielen …", sensitive=False)
-        self.btn_restore.set_tooltip_text("Disk-Image vom NAS auf eine Disk des gewählten Geräts schreiben")
-        self.btn_restore.connect("clicked", lambda _b: self._with_device(self.start_restore))
-        for b in (self.btn_open, self.btn_image, self.btn_restore):
-            actions.pack_start(b, False, False, 0)
-        # Neustart in Windows / in den Agent und Symbol Herunterfahren (rechts, abgesetzt)
-        self.power_buttons = power_buttons(lambda action: self._with_device(lambda d: self.power(d, action)))
-        for b in reversed(self.power_buttons.values()):
-            actions.pack_end(b, False, False, 0)
-        box.pack_start(actions, False, False, 0)
 
         hint = Gtk.Label(xalign=0, wrap=True)
         hint.set_markup("<small>Gerät per Maus in Ordner ziehen</small>")
@@ -2270,7 +2262,20 @@ class MainWindow(Gtk.ApplicationWindow):
     def refresh_devices(self) -> None:
         """Baum neu aufbauen (neue Geräte, Ordner, Umbenennen) – Auf- und Zuklappen bleibt erhalten."""
         view, store = self.device_view, self.device_store
+        query = self.dev_search.get_text().strip()
         keys = self._dev_expanded() if self._devices_loaded else {"unsorted:"}
+        if query and self._dev_keys_before_search is None:     # Suche beginnt: Aufklappen von vorher merken
+            self._dev_keys_before_search = keys
+        elif not query and self._dev_keys_before_search is not None:
+            keys, self._dev_keys_before_search = self._dev_keys_before_search, None
+
+        def hit(dev: devices.Device) -> bool:
+            agent = self.online_agent(dev)
+            return menus.device_matches(query, dev.name, dev.last_ip, agent.ip if agent else "", dev.os_name)
+
+        hits = menus.folders_with_hits(d.folder for d in self.store.devices.values() if hit(d))
+        if query:   # Treffer zeigen: Ordner mit Treffern aufgeklappt
+            keys = {"unsorted:"} | {f"folder:{rel}" for rel in hits} | {f"vmfolder:{rel}" for rel in hits}
         if self._dev_expand_after is not None:
             parts = self._dev_expand_after.split("/") if self._dev_expand_after else []
             keys |= {"folder:" + "/".join(parts[:i]) for i in range(1, len(parts) + 1)}
@@ -2281,16 +2286,19 @@ class MainWindow(Gtk.ApplicationWindow):
         store.clear()
         self._dev_colors = {rel: c for rel in self.store.folders if (c := self.store.folder_color(rel))}
         new = sorted(self.store.in_folder(""), key=lambda d: d.first_seen, reverse=True)  # neueste zuerst
-        unsorted = store.append(None, ["folder-download-symbolic", f"Neu / nicht einsortiert ({len(new)})",
-                                       "", "", "", "", "", "unsorted", ""] + self.NO_PROGRESS)
-        for dev in new:
-            store.append(unsorted, self._device_values(dev))
+        if not query or "" in hits:
+            unsorted = store.append(None, ["folder-download-symbolic", f"Neu / nicht einsortiert ({len(new)})",
+                                           "", "", "", "", "", "unsorted", ""] + self.NO_PROGRESS)
+            for dev in new:
+                if hit(dev):
+                    store.append(unsorted, self._device_values(dev))
         vms = self.store.in_folder(devices.VM_FOLDER)
-        if vms or vm.available():     # fester Ordner, keine Unterordner
+        if (vms or vm.available()) and (not query or devices.VM_FOLDER in hits):   # fester Ordner, ohne Unterordner
             folder = store.append(None, ["computer-symbolic", f"{devices.VM_FOLDER} ({len(vms)})", "", "", "", "",
                                          "", "vmfolder", devices.VM_FOLDER] + self.NO_PROGRESS)
             for dev in vms:
-                store.append(folder, self._device_values(dev))
+                if hit(dev):
+                    store.append(folder, self._device_values(dev))
 
         def count(rel: str) -> int:
             return sum(1 for d in self.store.devices.values() if d.folder == rel or d.folder.startswith(rel + "/"))
@@ -2299,13 +2307,14 @@ class MainWindow(Gtk.ApplicationWindow):
             it = store.append(parent, ["folder-symbolic", f"{rel.rsplit('/', 1)[-1]} ({count(rel)})", "", "", "",
                                        "", "", "folder", rel] + self.NO_PROGRESS)
             for sub in self.store.folders:
-                if sub.rsplit("/", 1)[0] == rel and "/" in sub:
+                if sub.rsplit("/", 1)[0] == rel and "/" in sub and (not query or sub in hits):
                     add(it, sub)
             for dev in self.store.in_folder(rel):
-                store.append(it, self._device_values(dev))
+                if hit(dev):
+                    store.append(it, self._device_values(dev))
 
         for rel in self.store.folders:
-            if "/" not in rel and rel != devices.VM_FOLDER:
+            if "/" not in rel and rel != devices.VM_FOLDER and (not query or rel in hits):
                 add(None, rel)
 
         def walk(it):
@@ -2338,7 +2347,7 @@ class MainWindow(Gtk.ApplicationWindow):
                 it = store.iter_next(it)
         walk(store.get_iter_first())
         total, online = len(self.store.devices), len(self.online)
-        self.dev_count.set_text(f"{total} Gerät{'e' if total != 1 else ''} · {online} verbunden")
+        self.set_tab_counter(TAB_DEVICES, f"{total} · {online} verbunden")
         for dev_id, win in list(self.device_windows.items()):
             dev = self.store.devices.get(dev_id)
             if dev is not None:
@@ -2373,7 +2382,7 @@ class MainWindow(Gtk.ApplicationWindow):
     def _with_device(self, action) -> None:
         dev = self._selected_device()
         if dev is None:
-            self.status("Zuerst links ein Gerät wählen")
+            self.status("Zuerst ein Gerät wählen")
             return
         action(dev)
 
@@ -2382,19 +2391,64 @@ class MainWindow(Gtk.ApplicationWindow):
         kind = model[it][self.D_KIND] if it is not None else ""
         dev = self._selected_device()
         agent = self.online_agent(dev) if dev else None
-        ready = agent is not None and agent.control_port > 0
         self.btn_open.set_sensitive(dev is not None)
-        for b in (self.btn_image, self.btn_restore):
-            b.set_sensitive(ready)
-        self.update_power_buttons(self.power_buttons, dev)   # VMs auch ohne Agent (über libvirt); Grund im Tooltip
         self.dev_buttons["rename"].set_sensitive(kind in ("folder", "device"))
         self.dev_buttons["delete"].set_sensitive(kind == "folder" or (dev is not None and agent is None and (
             not dev.is_vm or not self.vm_why(dev, "delete"))))
-        for label in ("Gerät öffnen …", "Disk-Image erstellen …", "Image zurückspielen …", "OS installieren …",
-                      "Backup erstellen …", "Backup zurückspielen …",
-                      "Inventar neu einlesen"):
-            if label in getattr(self, "menu_items", {}):
-                self.menu_items[label].set_sensitive(dev is not None if label == "Gerät öffnen …" else ready)
+        if not self.actions_menu.get_visible():    # offenes Menü nicht unter der Maus umbauen
+            self._fill_device_menu(self.actions_menu, dev)
+        # Menü Gerät: dieselben Regeln wie „Aktionen ▾“ und Rechtsklick
+        items = getattr(self, "menu_items", {})
+        reasons = self.device_reasons(dev)
+        for label, key in [(menus.OPEN_LABEL, "open"), *menus.action_keys().items()]:
+            item = items.get(menus.clean(label))
+            if item is not None:
+                item.set_sensitive(not reasons[key])
+                item.set_tooltip_text(reasons[key] or None)
+
+    def device_reasons(self, dev: devices.Device | None) -> dict[str, str]:
+        """Aktion → Grund, warum sie für das Gerät gesperrt ist ("" = frei); siehe menus.action_reasons."""
+        if dev is None:
+            return menus.action_reasons(False)
+        agent = self.online_agent(dev)
+        return menus.action_reasons(
+            True, agent is not None, agent is not None and agent.control_port > 0,
+            vm_stop_ok=dev.is_vm and not self.vm_why(dev, "stop"),
+            reboot_why={f"reboot-{t}": self.reboot_why(dev, t) for t in (neustart.WINDOWS, neustart.AGENT)})
+
+    def device_action(self, key: str, dev: devices.Device) -> None:
+        """Geräteaktion aus menus.DEVICE_GROUPS ausführen (Menü Gerät, „Aktionen ▾“, Rechtsklick)."""
+        handlers = {
+            "image": self.start_image, "backup": self.start_backup, "restore": self.start_restore,
+            "file_restore": lambda d: self.start_file_restore(None, d), "install": self.start_install,
+            "tweak": self.on_tweak_windows, "software": self.on_install_software, "send": self.on_send_folders,
+            "reboot-windows": lambda d: self.reboot_to(d, neustart.WINDOWS),
+            "reboot-agent": lambda d: self.reboot_to(d, neustart.AGENT),
+            "poweroff": lambda d: self.power(d, "poweroff"), "inventory": self.refresh_inventory,
+        }
+        handlers[key](dev)
+
+    def _fill_device_menu(self, menu: Gtk.Menu, dev: devices.Device | None) -> None:
+        """„Aktionen ▾“ und oberer Teil des Rechtsklicks: Gruppen mit grauer Überschrift, Grund im Tooltip."""
+        for child in menu.get_children():
+            menu.remove(child)
+        reasons = self.device_reasons(dev)
+        for n, (group, entries) in enumerate(menus.DEVICE_GROUPS):
+            if n:
+                menu.append(Gtk.SeparatorMenuItem())
+            head = Gtk.MenuItem(sensitive=False)
+            title = Gtk.Label(xalign=0)
+            title.set_markup(f'<small><span foreground="#757575">{esc(group)}</span></small>')
+            head.add(title)
+            menu.append(head)
+            for key, label in entries:
+                item = Gtk.MenuItem.new_with_mnemonic(label)
+                item.set_sensitive(not reasons[key])
+                item.set_tooltip_text(reasons[key] or menus.TIPS.get(key) or power_tip(key))
+                item.connect("activate", lambda _i, k=key: dev is not None and self.device_action(k, dev))
+                menu.append(item)
+        for child in menu.get_children():
+            child.show_all()
 
     def _on_device_activated(self, view, path, _col) -> None:
         row = self.device_store[path]
@@ -2422,14 +2476,12 @@ class MainWindow(Gtk.ApplicationWindow):
             menu_item(menu, label, handler, sensitive)
 
         if dev is not None:
-            add("Öffnen …", self.on_open_device)
-            add("Disk-Image erstellen …", lambda: self.start_image(dev), ready)
-            add("Image zurückspielen …", lambda: self.start_restore(dev), ready)
-            add("OS installieren …", lambda: self.start_install(dev), ready)
-            add("Backup erstellen …", lambda: self.start_backup(dev), ready)
-            add("Backup zurückspielen …", lambda: self.start_file_restore(None, dev), ready)
-            add("Inventar neu einlesen", lambda: self.refresh_inventory(dev), ready)
-            send = Gtk.MenuItem(label="Ordner senden", sensitive=ready)
+            # oben dasselbe wie „Aktionen ▾“, darunter nur hier: Vorlagen für Ordner senden, Strom, Ordner …
+            add("Gerät öffnen …", self.on_open_device)
+            menu.append(Gtk.SeparatorMenuItem())
+            self._fill_device_menu(menu, dev)
+            menu.append(Gtk.SeparatorMenuItem())
+            send = Gtk.MenuItem(label="Ordner senden mit Vorlage", sensitive=ready)
             sub = Gtk.Menu()
             for label, preset in (("Software …", "software"), ("Test Files", "testfiles"), ("Content …", "content")):
                 item = Gtk.MenuItem(label=label)
@@ -2437,9 +2489,7 @@ class MainWindow(Gtk.ApplicationWindow):
                 sub.append(item)
             send.set_submenu(sub)
             menu.append(send)
-            add("Windows anpassen …", lambda: self.on_tweak_windows(dev), ready)
-            add("Software installieren …", lambda: self.on_install_software(dev), ready)
-            menu.append(Gtk.SeparatorMenuItem())   # Strom abgesetzt von den Aufträgen
+            menu.append(Gtk.SeparatorMenuItem())
         if dev is not None and dev.is_vm:
             # VM: Einschalten, Bildschirm, Ausschalten … über libvirt statt Wake-on-LAN
             for entry in self.vm_actions(dev):
@@ -2467,13 +2517,6 @@ class MainWindow(Gtk.ApplicationWindow):
             menu.popup_at_pointer(event)
             return True
         if dev is not None:
-            add("Herunterfahren", lambda: self.power(dev, "poweroff"), ready)
-            for target in (neustart.WINDOWS, neustart.AGENT):
-                why = self.reboot_why(dev, target)
-                item = Gtk.MenuItem(label=neustart.LABELS[target], sensitive=not why)
-                item.set_tooltip_text(why or neustart.TIPS[target])
-                item.connect("activate", lambda _i, t=target: self.reboot_to(dev, t))
-                menu.append(item)
             # Netzwerkstart: aus der Ferne einschalten (Wake-on-LAN), nicht mögliches ausgegraut mit Grund
             why_wake, why_agent = self.wake_options(dev)
             net = Gtk.MenuItem(label="Netzwerkstart", sensitive=not (why_wake and why_agent))
@@ -2945,7 +2988,7 @@ class MainWindow(Gtk.ApplicationWindow):
                     if waited > TWIN_AGENT_TIMEOUT:
                         raise agentclient.AgentError(
                             f"Der Agent hat sich nach {TWIN_AGENT_TIMEOUT // 60} min nicht gemeldet – Bildschirm der "
-                            "VM ansehen und Netzwerkstart prüfen (Tools → Netzwerkstart (PXE) …)")
+                            "VM ansehen und Netzwerkstart prüfen (Medien →Netzwerkstart (PXE) …)")
                     jm.progress(job, 0.05 * waited / TWIN_AGENT_TIMEOUT, f"Agent wird erwartet … {waited:.0f} s",
                                 "Agent starten (1/3)", waited / TWIN_AGENT_TIMEOUT)
                     time.sleep(2)
@@ -3016,8 +3059,8 @@ class MainWindow(Gtk.ApplicationWindow):
         if mode == "iso":
             isos = [i for i in self._isos.values() if i.path.suffix.lower() == ".iso"]
             if not isos:
-                confirm_error(parent, "Keine ISO in der ISO-Bibliothek – NAS verbinden (Menü → NAS-Verbindung …) "
-                                      "bzw. ISO hinzufügen (Tools → ISO hinzufügen …).")
+                confirm_error(parent, "Keine ISO in der ISO-Bibliothek – NAS verbinden (Datei →NAS-Verbindung …) "
+                                      "bzw. ISO hinzufügen (Medien →ISO hinzufügen …).")
                 return
             dlg = IsoDialog(parent, name, isos)
             ok = dlg.run() == Gtk.ResponseType.OK
@@ -3032,7 +3075,7 @@ class MainWindow(Gtk.ApplicationWindow):
             if not ready and not confirm(
                     parent, "Netzwerkstart ist nicht bereit",
                     f"{reason.split(' – ')[0]}. Ohne Netzwerkstart startet die VM nach kurzer Wartezeit ohne Agent "
-                    "von der Disk.\n\nEinschalten: Tools → Netzwerkstart (PXE) …", ok_label="Trotzdem einschalten"):
+                    "von der Disk.\n\nEinschalten: Medien →Netzwerkstart (PXE) …", ok_label="Trotzdem einschalten"):
                 return
             if not dev.netboot:
                 self.store.update(dev, netboot=True)
@@ -3559,7 +3602,7 @@ class MainWindow(Gtk.ApplicationWindow):
         if agent is None:
             return
         if root is None:
-            confirm_error(parent, "NAS ist nicht verbunden – Menü → NAS-Verbindung …")
+            confirm_error(parent, "NAS ist nicht verbunden – Datei →NAS-Verbindung …")
             return
         disk = devices.windows_disk(dev)
         if disk is None:
@@ -3652,7 +3695,7 @@ class MainWindow(Gtk.ApplicationWindow):
             return
         root = self.root_for(dev)             # Demo-Gerät: Bibliothek im Demo-Speicher
         if root is None:
-            confirm_error(parent, "Die Software-Bibliothek liegt auf dem NAS – zuerst über Menü → NAS-Verbindung … "
+            confirm_error(parent, "Die Software-Bibliothek liegt auf dem NAS – zuerst über Datei →NAS-Verbindung … "
                                   "verbinden.")
             return
         dlg = SoftwareInstallDialog(parent, dev.name, root)
@@ -3924,7 +3967,7 @@ class MainWindow(Gtk.ApplicationWindow):
             return
         root = self.root_for(dev)
         if root is None:
-            confirm_error(parent, "NAS ist nicht verbunden – Menü → NAS-Verbindung …")
+            confirm_error(parent, "NAS ist nicht verbunden – Datei →NAS-Verbindung …")
             return
         if not self.warn_guest_agent_master(parent, dev):       # Image aus einer VM mit Gastagent
             return
@@ -3950,7 +3993,7 @@ class MainWindow(Gtk.ApplicationWindow):
             return
         root = self.root_for(dev)
         if root is None:
-            confirm_error(parent, "NAS ist nicht verbunden – Menü → NAS-Verbindung …")
+            confirm_error(parent, "NAS ist nicht verbunden – Datei →NAS-Verbindung …")
             return
         if preselect is None:
             model, it = self.image_view.get_selection().get_selected()
@@ -4092,7 +4135,7 @@ class MainWindow(Gtk.ApplicationWindow):
         if agent is None:
             return
         if self._nas_root() is None:
-            confirm_error(parent, "NAS ist nicht verbunden – Menü → NAS-Verbindung …")
+            confirm_error(parent, "NAS ist nicht verbunden – Datei →NAS-Verbindung …")
             return
         isos = list(self._isos.values())  # alle – nicht installierbare mit Grund („nur Boot-Stick“)
         if not isos:
@@ -4228,7 +4271,7 @@ class MainWindow(Gtk.ApplicationWindow):
             return
         root = self.root_for(dev)
         if root is None:
-            confirm_error(parent, "NAS ist nicht verbunden – Menü → NAS-Verbindung …")
+            confirm_error(parent, "NAS ist nicht verbunden – Datei →NAS-Verbindung …")
             return
 
         def start(disk: str, sources: list[dict], mode: str, storage: str, description: list[str],
@@ -4458,19 +4501,11 @@ class MainWindow(Gtk.ApplicationWindow):
         return neustart.why_not(target, is_vm=dev.is_vm, online=online, vm_stop_why=vm_stop, netboot_why=netboot_why)
 
     def update_power_buttons(self, buttons: dict, dev: devices.Device | None) -> None:
-        """Knöpfe Neustart/Herunterfahren: ausgegraut mit Grund im Tooltip (Hauptfenster und Gerätefenster)."""
+        """Knöpfe Neustart/Herunterfahren im Gerätefenster: ausgegraut mit Grund im Tooltip (Regeln wie im Menü)."""
+        reasons = self.device_reasons(dev)
         for action, b in buttons.items():
-            if action == "poweroff":
-                agent = self.online_agent(dev) if dev else None
-                ok = dev is not None and ((agent is not None and agent.control_port > 0)
-                                          or (dev.is_vm and not self.vm_why(dev, "stop")))
-                b.set_sensitive(ok)
-                b.set_tooltip_text(power_tip(action) if ok or dev is None else
-                                   "Herunterfahren – Gerät ist nicht mit dem Agent verbunden")
-                continue
-            why = self.reboot_why(dev, action.split("-", 1)[1])
-            b.set_sensitive(not why)
-            b.set_tooltip_text(why or power_tip(action))
+            b.set_sensitive(not reasons[action])
+            b.set_tooltip_text(reasons[action] or power_tip(action))
 
     def reboot_to(self, dev: devices.Device, target: str, ask: bool = True) -> None:
         """Neustart mit eindeutigem Ziel: Windows (Disk) oder Agent (Netzwerk/Stick). ask=False: schon bestätigt

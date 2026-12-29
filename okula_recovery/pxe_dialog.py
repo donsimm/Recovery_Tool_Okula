@@ -1,4 +1,4 @@
-"""Tools → „Netzwerkstart (PXE) …“: vorbereiten, ein-/ausschalten, Geräte freischalten."""
+"""Medien →„Netzwerkstart (PXE) …“: vorbereiten, ein-/ausschalten, Geräte freischalten."""
 
 from __future__ import annotations
 

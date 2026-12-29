@@ -104,7 +104,7 @@ class NetbootStatus:
     def ready(self) -> tuple[bool, str]:
         """Kann ein Gerät jetzt per Netzwerk starten? (bereit, Grund falls nicht)."""
         if not self.state:
-            return False, "Netzwerkstart ist noch nicht eingerichtet – Zahnrad: Tools → Netzwerkstart (PXE)"
+            return False, "Netzwerkstart ist noch nicht eingerichtet – Zahnrad: Medien →Netzwerkstart (PXE)"
         if not self.active:
-            return False, "Netzwerkstart ist ausgeschaltet – Zahnrad: Tools → Netzwerkstart (PXE)"
+            return False, "Netzwerkstart ist ausgeschaltet – Zahnrad: Medien →Netzwerkstart (PXE)"
         return True, ""

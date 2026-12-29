@@ -41,17 +41,15 @@ class ReadinessTest(unittest.TestCase):
 
     def test_menu_entries_next_to_windows_anpassen(self):
         from tests.test_help import load_menu_labels
-        tools = load_menu_labels()["_Tools"]
-        self.assertEqual(tools[tools.index("Windows _anpassen …") + 1], "Soft_ware installieren …")
+        from okula_recovery import menus
+        device = load_menu_labels()["_Gerät"]
+        self.assertEqual(device[device.index("Windows _anpassen …") + 1], "Soft_ware installieren …")
+        # Menü Gerät, „Aktionen ▾“ und Rechtsklick kommen aus derselben Liste und rufen dieselbe Funktion auf
+        self.assertEqual(menus.action_keys()["Soft_ware installieren …"], "software")
         src = UI.read_text(encoding="utf-8")
-        self.assertIn('"Soft_ware installieren …": (lambda: self._with_device(self.on_install_software), None)', src)
-        # Rechtsklick: direkt unter „Windows anpassen …“, gleiche Bereitschaft (ready)
-        tweak = 'add("Windows anpassen …", lambda: self.on_tweak_windows(dev), ready)'
-        soft = 'add("Software installieren …", lambda: self.on_install_software(dev), ready)'
-        self.assertIn(tweak, src)
-        self.assertIn(soft, src)
-        self.assertLess(src.index(tweak), src.index(soft))
-        self.assertLess(src.index(soft) - src.index(tweak), 160)
+        self.assertIn('"software": self.on_install_software', src)
+        reasons = menus.action_reasons(True, connected=True, controllable=False)
+        self.assertEqual(reasons["software"], reasons["tweak"])
         window = (ROOT / "okula_recovery/device_window.py").read_text(encoding="utf-8")
         self.assertIn('("software", "Software installieren …", lambda: main.on_install_software(self.dev))', window)
         self.assertIn('"tweak", "software", "inventory"', window)

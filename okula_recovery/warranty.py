@@ -49,7 +49,7 @@ HP_QUERY = "https://warranty.api.hp.com/productwarranty/v2/queries"
 LENOVO_QUERY = "https://pcsupport.lenovo.com/us/en/api/v4/upsell/redport/getIbaseInfo"
 USER_AGENT = "Okula-Recovery-Tool"
 
-KEY_VENDORS = ("dell", "hp")           # brauchen einen Schlüssel (Menü → Einstellungen)
+KEY_VENDORS = ("dell", "hp")           # brauchen einen Schlüssel (Datei →Einstellungen)
 NAMES = {"dell": "Dell", "hp": "HP", "lenovo": "Lenovo", "manual": "von Hand"}
 SERIAL_RE = re.compile(r"^[A-Za-z0-9-]{4,30}$")
 KEY_RE = re.compile(r"^[\x21-\x7e]{1,200}$")   # druckbar, ohne Leerzeichen/Zeilenumbruch
@@ -265,7 +265,7 @@ def http(method: str, url: str, body: bytes | None, headers: dict) -> tuple[int,
 
 def _json(code: int, raw: bytes, what: str):
     if code in (401, 403):
-        raise WarrantyError(f"{what}: Zugang abgelehnt ({code}) – Schlüssel in Menü → Einstellungen prüfen")
+        raise WarrantyError(f"{what}: Zugang abgelehnt ({code}) – Schlüssel in Datei →Einstellungen prüfen")
     if code == 404:
         raise WarrantyError(f"{what}: Seriennummer nicht gefunden")
     if code == 429:
@@ -365,7 +365,7 @@ def root_query(vendor: str, serial: str, product: str = "", path: Path | None = 
     if vendor not in KEY_VENDORS:
         raise WarrantyError(f"Unbekannter Hersteller: {vendor}")
     if not keys:
-        raise WarrantyError(f"kein {NAMES[vendor]}-Schlüssel – in Menü → Einstellungen eintragen oder "
+        raise WarrantyError(f"kein {NAMES[vendor]}-Schlüssel – in Datei →Einstellungen eintragen oder "
                             "„Garantie bis“ von Hand eintragen")
     if vendor == "dell":
         return query_dell(serial, keys["id"], keys["secret"], send)
