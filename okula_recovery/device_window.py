@@ -169,6 +169,9 @@ class DeviceWindow(Gtk.Window):
             b.connect("clicked", lambda _b, k=key: self._on_notice(k))
             area.pack_start(b, False, False, 0)
             self.notice_buttons[key] = b
+        # no_show_all hält den Balken beim show_all des Fensters verborgen – dafür den Inhalt hier selbst zeigen;
+        # ein- und ausgeblendet wird der Balken in refresh_head mit show()/hide()
+        area.show_all()
         return self.notice
 
     def _on_notice(self, key: str) -> None:
@@ -464,7 +467,7 @@ class DeviceWindow(Gtk.Window):
             self.notice.hide()
         else:
             self.notice_text.set_text(notice[0])
-            self.notice.show_all()
+            self.notice.show()          # show_all() wirkt bei no_show_all nicht auf den Balken selbst
             shown = {key: (why, tip) for key, _label, why, tip in notice[1]}
             for key, b in self.notice_buttons.items():
                 b.set_visible(key in shown)
