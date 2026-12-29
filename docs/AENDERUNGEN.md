@@ -16,7 +16,7 @@ Kategorie ein (mit ID), leert den Eingang und hält die Kurzübersicht aktuell.
 | Kategorie | Offen | In Arbeit | Zurückgestellt |
 |---|---|---|---|
 | 🐞 Bugs | 3 | 0 | 0 |
-| 🔧 Änderungen | 10 | 0 | 0 |
+| 🔧 Änderungen | 9 | 0 | 0 |
 | 💡 Ideen | 22 | 0 | 1 |
 | 🧪 Tests am realen System | siehe [TESTS.md](TESTS.md) | | |
 
@@ -53,7 +53,6 @@ steht im jeweiligen Protokoll-Eintrag.
 
 | ID | Prio | Status | Von | Beschreibung | Gemeldet |
 |---|---|---|---|---|---|
-| Ä-062 | 🟡 | offen | Dominik | **Aufgeräumte Oberfläche, Etappe 2 – Gerätefenster:** 6 statt 11 Reiter (Übersicht mit Disks und Notizen als Karten · Aufträge & Verlauf · Images & Backups · Hardware & BIOS · Netzwerkstart · Automatisierung), Kopf mit Statusplakette und Hinweisbalken statt 12 grauer Knöpfe, „Aktionen ▾“ wie im Hauptfenster; danach entscheiden, ob der Hauptreiter Backups wegfallen kann. Nach Abnahme Ä-061 | 29.12.2026 |
 | Ä-063 | ⚪ | offen | Dominik | **Aufgeräumte Oberfläche, Etappe 3 – Feinschliff:** Hinweiszeilen unter Listen in Tooltips/Hilfe, Legende der Image-Typen als Tooltip, Werkzeugknöpfe überall gleich (Ort, Reihenfolge, Tooltip), „Auf Gerät zurückspielen …“ im Reiter Images & OS; Namensspalte im Reiter Images & OS nutzt die volle Breite (heute abgeschnitten, gesehen bei der Abnahme Ä-061). Nach Ä-062 | 29.12.2026 |
 | Ä-049 | ⚪ | offen | Okuli (Review) | **`ui.py` (4457 Zeilen) aufteilen** – erster Schritt als Mixins (`ui_const`, `ui_storage`, `ui_devices`, `ui_vm`, `ui_actions`), `win.xxx` bleibt stabil; Vorschlag [REVIEW-2026-11-25.md](REVIEW-2026-11-25.md) R-ui. Teil von Ä-005 (dort Version 0.1.0 überholt: steht auf 0.2.0, Tag v0.2.0 gesetzt 25.11.) | 25.11. |
 | Ä-003 | 🟡 | offen | Claude | **Images und Backups auf dem NAS verschlüsseln:** Sie enthalten Personendaten (revDSG Art. 8, Datensicherheit). Minimum: SMB3-Verschlüsselung (`mount.cifs … seal`). Besser: Verschlüsselung im Datenstrom (z. B. `age` nach `zstd`), Schlüssel root-lesbar und zusätzlich auf Papier | 31.10. (Analyse) |
@@ -317,6 +316,15 @@ Gerätename = Name im Tool.
 Neueste zuoberst.
 
 ### 29.12.2026
+- **Ä-062 – Aufgeräumte Oberfläche, Etappe 2: Gerätefenster** (Von: Dominik; Prompt
+  [Ä-062](prompts/Ä-062-geraetefenster.md); Agent opus, $4.55 + Nachbesserung). Kopf mit Name, Statusplakette, Stand und
+  Kurzdaten, „Umbenennen …“ und „Aktionen ▾“ (gleiches Menü wie im Hauptfenster, dazu Vorlagen, VM-Gruppe bzw. „VM mit
+  dieser Hardware erstellen …“); Knopfzeilen und VM-Leiste entfallen. Gelber Hinweisbalken bei getrenntem Gerät
+  (Wake-on-LAN) bzw. ausgeschalteter VM. 6 Reiter statt 12 (Übersicht mit Karten Disks/Notizen, Aufträge & Verlauf,
+  Images & Backups, Hardware & BIOS, Netzwerkstart, Automatisierung), Zuordnung in `device_layout.py` getestet;
+  Fernsteuerung erreicht Unterbereiche. Abnahme Okuli: 1317 Tests mit `DISPLAY=:0` grün, Probe-Instanz angesehen
+  (Kopf, Aktionen ▾, Reiter); dabei fehlenden Hinweisbalken gefunden (`no_show_all`) → Nachbesserung 4a40f19, danach
+  sichtbar. VM-Gerätefenster am Bildschirm ungeprüft. Commits 27e6183, 109b683, 4a40f19.
 - **Ä-061 – Aufgeräumte Oberfläche, Etappe 1: Hauptfenster** (Von: Dominik; Prompt
   [Ä-061](prompts/Ä-061-hauptfenster-reiter.md); Agent opus, $4.46). Vier Hauptreiter Geräte · Images & OS · Backups ·
   NAS-Dateien mit Zähler, Strg+1…4, letzter Reiter wird gemerkt (`main_tab`). Reiter Geräte nur noch mit „Gerät öffnen …“
