@@ -18,7 +18,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, GObject, Gtk, Pango  # noqa: E402
 
 from okula_recovery import (__version__, agentclient, archive, automation, backups, bandwidth,  # noqa: E402
-                            bitlocker_keys, clonezilla, config, control, demostore, devices, discovery, distribute, fmt, hintergrund,
+                            bitlocker_keys, clonezilla, config, control, demostore, device_layout, devices, discovery, distribute, fmt, hintergrund,
                             imagecheck, jobs, menus, nas, nasfiles, oslib, projekt, pxestatus, usbjobs, vm, warranty, wintweaks, wire, wol)
 from okula_recovery.automation_tab import SendFoldersDialog, SettingsDialog, WindowsTweakDialog  # noqa: E402
 from okula_recovery.inventory_dialog import InventoryExportDialog  # noqa: E402
@@ -360,7 +360,8 @@ class MainWindow(Gtk.ApplicationWindow):
                  "geht erst wieder mit Freigabe." if dev.is_vm else
                  f"„{dev.name}“ fragt bei jedem Start zuerst das Netzwerk (Netzwerkstart zuerst). Ohne Freigabe "
                  "wartet es jedes Mal vergeblich und startet erst danach von der Festplatte.\n\nBesser: Gerät "
-                 "verbinden und im Reiter Netzwerk zuerst „Netzwerkstart zuerst“ ausschalten."),
+                 "verbinden und im Gerätefenster, Reiter „Netzwerkstart“, zuerst „Netzwerkstart zuerst“ "
+                 "ausschalten."),
                 ok_label="Trotzdem sperren"):
             self.netboot_changed()   # Schalter zurückstellen
             return
@@ -407,7 +408,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def wake_options(self, dev: devices.Device) -> tuple[str, str]:
         """Warum „Einschalten“ bzw. „Einschalten und Agent starten“ gerade nicht geht ("" = möglich).
-        Gemeinsam für Rechtsklick → Netzwerkstart und den Reiter Netzwerk im Gerätefenster."""
+        Gemeinsam für Rechtsklick → Netzwerkstart, den Reiter Netzwerkstart und den Hinweisbalken im Gerätefenster."""
         wired = devices.netboot_macs([devices.Device(id="x", netboot=True, macs=dev.macs, inventory=dev.inventory)])
         if self.online_agent(dev) is not None:
             return ("Gerät ist schon eingeschaltet und verbunden",) * 2
@@ -420,9 +421,9 @@ class MainWindow(Gtk.ApplicationWindow):
         if not ready:
             agent = reason.split(" – ")[0] if reason else "Netzwerkstart ist nicht eingerichtet"
         elif not dev.netboot:
-            agent = "Netzwerkstart für dieses Gerät ist aus (Gerätefenster → Netzwerk)"
+            agent = f"Netzwerkstart für dieses Gerät ist aus ({device_layout.place('network')})"
         elif not dev.netfirst:
-            agent = "Braucht „Netzwerkstart zuerst“ (Gerätefenster → Netzwerk)"
+            agent = f"Braucht „Netzwerkstart zuerst“ ({device_layout.place('network')})"
         else:
             agent = ""
         return "", agent
@@ -523,7 +524,7 @@ class MainWindow(Gtk.ApplicationWindow):
             self.store.save(dev)
             if dev.netfirst and result.get("uefi") is not False and not result.get("netfirst"):
                 self.status(f"Achtung {dev.name}: Netzwerkstart steht nicht mehr an erster Stelle (z. B. nach einem "
-                            "Windows-Update) – im Reiter Netzwerk neu einschalten")
+                            "Windows-Update) – im Gerätefenster, Reiter „Netzwerkstart“, neu einschalten")
             self.netboot_changed()
 
         run_async(lambda: agentclient.bootorder(agent.ip, key, "status", None, agent.control_port), done)
@@ -1365,7 +1366,7 @@ class MainWindow(Gtk.ApplicationWindow):
             return
         mount = os.path.realpath(root)
         if any(os.path.realpath(p) == mount or os.path.realpath(p).startswith(mount + os.sep) for p in paths):
-            confirm_error(self, "Diese Dateien liegen schon auf dem NAS – zum Verschieben im Reiter „Images“ bzw. "
+            confirm_error(self, "Diese Dateien liegen schon auf dem NAS – zum Verschieben im Reiter „Images & OS“ bzw. "
                                 "hier Umbenennen verwenden.")
             return
 
@@ -2107,7 +2108,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self.btn_open.set_tooltip_text("Alle Infos, Aufträge mit Log, Verlauf und Notizen (auch Doppelklick)")
         self.btn_open.connect("clicked", lambda _b: self.on_open_device())
         head.pack_start(self.btn_open, False, False, 0)
-        self.actions_menu = Gtk.Menu()   # Inhalt: _fill_device_menu bei jeder Auswahl bzw. Zustandsänderung
+        self.actions_menu = Gtk.Menu()   # Inhalt: fill_device_menu bei jeder Auswahl bzw. Zustandsänderung
         actions = Gtk.MenuButton(label="Aktionen ▾", popup=self.actions_menu, use_popover=False)
         actions.set_tooltip_text("Aufträge und Neustart für das gewählte Gerät (auch Rechtsklick)")
         head.pack_start(actions, False, False, 0)
@@ -2396,7 +2397,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self.dev_buttons["delete"].set_sensitive(kind == "folder" or (dev is not None and agent is None and (
             not dev.is_vm or not self.vm_why(dev, "delete"))))
         if not self.actions_menu.get_visible():    # offenes Menü nicht unter der Maus umbauen
-            self._fill_device_menu(self.actions_menu, dev)
+            self.fill_device_menu(self.actions_menu, dev)
         # Menü Gerät: dieselben Regeln wie „Aktionen ▾“ und Rechtsklick
         items = getattr(self, "menu_items", {})
         reasons = self.device_reasons(dev)
@@ -2428,19 +2429,25 @@ class MainWindow(Gtk.ApplicationWindow):
         }
         handlers[key](dev)
 
-    def _fill_device_menu(self, menu: Gtk.Menu, dev: devices.Device | None) -> None:
-        """„Aktionen ▾“ und oberer Teil des Rechtsklicks: Gruppen mit grauer Überschrift, Grund im Tooltip."""
+    @staticmethod
+    def menu_heading(menu: Gtk.Menu, group: str) -> None:
+        """Graue, nicht wählbare Gruppenüberschrift im Menü."""
+        head = Gtk.MenuItem(sensitive=False)
+        title = Gtk.Label(xalign=0)
+        title.set_markup(f'<small><span foreground="#757575">{esc(group)}</span></small>')
+        head.add(title)
+        menu.append(head)
+
+    def fill_device_menu(self, menu: Gtk.Menu, dev: devices.Device | None) -> None:
+        """„Aktionen ▾“ (Haupt- und Gerätefenster) und oberer Teil des Rechtsklicks: Gruppen mit grauer
+        Überschrift, Grund im Tooltip."""
         for child in menu.get_children():
             menu.remove(child)
         reasons = self.device_reasons(dev)
         for n, (group, entries) in enumerate(menus.DEVICE_GROUPS):
             if n:
                 menu.append(Gtk.SeparatorMenuItem())
-            head = Gtk.MenuItem(sensitive=False)
-            title = Gtk.Label(xalign=0)
-            title.set_markup(f'<small><span foreground="#757575">{esc(group)}</span></small>')
-            head.add(title)
-            menu.append(head)
+            self.menu_heading(menu, group)
             for key, label in entries:
                 item = Gtk.MenuItem.new_with_mnemonic(label)
                 item.set_sensitive(not reasons[key])
@@ -2449,6 +2456,36 @@ class MainWindow(Gtk.ApplicationWindow):
                 menu.append(item)
         for child in menu.get_children():
             child.show_all()
+
+    def send_preset_item(self, dev: devices.Device) -> Gtk.MenuItem:
+        """Untermenü „Ordner senden mit Vorlage“ (Rechtsklick und „Aktionen ▾“ im Gerätefenster)."""
+        agent = self.online_agent(dev)
+        send = Gtk.MenuItem(label="Ordner senden mit Vorlage", sensitive=agent is not None and agent.control_port > 0)
+        sub = Gtk.Menu()
+        for label, preset in (("Software …", "software"), ("Test Files", "testfiles"), ("Content …", "content")):
+            item = Gtk.MenuItem(label=label)
+            item.connect("activate", lambda _i, p=preset: self.on_send_folders(dev, p))
+            sub.append(item)
+        send.set_submenu(sub)
+        return send
+
+    def append_vm_items(self, menu: Gtk.Menu, dev: devices.Device, skip: frozenset = frozenset()) -> None:
+        """Einträge aus vm_actions (ohne die Schlüssel in skip), Grund bzw. Tooltip wie in der Geräteliste."""
+        last_separator = True
+        for entry in self.vm_actions(dev):
+            if entry is None:
+                if not last_separator:
+                    menu.append(Gtk.SeparatorMenuItem())
+                last_separator = True
+                continue
+            key, label, handler, why, tip = entry
+            if key in skip:
+                continue
+            item = Gtk.MenuItem(label=label, sensitive=not why)
+            item.set_tooltip_text(why or tip)
+            item.connect("activate", lambda _i, h=handler: h())
+            menu.append(item)
+            last_separator = False
 
     def _on_device_activated(self, view, path, _col) -> None:
         row = self.device_store[path]
@@ -2469,7 +2506,6 @@ class MainWindow(Gtk.ApplicationWindow):
         kind = model[it][self.D_KIND] if it is not None else ""
         dev = self._selected_device()
         agent = self.online_agent(dev) if dev else None
-        ready = agent is not None and agent.control_port > 0
         menu = Gtk.Menu()
 
         def add(label, handler, sensitive=True):
@@ -2479,28 +2515,13 @@ class MainWindow(Gtk.ApplicationWindow):
             # oben dasselbe wie „Aktionen ▾“, darunter nur hier: Vorlagen für Ordner senden, Strom, Ordner …
             add("Gerät öffnen …", self.on_open_device)
             menu.append(Gtk.SeparatorMenuItem())
-            self._fill_device_menu(menu, dev)
+            self.fill_device_menu(menu, dev)
             menu.append(Gtk.SeparatorMenuItem())
-            send = Gtk.MenuItem(label="Ordner senden mit Vorlage", sensitive=ready)
-            sub = Gtk.Menu()
-            for label, preset in (("Software …", "software"), ("Test Files", "testfiles"), ("Content …", "content")):
-                item = Gtk.MenuItem(label=label)
-                item.connect("activate", lambda _i, p=preset: self.on_send_folders(dev, p))
-                sub.append(item)
-            send.set_submenu(sub)
-            menu.append(send)
+            menu.append(self.send_preset_item(dev))
             menu.append(Gtk.SeparatorMenuItem())
         if dev is not None and dev.is_vm:
             # VM: Einschalten, Bildschirm, Ausschalten … über libvirt statt Wake-on-LAN
-            for entry in self.vm_actions(dev):
-                if entry is None:
-                    menu.append(Gtk.SeparatorMenuItem())
-                    continue
-                _key, label, handler, why, tip = entry
-                item = Gtk.MenuItem(label=label, sensitive=not why)
-                item.set_tooltip_text(why or tip)
-                item.connect("activate", lambda _i, h=handler: h())
-                menu.append(item)
+            self.append_vm_items(menu, dev)
             menu.append(Gtk.SeparatorMenuItem())
             add("Umbenennen …", lambda: self.on_rename_device_entry(None))
             menu.append(Gtk.SeparatorMenuItem())
@@ -2618,8 +2639,7 @@ class MainWindow(Gtk.ApplicationWindow):
                 self._device_op(lambda: self.store.update(dev, name=new), f"Umbenannt in „{new.strip()}“")
                 win = self.device_windows.get(dev.id)
                 if win:
-                    win.name.set_text(dev.name)
-                    win.refresh_head()
+                    win.refresh_head()        # setzt auch den Namen im Kopf
             return
         if model[it][self.D_KIND] != "folder":
             return
@@ -4499,13 +4519,6 @@ class MainWindow(Gtk.ApplicationWindow):
             if not ready:
                 netboot_why = reason.split(" – ")[0] if reason else "Netzwerkstart ist nicht eingerichtet"
         return neustart.why_not(target, is_vm=dev.is_vm, online=online, vm_stop_why=vm_stop, netboot_why=netboot_why)
-
-    def update_power_buttons(self, buttons: dict, dev: devices.Device | None) -> None:
-        """Knöpfe Neustart/Herunterfahren im Gerätefenster: ausgegraut mit Grund im Tooltip (Regeln wie im Menü)."""
-        reasons = self.device_reasons(dev)
-        for action, b in buttons.items():
-            b.set_sensitive(not reasons[action])
-            b.set_tooltip_text(reasons[action] or power_tip(action))
 
     def reboot_to(self, dev: devices.Device, target: str, ask: bool = True) -> None:
         """Neustart mit eindeutigem Ziel: Windows (Disk) oder Agent (Netzwerk/Stick). ask=False: schon bestätigt

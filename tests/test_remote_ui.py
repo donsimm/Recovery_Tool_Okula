@@ -104,6 +104,17 @@ class RemoteUiTest(unittest.TestCase):
         self.view.connect("button-press-event", self._on_button)
         page.pack_start(uikit.scrolled(self.view), True, True, 0)
         nb.append_page(page, Gtk.Label(label="Images"))
+
+        # Reiter mit Unterbereichen (Gtk.Stack) wie im Gerätefenster
+        sub = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.stack = Gtk.Stack()
+        for name, title, label in (("hw", "Hardware-Test", "Test starten"), ("bios", "BIOS", "BIOS lesen")):
+            button = Gtk.Button(label=label)
+            button.connect("clicked", lambda _b, t=label: self.events.append(t))
+            self.stack.add_titled(button, name, title)
+        sub.pack_start(Gtk.StackSwitcher(stack=self.stack), False, False, 0)
+        sub.pack_start(self.stack, True, True, 0)
+        nb.append_page(sub, Gtk.Label(label="Hardware & BIOS"))
         self.nb = nb
         win.set_default_size(500, 400)
         win.show_all()
@@ -201,6 +212,20 @@ class RemoteUiTest(unittest.TestCase):
         self.assertEqual(self.paths()["Reiter Automatisierung/Rahmen Backup/Häkchen Vorher Snapshot"]["state"], "an")
         self.ok("toggle", window=win, target="Rahmen Backup/Häkchen Vorher Snapshot", value="off")
         self.assertFalse(self.checks["Backup"].get_active())
+
+    def test_stack_pages_as_tabs(self):
+        win = str(self.wid())
+        self.ok("tab", window=win, target="Hardware & BIOS")
+        nodes = self.paths()
+        self.assertTrue(nodes["Reiter Hardware & BIOS/Reiter Hardware-Test"]["selected"])
+        self.assertFalse(nodes["Reiter Hardware & BIOS/Reiter BIOS"]["selected"])
+        self.assertIn("Reiter Hardware & BIOS/Reiter Hardware-Test/Knopf Test starten", nodes)
+        self.assertNotIn("Reiter Hardware & BIOS/Reiter BIOS/Knopf BIOS lesen", nodes)   # Unterbereich nicht gewählt
+        self.assertFalse(any("Option" in p for p in nodes))                             # Umschalter nicht doppelt
+        self.ok("tab", window=win, target="BIOS")
+        self.assertEqual(self.stack.get_visible_child_name(), "bios")
+        self.ok("click", window=win, target="BIOS lesen")
+        self.assertEqual(self.events, ["BIOS lesen"])
 
     def test_click_set_and_errors(self):
         win = "Testfenster"

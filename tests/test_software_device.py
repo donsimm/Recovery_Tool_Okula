@@ -50,9 +50,10 @@ class ReadinessTest(unittest.TestCase):
         self.assertIn('"software": self.on_install_software', src)
         reasons = menus.action_reasons(True, connected=True, controllable=False)
         self.assertEqual(reasons["software"], reasons["tweak"])
+        # Gerätefenster: „Aktionen ▾“ füllt dieselbe Funktion wie im Hauptfenster
         window = (ROOT / "okula_recovery/device_window.py").read_text(encoding="utf-8")
-        self.assertIn('("software", "Software installieren …", lambda: main.on_install_software(self.dev))', window)
-        self.assertIn('"tweak", "software", "inventory"', window)
+        self.assertIn("main.fill_device_menu(menu, dev)", window)
+        self.assertIn("Windows installiert sie beim nächsten Start still", menus.TIPS["software"])
 
     def test_handler_checks_like_windows_anpassen(self):
         body = ui_function("on_install_software")

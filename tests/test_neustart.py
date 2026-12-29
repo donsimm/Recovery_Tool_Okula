@@ -386,9 +386,9 @@ class SourcesTest(unittest.TestCase):
             src = (root / name).read_text(encoding="utf-8")
             self.assertNotIn('"Neu starten"', src, name)
             self.assertNotIn('power(dev, "reboot")', src, name)
-        uikit = (root / "uikit.py").read_text(encoding="utf-8")
-        self.assertIn('"reboot-windows"', uikit)
-        self.assertIn('"reboot-agent"', uikit)
+        actions = (root / "menus.py").read_text(encoding="utf-8")       # Menü Gerät und „Aktionen ▾“
+        self.assertIn('"reboot-windows"', actions)
+        self.assertIn('"reboot-agent"', actions)
         self.assertIn("Neustart in Windows", (root / "help_text.py").read_text(encoding="utf-8"))
         self.assertIn("Neustart in den Agent", (root / "help_text.py").read_text(encoding="utf-8"))
         self.assertIn('cmd == "bootnext"', (root / "agent.py").read_text(encoding="utf-8"))

@@ -1,4 +1,6 @@
-"""Gerätefenster (Doppelklick in der Geräteliste): alle Infos, Aufträge mit Log, Verlauf, Notizen, Aktionen."""
+"""Gerätefenster (Doppelklick in der Geräteliste): Kopf mit Zustand und „Aktionen ▾“, Hinweisbalken und sechs
+Reiter nach device_layout (Übersicht, Aufträge & Verlauf, Images & Backups, Hardware & BIOS, Netzwerkstart,
+Automatisierung)."""
 
 from __future__ import annotations
 
@@ -12,13 +14,13 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
-from okula_recovery import (archive, bitlocker_keys, bootkeys, demostore, devices, imagecheck,  # noqa: E402
-                            fmt, inventory, inventory_export, jobs, nas, overview, pxelog, vm, warranty)
+from okula_recovery import (archive, bitlocker_keys, bootkeys, demostore, device_layout, devices,  # noqa: E402
+                            imagecheck, fmt, inventory, inventory_export, jobs, nas, overview, pxelog, vm, warranty)
 from okula_recovery.bios_tab import BiosTab  # noqa: E402
 from okula_recovery.hw_tab import HwTab  # noqa: E402
 from okula_recovery.automation_tab import AutomationTab  # noqa: E402
 from okula_recovery.snapshot_tab import SnapshotTab  # noqa: E402
-from okula_recovery.uikit import (ask_text, confirm, confirm_error, esc, numbered_section, power_buttons,  # noqa: E402
+from okula_recovery.uikit import (ask_text, confirm, confirm_error, esc, numbered_section,  # noqa: E402
                                   remember_columns, run_async, scrolled)
 from okula_recovery.uikit import hint as hint_label  # noqa: E402
 
@@ -50,7 +52,7 @@ def table(columns: list[str], types: tuple, expand: int = 0) -> tuple[Gtk.TreeVi
 
 def device_images(root, dev: devices.Device) -> list:
     """Disk-Images eines Geräts auf dem NAS (Metadaten source.device_id bzw. agent_id), neuestes zuerst.
-    Für den Reiter Images und „VM mit dieser Hardware erstellen …“; läuft im Hintergrund (liest das NAS)."""
+    Für den Unterbereich Images und „VM mit dieser Hardware erstellen …“; läuft im Hintergrund (liest das NAS)."""
     mine = []
     for img in archive.scan(root).all_images():
         if img.kind != "Disk-Image":
@@ -74,130 +76,167 @@ class DeviceWindow(Gtk.Window):
         self.connect("delete-event", self._on_close)
 
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
-        # Kopf: LED, Name (änderbar), Status
-        head = Gtk.Box(spacing=10)
-        self.led = Gtk.Image()
-        head.pack_start(self.led, False, False, 0)
-        self.name = Gtk.Entry(text=dev.name, width_chars=28)
-        self.name.get_style_context().add_class("device-name")
-        self.name.set_tooltip_text("Bezeichnung des Geräts – Enter speichert")
-        self.name.connect("activate", lambda _e: self._save_name())
-        self.name.connect("focus-out-event", lambda *_a: self._save_name())
-        head.pack_start(self.name, False, False, 0)
-        self.state = Gtk.Label(xalign=0)
-        head.pack_start(self.state, True, True, 0)
-        # Digitaler Zwilling: nicht für VMs und das Demo-Gerät
-        self.btn_twin = None
-        if not dev.is_vm and not demostore.is_demo_device(dev):
-            self.btn_twin = Gtk.Button(label="VM mit dieser Hardware erstellen …")
-            self.btn_twin.connect("clicked", lambda _b: main.vm_twin(self.dev))
-            head.pack_end(self.btn_twin, False, False, 0)
-        root.pack_start(head, False, False, 0)
-        self.summary = Gtk.Label(xalign=0, selectable=True, wrap=True)
-        root.pack_start(self.summary, False, False, 0)
+        root.pack_start(self._build_head(), False, False, 0)
+        root.pack_start(self._build_notice(), False, False, 0)
 
-        # Aktionen
-        actions = Gtk.Box(spacing=6)
-        self.buttons = {}
-        for key, label, handler in (
-                ("image", "Disk-Image erstellen …", lambda: main.start_image(self.dev)),
-                ("restore", "Image zurückspielen …", lambda: main.start_restore(self.dev)),
-                ("install", "OS installieren …", lambda: main.start_install(self.dev)),
-                ("backup", "Backup erstellen …", lambda: main.start_backup(self.dev)),
-                ("send", "Ordner senden …", lambda: main.on_send_folders(self.dev)),
-                ("tweak", "Windows anpassen …", lambda: main.on_tweak_windows(self.dev)),
-                ("software", "Software installieren …", lambda: main.on_install_software(self.dev)),
-                ("inventory", "Inventar neu einlesen", lambda: main.refresh_inventory(self.dev))):
-            b = Gtk.Button(label=label)
-            b.connect("clicked", lambda _b, h=handler: h())
-            self.buttons[key] = b
-        self.buttons["tweak"].set_tooltip_text("Einstellungen per Häkchen (Store-Apps, Updates, Energie, automatische "
-                                               "Anmeldung …) – Windows setzt sie beim nächsten Start um")
-        self.buttons["software"].set_tooltip_text("Programme aus der Software-Bibliothek – Windows installiert sie "
-                                                  "beim nächsten Start still")
-        for key in ("image", "restore", "install", "backup", "send", "tweak", "software", "inventory"):
-            actions.pack_start(self.buttons[key], False, False, 0)
-        # Neustart in Windows / in den Agent und Herunterfahren wie im Hauptfenster (rechts, abgesetzt)
-        power = power_buttons(lambda action: main.power(self.dev, action), sensitive=True)
-        self.power_buttons = power
-        for b in reversed(power.values()):
-            actions.pack_end(b, False, False, 0)
-        root.pack_start(actions, False, False, 0)
-        # Virtuelle Maschine: Einschalten, Bildschirm, Ausschalten … über libvirt (ersetzt Wake-on-LAN)
-        self.vm_buttons: dict[str, Gtk.Button] = {}
-        # Kennzeichen „Gastagent“ mit Antwort von guest-ping (im Hintergrund, alle GUEST_PING_EVERY s)
-        self.guest_label: Gtk.Label | None = None
-        self._guest_answer: bool | None = None
-        self._guest_busy, self._guest_last, self._guest_timer = False, 0.0, 0
-        if dev.is_vm:
-            bar = Gtk.Box(spacing=6)
-            title = Gtk.Label(xalign=0, margin_end=6)
-            title.set_markup("<b>Virtuelle Maschine</b>")
-            bar.pack_start(title, False, False, 0)
-            self.guest_label = Gtk.Label(xalign=0, margin_end=6, no_show_all=True)
-            self.guest_label.set_tooltip_text(vm.GUEST_AGENT_TIP)
-            bar.pack_start(self.guest_label, False, False, 0)
-            self._guest_timer = GLib.timeout_add_seconds(GUEST_PING_EVERY, self._guest_tick)
-            self.connect("destroy", lambda *_a: self._guest_stop())
-            for entry in main.vm_actions(dev):
-                if entry is None or entry[0] in ("shutdown", "reboot-windows", "reboot-agent"):   # Knöpfe oben rechts
-                    continue
-                key, label = entry[0], entry[1]
-                b = Gtk.Button(label=label)
-                b.connect("clicked", lambda _b, k=key: self._vm_action(k))
-                if key == "delete":
-                    b.get_style_context().add_class("destructive-action")
-                    bar.pack_end(b, False, False, 0)
-                else:
-                    bar.pack_start(b, False, False, 0)
-                self.vm_buttons[key] = b
-            root.pack_start(bar, False, False, 0)
-
-        self.tabs = Gtk.Notebook()
-        self.tabs.append_page(self._build_jobs(), Gtk.Label(label="Aufträge"))
-        self.tabs.append_page(self._build_overview(), Gtk.Label(label="Übersicht"))
-        # Spalten 9/10 unsichtbar: Tooltip und Index im Inventar (für Rechtsklick „Geschützt“)
-        self.disk_view, self.disk_store = table(
-            ["🔒", "Disk", "Modell", "Seriennummer", "Grösse", "Partitionen", "SMART", "Betriebsstunden",
-             "Temperatur"], (str,) * 10 + (int,), expand=5)
-        self.disk_view.set_tooltip_column(9)
-        self.disk_view.connect("button-press-event", self._on_disk_button)
-        remember_columns(self.disk_view, "geraet_disks", {"Partitionen": 220})
-        self.tabs.append_page(scrolled(self.disk_view), Gtk.Label(label="Disks"))
-        self.tabs.append_page(self._build_images(), Gtk.Label(label="Images"))
-        self.tabs.append_page(self._build_backups(), Gtk.Label(label="Backups"))
-        self.snapshot_tab: SnapshotTab | None = None
-        if dev.is_vm:
-            self.snapshot_tab = SnapshotTab(main, dev)
-            snap_page = self.tabs.append_page(self.snapshot_tab, Gtk.Label(label="Snapshots"))
-            self.tabs.connect("switch-page", lambda _n, _p, num: num == snap_page and self.load_snapshots())
-        self.network_page = self.tabs.append_page(self._build_network(), Gtk.Label(label="Netzwerk"))
+        # Inhalte, die eigene Klassen sind; die übrigen baut _build_tabs
+        self.snapshot_tab: SnapshotTab | None = SnapshotTab(main, dev) if dev.is_vm else None
         self.bios_tab = BiosTab(main, dev)
-        self.bios_page = self.tabs.append_page(self.bios_tab, Gtk.Label(label="BIOS"))
         self.hw_tab = HwTab(main, dev)
-        self.tabs.append_page(self.hw_tab, Gtk.Label(label="Hardware-Test"))
-        self.tabs.connect("switch-page", lambda _n, _p, num: num == self.network_page and self.refresh_pxe_log())
-        self.tabs.connect("switch-page", lambda _n, _p, num: num == self.bios_page and self._bios_auto())
-        self._pxe_timer = GLib.timeout_add_seconds(PXE_TICK, self._pxe_tick)   # nur solange der Reiter offen ist
         self.automation_tab = AutomationTab(main, dev)
-        self.automation_page = self.tabs.append_page(self.automation_tab, Gtk.Label(label="Automatisierung"))
-        self.history_view, self.history_store = table(["Zeit", "Ereignis", "Ergebnis"], (str, str, str), expand=1)
-        remember_columns(self.history_view, "geraet_verlauf", {"Ereignis": 420})
-        self.tabs.append_page(scrolled(self.history_view), Gtk.Label(label="Verlauf"))
-        self.notes = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR)
-        self.notes.get_buffer().set_text(dev.notes)
-        self.notes.connect("focus-out-event", lambda *_a: self._save_notes())
-        self.tabs.append_page(scrolled(self.notes), Gtk.Label(label="Notizen"))
-        root.pack_start(self.tabs, True, True, 0)
+        root.pack_start(self._build_tabs(), True, True, 0)
+        self._pxe_timer = GLib.timeout_add_seconds(PXE_TICK, self._pxe_tick)   # nur solange der Reiter offen ist
         self.add(root)
 
         self.refresh()
         self.refresh_jobs()
         self.load_images()
         self.load_snapshots()
-        self.set_focus(self.tabs)  # Name nicht gleich markiert – Bearbeiten erst per Klick
         self.show_all()
         self.fit_overview()
+
+    def _build_head(self) -> Gtk.Widget:
+        """Kopf: LED, Name, Statusplakette und Stand; darunter Kurzdaten; rechts „Umbenennen …“ und „Aktionen ▾“."""
+        head = Gtk.Box(spacing=10)
+        self.led = Gtk.Image(valign=Gtk.Align.START)
+        head.pack_start(self.led, False, False, 0)
+        lines = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        top = Gtk.Box(spacing=10)
+        self.name = Gtk.Label(xalign=0, selectable=True, ellipsize=Pango.EllipsizeMode.END)
+        top.pack_start(self.name, False, False, 0)
+        self.badge = Gtk.Label(xalign=0)
+        top.pack_start(self.badge, False, False, 0)
+        self.state = hint_label("")
+        top.pack_start(self.state, False, False, 0)
+        # Kennzeichen „Gastagent“ mit Antwort von guest-ping (im Hintergrund, alle GUEST_PING_EVERY s)
+        self.guest_label: Gtk.Label | None = None
+        self._guest_answer: bool | None = None
+        self._guest_busy, self._guest_last, self._guest_timer = False, 0.0, 0
+        if self.dev.is_vm:
+            self.guest_label = Gtk.Label(xalign=0, no_show_all=True)
+            self.guest_label.set_tooltip_text(vm.GUEST_AGENT_TIP)
+            top.pack_start(self.guest_label, False, False, 0)
+            self._guest_timer = GLib.timeout_add_seconds(GUEST_PING_EVERY, self._guest_tick)
+            self.connect("destroy", lambda *_a: self._guest_stop())
+        lines.pack_start(top, False, False, 0)
+        self.summary = hint_label("")
+        self.summary.set_selectable(True)
+        lines.pack_start(self.summary, False, False, 0)
+        head.pack_start(lines, True, True, 0)
+
+        self.actions_menu = Gtk.Menu()     # Inhalt: _fill_actions bei jedem refresh_head
+        actions = Gtk.MenuButton(label="Aktionen ▾", popup=self.actions_menu, use_popover=False,
+                                 valign=Gtk.Align.START)
+        actions.set_tooltip_text("Aufträge, Neustart und weitere Aktionen für dieses Gerät")
+        head.pack_end(actions, False, False, 0)
+        rename = Gtk.Button(label="Umbenennen …", valign=Gtk.Align.START)
+        rename.set_tooltip_text("Bezeichnung des Geräts ändern")
+        rename.connect("clicked", lambda _b: self._rename())
+        head.pack_end(rename, False, False, 0)
+        return head
+
+    def _fill_actions(self) -> None:
+        """„Aktionen ▾“: dasselbe Menü wie im Hauptfenster, darunter Vorlagen und VM bzw. Zwilling."""
+        menu, main, dev = self.actions_menu, self.main, self.dev
+        main.fill_device_menu(menu, dev)
+        menu.append(Gtk.SeparatorMenuItem())
+        menu.append(main.send_preset_item(dev))
+        if dev.is_vm:
+            menu.append(Gtk.SeparatorMenuItem())
+            main.menu_heading(menu, "Virtuelle Maschine")
+            main.append_vm_items(menu, dev, skip=frozenset({"shutdown", "reboot-windows", "reboot-agent"}))
+        elif not demostore.is_demo_device(dev):        # digitaler Zwilling: nicht für VMs und das Demo-Gerät
+            menu.append(Gtk.SeparatorMenuItem())
+            why = main.twin_why(dev)
+            item = Gtk.MenuItem(label="VM mit dieser Hardware erstellen …", sensitive=not why)
+            item.set_tooltip_text(why or "Virtuelle Maschine mit Hersteller, Modell, BIOS, CPU, RAM, Disk und "
+                                         "Firmware dieses Geräts anlegen – auf Wunsch mit dem letzten Image")
+            item.connect("activate", lambda _i: main.vm_twin(self.dev))
+            menu.append(item)
+        menu.show_all()
+
+    def _build_notice(self) -> Gtk.Widget:
+        """Gelber Hinweisbalken, solange das Gerät nicht verbunden bzw. die VM aus ist (Inhalt: refresh_head)."""
+        self.notice = Gtk.InfoBar(no_show_all=True)
+        self.notice.set_message_type(Gtk.MessageType.WARNING)
+        self.notice_text = Gtk.Label(xalign=0, wrap=True)
+        area = self.notice.get_content_area()
+        area.pack_start(self.notice_text, True, True, 0)
+        self.notice_buttons: dict[str, Gtk.Button] = {}
+        for key, label in (("wake", device_layout.WAKE_LABEL), ("wake-agent", device_layout.WAKE_AGENT_LABEL),
+                           ("vm-start", device_layout.VM_START_LABEL)):
+            b = Gtk.Button(label=label)
+            b.connect("clicked", lambda _b, k=key: self._on_notice(k))
+            area.pack_start(b, False, False, 0)
+            self.notice_buttons[key] = b
+        return self.notice
+
+    def _on_notice(self, key: str) -> None:
+        if key == "vm-start":
+            self._vm_action("start")
+        else:
+            self.main.wake_device(self.dev, with_agent=key == "wake-agent")
+
+    def _build_tabs(self) -> Gtk.Widget:
+        """Reiter und Unterbereiche nach device_layout; Laden beim Anzeigen über _on_page_shown."""
+        builders = {"overview": self._build_overview, "disks": self._build_disks, "notes": self._build_notes,
+                    "jobs": self._build_jobs, "history": self._build_history, "images": self._build_images,
+                    "backups": self._build_backups, "snapshots": lambda: self.snapshot_tab,
+                    "hwtest": lambda: self.hw_tab, "bios": lambda: self.bios_tab, "network": self._build_network,
+                    "automation": lambda: self.automation_tab}
+        self.tab_pages = device_layout.device_tabs(self.dev.is_vm)
+        self.stacks: dict[int, Gtk.Stack] = {}
+        self.tabs = Gtk.Notebook()
+        for n, (tab, pages) in enumerate(self.tab_pages):
+            if tab == device_layout.OVERVIEW_TAB:            # Karten untereinander, alles zusammen scrollbar
+                box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=6)
+                for key, title in pages:
+                    widget = builders[key]()
+                    if title:
+                        frame = Gtk.Frame(label=title)
+                        frame.add(widget)
+                        widget = frame
+                    box.pack_start(widget, False, False, 0)
+                page = Gtk.ScrolledWindow(hexpand=True, vexpand=True, propagate_natural_height=True)
+                page.add(box)
+            elif len(pages) == 1:
+                page = builders[pages[0][0]]()
+            else:
+                stack = Gtk.Stack()
+                for key, title in pages:
+                    stack.add_titled(builders[key](), key, title)
+                stack.connect("notify::visible-child-name",
+                              lambda s, _p: self._on_page_shown(s.get_visible_child_name()))
+                page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+                page.pack_start(Gtk.StackSwitcher(stack=stack, halign=Gtk.Align.CENTER, margin_top=6),
+                                False, False, 0)
+                page.pack_start(stack, True, True, 0)
+                self.stacks[n] = stack
+            self.tabs.append_page(page, Gtk.Label(label=tab))
+        self.tabs.connect("switch-page", lambda _n, _p, num: self._on_page_shown(self._page_key(num)))
+        return self.tabs
+
+    def _page_key(self, num: int) -> str:
+        """Schlüssel des sichtbaren Inhalts im Reiter num (bei Unterbereichen der gewählte)."""
+        if num in self.stacks:
+            return self.stacks[num].get_visible_child_name() or ""
+        return self.tab_pages[num][1][0][0]
+
+    def _on_page_shown(self, key: str) -> None:
+        """Inhalte, die erst beim Anzeigen laden: Snapshots, BIOS (einmal von selbst lesen), Netzwerkstart-Protokoll."""
+        if key == "snapshots":
+            self.load_snapshots()
+        elif key == "bios":
+            self._bios_auto()
+        elif key == "network":
+            self.refresh_pxe_log()
+
+    def show_page(self, key: str) -> None:
+        """Reiter und Unterbereich eines Inhalts wählen (Schlüssel aus device_layout.DEVICE_TABS)."""
+        n, key = device_layout.locate(key, self.dev.is_vm)
+        if n in self.stacks:
+            self.stacks[n].set_visible_child_name(key)
+        self.tabs.set_current_page(n)
 
     def load_snapshots(self) -> None:
         if self.snapshot_tab is not None:
@@ -250,20 +289,18 @@ class DeviceWindow(Gtk.Window):
         self.log = Gtk.TextView(editable=False, cursor_visible=False, monospace=True,
                                 wrap_mode=Gtk.WrapMode.WORD_CHAR)
         box.pack_start(scrolled(self.log), True, True, 0)
-        self.no_jobs = Gtk.Label(label="Noch keine Aufträge in dieser Sitzung. Aufträge oben über „Disk-Image erstellen“ "
-                                       "oder „Image zurückspielen“ starten.", xalign=0, wrap=True,
+        self.no_jobs = Gtk.Label(label="Noch keine Aufträge in dieser Sitzung. Aufträge oben über „Aktionen ▾“ "
+                                       "starten, z. B. „Disk-Image erstellen …“.", xalign=0, wrap=True,
                                  no_show_all=True)  # Sichtbarkeit steuert refresh_jobs, nicht show_all
         self.no_jobs.get_style_context().add_class("status-idle")
         box.pack_start(self.no_jobs, False, False, 0)
         return box
 
     def _build_overview(self) -> Gtk.Widget:
-        self.info_grid = Gtk.Grid(column_spacing=16, row_spacing=4, margin=12)
-        sw = scrolled(self.info_grid)
-        # Fenstergrösse richtet sich nach der Übersicht (fit_overview); Scrollen nur auf kleinen Bildschirmen
-        sw.set_propagate_natural_height(True)
+        # Fenstergrösse richtet sich nach der Übersicht (fit_overview); gescrollt wird der ganze Reiter
+        self.info_grid = Gtk.Grid(column_spacing=16, row_spacing=4, margin=6)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        box.pack_start(sw, True, True, 0)
+        box.pack_start(self.info_grid, False, False, 0)
         pdf = Gtk.Button(label="Als PDF …", halign=Gtk.Align.END, margin=6)
         pdf.connect("clicked", lambda _b: self.save_overview_pdf())
         if inventory_export.pdf_available():
@@ -273,6 +310,28 @@ class DeviceWindow(Gtk.Window):
             pdf.set_tooltip_text("PDF braucht python3-reportlab – sudo ./install.sh ausführen")
         box.pack_end(pdf, False, False, 0)
         return box
+
+    def _build_disks(self) -> Gtk.Widget:
+        # Spalten 9/10 unsichtbar: Tooltip und Index im Inventar (für Rechtsklick „Geschützt“)
+        self.disk_view, self.disk_store = table(
+            ["🔒", "Disk", "Modell", "Seriennummer", "Grösse", "Partitionen", "SMART", "Betriebsstunden",
+             "Temperatur"], (str,) * 10 + (int,), expand=5)
+        self.disk_view.set_tooltip_column(9)
+        self.disk_view.connect("button-press-event", self._on_disk_button)
+        remember_columns(self.disk_view, "geraet_disks", {"Partitionen": 220})
+        return self.disk_view            # ohne eigenes Scrollen: der Reiter Übersicht scrollt als Ganzes
+
+    def _build_notes(self) -> Gtk.Widget:
+        self.notes = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, margin=6)
+        self.notes.set_size_request(-1, 100)
+        self.notes.get_buffer().set_text(self.dev.notes)
+        self.notes.connect("focus-out-event", lambda *_a: self._save_notes())
+        return self.notes
+
+    def _build_history(self) -> Gtk.Widget:
+        self.history_view, self.history_store = table(["Zeit", "Ereignis", "Ergebnis"], (str, str, str), expand=1)
+        remember_columns(self.history_view, "geraet_verlauf", {"Ereignis": 420})
+        return scrolled(self.history_view)
 
     def fit_overview(self) -> None:
         """Fenster so hoch öffnen, dass die ganze Übersicht ohne Scrollen sichtbar ist (höchstens Bildschirmhöhe)."""
@@ -382,44 +441,40 @@ class DeviceWindow(Gtk.Window):
             self.history_store.append([fmt.short_time(h.get("time", "")), h.get("text", ""), ok])
 
     def refresh_head(self) -> None:
-        """Nur LED, Status und Aktionen – günstig genug für jeden Beacon und Fortschritt."""
-        dev = self.dev
-        agent = self.main.online_agent(dev)
+        """Nur Kopf, Hinweisbalken und „Aktionen ▾“ – günstig genug für jeden Beacon und Fortschritt."""
+        dev, main = self.dev, self.main
+        agent = main.online_agent(dev)
+        running = dev.is_vm and main.vm_state(dev) == "running"
         self.set_title(f"Gerät – {dev.name}")
         self.led.set_from_icon_name("okula-led-on" if agent else "okula-led-off", Gtk.IconSize.LARGE_TOOLBAR)
-        if agent:
-            busy = self.main.device_status(dev)
-            self.state.set_markup(f"<b>verbunden</b>  {GLib.markup_escape_text(agent.ip)}"
-                                  + (f"  ·  {GLib.markup_escape_text(busy)}" if busy else ""))
-        elif dev.is_vm:
-            self.state.set_markup(f"<b>VM {GLib.markup_escape_text(self.main.vm_state_text(dev))}</b>  ·  Agent "
-                                  f"nicht verbunden  ·  zuletzt verbunden {fmt.short_time(dev.last_seen) or '–'}")
+        self.name.set_markup(f'<span size="x-large" weight="bold">{esc(dev.name)}</span>')
+        text, color = device_layout.badge(agent is not None, dev.is_vm, running)
+        self.badge.set_markup(f'<span foreground="{color}" weight="bold">{esc(text)}</span>')
+        self.state.set_text(device_layout.state_text(agent.ip if agent else "",
+                                                     main.device_status(dev) if agent else "", dev.last_seen,
+                                                     dev.is_vm))
+        self.summary.set_text(device_layout.summary(dev.inventory, dev.os_name, dev.hardware))
+        if not self.actions_menu.get_visible():    # offenes Menü nicht unter der Maus umbauen
+            self._fill_actions()
+        why_wake, why_agent = main.wake_options(dev)   # gleiche Regel wie im Reiter Netzwerkstart
+        start_why = next((e[3] for e in main.vm_actions(dev) if e and e[0] == "start"), "") if dev.is_vm else ""
+        notice = device_layout.notice(agent is not None, dev.is_vm, running, demostore.is_demo_device(dev),
+                                      why_wake, why_agent, start_why)
+        if notice is None:
+            self.notice.hide()
         else:
-            self.state.set_markup(f"<b>nicht verbunden</b>  ·  zuletzt verbunden "
-                                  f"{fmt.short_time(dev.last_seen) or '–'}")
-        self.summary.set_text(" · ".join(p for p in (dev.os_name or "Betriebssystem unbekannt", dev.hardware) if p))
-        online = agent is not None and agent.control_port > 0
-        for b in self.buttons.values():
-            b.set_sensitive(online)
-        if self.btn_twin is not None:
-            why = self.main.twin_why(dev)
-            self.btn_twin.set_sensitive(not why)
-            self.btn_twin.set_tooltip_text(why or "Virtuelle Maschine mit Hersteller, Modell, BIOS, CPU, RAM, Disk und "
-                                                  "Firmware dieses Geräts anlegen – auf Wunsch mit dem letzten Image")
+            self.notice_text.set_text(notice[0])
+            self.notice.show_all()
+            shown = {key: (why, tip) for key, _label, why, tip in notice[1]}
+            for key, b in self.notice_buttons.items():
+                b.set_visible(key in shown)
+                if key in shown:
+                    b.set_sensitive(not shown[key][0])
+                    b.set_tooltip_text(shown[key][0] or shown[key][1])
         if dev.is_vm:
             self._guest_show()
-            for entry in self.main.vm_actions(dev):
-                if entry is None:
-                    continue
-                key, _label, _h, why, tip = entry
-                button = self.vm_buttons.get(key)
-                if button is not None:
-                    button.set_sensitive(not why)
-                    button.set_tooltip_text(why or tip)
             if self.snapshot_tab is not None:
                 self.snapshot_tab.refresh_buttons()
-        # Neustart-Knöpfe und Herunterfahren nur, wenn sie gehen – sonst ausgegraut mit Grund
-        self.main.update_power_buttons(self.power_buttons, dev)
 
     # ---------- Gastagent ----------
 
@@ -646,7 +701,7 @@ class DeviceWindow(Gtk.Window):
         return box
 
     def _build_network(self) -> Gtk.Widget:
-        """Reiter „Netzwerk“: Netzwerkstart, Netzwerkkarten, Wake-on-LAN, Netzwerkstart zuerst."""
+        """Reiter „Netzwerkstart“: Netzwerkstart, Netzwerkkarten, Wake-on-LAN, Netzwerkstart zuerst."""
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=12)
         numbered_section(box, "", "Netzwerkstart", "Agent ohne Stick starten (PXE)").pack_start(
             self._build_netboot(), False, False, 0)
@@ -707,7 +762,7 @@ class DeviceWindow(Gtk.Window):
         if self.dev.is_vm:
             section = numbered_section(box, "", "Virtuelle Maschine", "Einschalten über libvirt statt Wake-on-LAN")
             section.pack_start(hint_label(
-                "Einschalten, Ausschalten und Bildschirm über die Knöpfe oben (oder Rechtsklick in der Geräteliste). "
+                "Einschalten, Ausschalten und Bildschirm über „Aktionen ▾“ oben (oder Rechtsklick in der Geräteliste). "
                 "Die Startreihenfolge stellt das Tool selbst ein: normal von der Disk, nach „Einschalten und Agent "
                 "starten“ einmal über das Netzwerk (Agent). Bei laufender VM gilt das Häkchen unten für den nächsten "
                 "Neustart."),
@@ -740,13 +795,13 @@ class DeviceWindow(Gtk.Window):
         return box
 
     def _bios_auto(self) -> bool:
-        """Reiter BIOS geöffnet: einmal von selbst lesen, wenn noch nichts gespeichert ist und das Gerät verbunden ist."""
+        """Unterbereich BIOS angezeigt: einmal von selbst lesen, wenn noch nichts gespeichert und das Gerät verbunden ist."""
         if not self.dev.bios and self.bios_tab.connected() is not None:
             self.bios_tab.read()
         return False
 
     def _pxe_tick(self) -> bool:
-        if self.get_visible() and self.tabs.get_current_page() == self.network_page:
+        if self.get_visible() and self._page_key(self.tabs.get_current_page()) == "network":
             self.refresh_pxe_log()
         return True
 
@@ -1134,12 +1189,12 @@ class DeviceWindow(Gtk.Window):
                 self.main.jobs.log(job, "Abbruch angefordert …")
 
     def show_jobs(self) -> None:
-        self.tabs.set_current_page(0)
+        self.show_page("jobs")
         self.present()
 
     def show_automation(self) -> None:
         self.automation_tab.reload()
-        self.tabs.set_current_page(self.automation_page)
+        self.show_page("automation")
         self.present()
 
     def refresh_automation(self, reload: bool = False) -> None:
@@ -1147,13 +1202,13 @@ class DeviceWindow(Gtk.Window):
 
     # ---------- Speichern ----------
 
-    def _save_name(self) -> bool:
-        name = self.name.get_text().strip()
+    def _rename(self) -> None:
+        name = (ask_text(self, "Gerät umbenennen", "Bezeichnung des Geräts:", self.dev.name) or "").strip()
         if name and name != self.dev.name:
             self.main.store.update(self.dev, name=name)
             self.main.refresh_devices()
             self.automation_tab.refresh()   # Gerätename = Computername bei Neuinstallation/Anpassen
-        return False
+            self.refresh_head()
 
     def _save_notes(self) -> bool:
         buf = self.notes.get_buffer()
@@ -1167,7 +1222,6 @@ class DeviceWindow(Gtk.Window):
             GLib.source_remove(self._pxe_timer)
             self._pxe_timer = 0
         self._guest_stop()
-        self._save_name()
         self._save_notes()
         self.main.device_windows.pop(self.dev.id, None)
         return False

@@ -9,7 +9,7 @@ from html import escape
 from typing import Iterable
 
 # Geräteaktionen: (Gruppe, [(Schlüssel, Beschriftung mit „_“ für die Alt-Taste)]). Die Schlüssel der Strom-Aktionen
-# sind dieselben wie bei uikit.power_buttons.
+# sind dieselben wie bei uikit.power_tip.
 DEVICE_GROUPS: list[tuple[str, list[tuple[str, str]]]] = [
     ("Sichern", [("image", "_Disk-Image erstellen …"), ("backup", "_Backup erstellen …")]),
     ("Wiederherstellen", [("restore", "Image _zurückspielen …"), ("file_restore", "Backup zur_ückspielen …"),
@@ -28,8 +28,9 @@ TIPS = {
     "restore": "Disk-Image vom NAS auf eine Disk des gewählten Geräts schreiben",
     "file_restore": "Gesicherte Benutzerdaten auf das gewählte Gerät zurückspielen",
     "install": "Betriebssystem aus der ISO-Bibliothek auf das gewählte Gerät installieren",
-    "tweak": "Windows-Einstellungen für das gewählte Gerät ablegen",
-    "software": "Programme aus der Software-Bibliothek still installieren",
+    "tweak": "Einstellungen per Häkchen (Store-Apps, Updates, Energie, automatische Anmeldung …) – Windows setzt "
+             "sie beim nächsten Start um",
+    "software": "Programme aus der Software-Bibliothek – Windows installiert sie beim nächsten Start still",
     "send": "Ordner vom NAS auf das gewählte Gerät kopieren",
     "inventory": "Hardware und Disks des gewählten Geräts neu lesen",
 }

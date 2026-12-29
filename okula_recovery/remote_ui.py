@@ -245,7 +245,23 @@ def _match(items: list, text: str, key) -> list:
 class Node:
     def __init__(self, widget, kind: str, segment: str, path: str, depth: int, visible: bool, page=None):
         self.widget, self.kind, self.segment, self.path = widget, kind, segment, path
-        self.depth, self.visible, self.page = depth, visible, page   # page: (Notebook, Nummer) bei Reitern
+        # page: (Notebook, Nummer) bei Reitern, (Stack, Name) bei Unterbereichen
+        self.depth, self.visible, self.page = depth, visible, page
+
+
+def _page_selected(page) -> bool:
+    holder, key = page
+    if isinstance(holder, Gtk.Stack):
+        return holder.get_visible_child_name() == key
+    return holder.get_current_page() == key
+
+
+def _page_select(page) -> None:
+    holder, key = page
+    if isinstance(holder, Gtk.Stack):
+        holder.set_visible_child_name(key)
+    else:
+        holder.set_current_page(key)
 
 
 def collect(window) -> list[Node]:
@@ -300,6 +316,17 @@ def collect(window) -> list[Node]:
                 if page_visible:
                     walk(child, page.path, depth + 1, True)
             return
+        if isinstance(w, Gtk.StackSwitcher):
+            return                       # Unterbereiche erscheinen als Reiter beim Stack, nicht doppelt als Option
+        if isinstance(w, Gtk.Stack):
+            current = w.get_visible_child()
+            for child in w.get_children():
+                name = w.child_get_property(child, "name")
+                title = w.child_get_property(child, "title") or name or ""
+                page = add(child, TAB, _clean(title), prefix, depth, visible and child.get_visible(), (w, name))
+                if page.visible and child is current:
+                    walk(child, page.path, depth + 1, True)
+            return
         if isinstance(w, Gtk.Container):
             for c in w.get_children():
                 walk(c, prefix, depth, visible)
@@ -313,7 +340,7 @@ def node_info(node: Node, rows: int) -> dict:
     info = {"path": node.path, "segment": node.segment, "depth": node.depth, "type": node.kind,
             "visible": node.visible, "sensitive": bool(w.is_sensitive())}
     if node.page is not None:
-        info["selected"] = node.page[0].get_current_page() == node.page[1]
+        info["selected"] = _page_selected(node.page)
         info["sensitive"] = bool(node.page[0].is_sensitive())
     else:
         text = _own_text(w, node.kind)
@@ -495,8 +522,7 @@ class Remote:
         self.usable(node)
         w = node.widget
         if node.page is not None:
-            nb, n = node.page
-            return f"Klick {node.path}", lambda: nb.set_current_page(n)
+            return f"Klick {node.path}", lambda: _page_select(node.page)
         if isinstance(w, Gtk.MenuItem):
             return f"Klick {node.path}", w.activate
         if isinstance(w, Gtk.Button):
@@ -582,8 +608,7 @@ class Remote:
     def tab(self, req: dict, window):
         node = self.find_node(window, req.get("target"), {TAB})
         self.usable(node)
-        nb, n = node.page
-        return f"Reiter {node.path}", lambda: nb.set_current_page(n)
+        return f"Reiter {node.path}", lambda: _page_select(node.page)
 
     def menu(self, req: dict, window):
         parts = [p for p in str(req.get("target") or "").split("/") if p.strip()]

@@ -204,12 +204,6 @@ def open_url(parent: Gtk.Window, url: str) -> None:
         subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-# Neustart in Windows / in den Agent, Herunterfahren
-POWER_ACTIONS = (("reboot-windows", "system-reboot-symbolic", "Neustart in Windows"),
-                 ("reboot-agent", "system-reboot-symbolic", "Neustart in den Agent"),
-                 ("poweroff", "system-shutdown-symbolic", "Herunterfahren"))
-
-
 def menu_item(menu: Gtk.Menu, label: str, handler, sensitive: bool = True) -> Gtk.MenuItem:
     """Hängt einen Menüeintrag an, der bei „activate“ `handler()` ohne Argumente aufruft."""
     item = Gtk.MenuItem(label=label, sensitive=sensitive)
@@ -248,23 +242,6 @@ def power_tip(action: str) -> str:
     if action == "poweroff":
         return "Herunterfahren (mit Rückfrage)"
     return f"{neustart.TIPS[action.split('-', 1)[1]]} (mit Rückfrage)"
-
-
-def power_buttons(handler, sensitive: bool = False) -> dict[str, Gtk.Button]:
-    """Knöpfe „Neustart in Windows“, „Neustart in den Agent“ und Symbol „Herunterfahren“ (Hauptfenster und
-    Gerätefenster); handler(action) mit action reboot-windows | reboot-agent | poweroff."""
-    out = {}
-    for action, icon, label in POWER_ACTIONS:
-        if action == "poweroff":
-            b = Gtk.Button.new_from_icon_name(icon, Gtk.IconSize.BUTTON)
-        else:
-            b = Gtk.Button(label=label, image=Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.BUTTON),
-                           always_show_image=True)
-        b.set_tooltip_text(power_tip(action))
-        b.set_sensitive(sensitive)
-        b.connect("clicked", lambda _b, a=action: handler(a))
-        out[action] = b
-    return out
 
 
 def remember_columns(view: Gtk.TreeView, key: str, defaults: dict[str, int] | None = None) -> None:
